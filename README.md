@@ -1,11 +1,19 @@
 # Nightfall Camp
 
-A pixel-art survival game in a single HTML file. You are a little dude on an island:
+A pixel-art survival game in your browser. You are a little dude on an island:
 explore by day, gather, build and craft, and survive the monsters that come at night.
+Play **solo**, or **online co-op with 2–4 friends**.
 
-## How to play
+## Files
 
-Open `index.html` in any web browser. Nothing to install.
+| File | What it is |
+|---|---|
+| `index.html` | The whole game |
+| `net.js` | Online co-op networking (PeerJS). Has a **CONFIG** block at the top |
+| `start-server.ps1` | A tiny local web server for testing on Windows |
+| `netlify.toml` | Tells Netlify this is a plain static site (nothing to build) |
+
+## Controls
 
 | Key | Action |
 |---|---|
@@ -20,13 +28,84 @@ Open `index.html` in any web browser. Nothing to install.
 | G | Fish from your raft |
 | M / N | Sound / music on or off |
 
-## Features
+## Playing together online
 
-- Day and night, with nights that get harder and a boss every third night
-- Tools (axes and pickaxes from wood to crystal) and four sizes of tree
-- Ores from coal to ruby, crafting tables and a Builder's Bench for blueprints
-- A campfire that levels up and sets how far you can build
-- Shields, enemy bases with towers and huts, and Wrecker monsters
-- Islands and lakes, rafts and fishing rods
-- Houses with villagers: loggers, fishers, farmers, miners, soldiers and explorers
-- Bolt, a tutorial bot
+1. One player presses **Host game** on the title screen. They pick the difficulty there too.
+2. The host sends friends the **5-letter room code** or the **invite link** (Copy link).
+3. Friends press **Join game** with the code, or just open the link.
+4. When everyone is listed, the host presses **Start game**. Friends can also join a game that has already started.
+
+In co-op:
+- **Shared:** the camp stockpile (wood, stone, food...), the campfire, buildings, blueprints and villagers.
+- **Your own:** weapons, tools, shield, raft and fishing rod.
+- **Death:** if you fall, you wake up at the campfire after 5 seconds. The game ends only if everyone is down at the same time.
+- **Menus:** crafting and house menus don't pause the game.
+- **Bolt:** the tutorial bot is off in co-op.
+
+## Test it on your own computer (two browser windows)
+
+Online play needs the game to be served by a web server (opening `index.html` by double-clicking only works for solo).
+
+**Windows (nothing to install):**
+1. Open the `nightfall-camp` folder in File Explorer.
+2. Click the address bar, type `powershell` and press Enter. A PowerShell window opens in that folder.
+3. Run:
+   ```
+   powershell -ExecutionPolicy Bypass -File start-server.ps1
+   ```
+   It says `Nightfall Camp is running at http://localhost:8000`. Leave that window open.
+4. Open **http://localhost:8000** in your browser. Press **Host game**.
+5. Open a **second browser window** (Ctrl+N), go to the invite link it shows (or http://localhost:8000 and type the code), and join.
+6. Keep both windows **side by side and visible**. Browsers slow down hidden tabs, so the host's game crawls if its window is hidden behind another one.
+7. To stop the server, close the PowerShell window.
+
+**If you have Python installed**, this also works from the game folder: `python -m http.server 8000`
+
+## Put it online with Netlify (free)
+
+1. Go to **https://app.netlify.com** and sign up with your GitHub account.
+2. Click **Add new site → Import an existing project → GitHub**.
+3. Allow Netlify to see your repositories, then pick **`nightfall-camp`**.
+4. Leave **Build command** empty and **Publish directory** as `.` (the `netlify.toml` file already says this). Click **Deploy**.
+5. After a minute you get a link like `https://something.netlify.app`. Share it! You can rename it under **Site configuration → Change site name**.
+6. Every time new code is pushed to GitHub, Netlify updates the site automatically.
+
+Netlify only sends the game files. When you play together, players connect straight to each other, so this stays free.
+
+## If a friend can't connect: add a free TURN server
+
+Most home networks work out of the box. Some strict networks (school, work, some mobile data) block direct connections. A **TURN server** relays the game traffic for them.
+
+1. Get free TURN details, for example from Metered's free plan: https://www.metered.ca/tools/openrelay/. Sign up, create an app and copy the TURN **urls**, **username** and **credential** they show.
+2. Open `net.js`, find the **CONFIG** block at the top, and add lines to `ICE_SERVERS` like the commented example:
+   ```js
+   { urls: 'turn:YOUR-TURN-HOST:80', username: 'YOUR-USERNAME', credential: 'YOUR-PASSWORD' },
+   { urls: 'turn:YOUR-TURN-HOST:443?transport=tcp', username: 'YOUR-USERNAME', credential: 'YOUR-PASSWORD' },
+   ```
+3. Commit and push. Netlify redeploys, and everyone gets the new settings on their next page load.
+
+Note: anything in `net.js` is visible to players, so use TURN credentials meant for browsers (Metered's are).
+
+## Known limitations
+
+- **No host migration:** if the host closes the game, it ends for everyone ("Host left the game").
+- **No saving:** refreshing the host's page ends the game.
+- **Keep the host's window visible.** Browsers throttle hidden tabs, which slows the whole game down.
+- **Small delay for clients:** clients feel the host's ping on hits, building and crafting. Other players are drawn about 0.1 s in the past so movement looks smooth.
+- **Public PeerJS server:** the free PeerJS cloud server used to find each other can sometimes be busy or slow.
+- **No cheat protection:** the host checks requests (cost, distance, near a table), but it's meant for playing with friends.
+- **Explored map:** each player's explored map is their own. Explorer villagers fill in only the host's map.
+- **Claude version:** the copy published as a Claude artifact is solo-only (it can't make network connections). Use the Netlify site for co-op.
+
+## How the multiplayer works (for the curious)
+
+- **Host-authoritative:** the host's browser runs the real game. Clients only send their input and draw what the host sends. Look for `// MP:` comments in `index.html`.
+- **Same world, less data:** everyone generates the same island from a shared seed, so only *changes* are sent.
+- **Messages** (JSON, numbers rounded):
+  - client → host, about 20 times a second: `{t:'in', mx, my, aim, atk, blk, menu}`
+  - client → host, one-off actions: `{t:'act', a:['eat'|'fuel'|'raft'|'rod'|'wpn',n|'place',tile,piece|'remove',tile|'craft',key|'house',tile,key]}`
+  - host → client on join: `{t:'hello', you, seed, mode, roster, res, bp, tiles:[[i,o,hp,g,tm],...]}`
+  - host → client about 15 times a second: `{t:'s', w:[time,day,fuel,fireLv,fireXp,eternal,over,kills,starters], P:[players], M:[monsters], A:[animals], J:[projectiles], D:[drops], V:[villagers], r:{resources if changed}, bp:{if changed}, me:{your inventory if changed}, fx:[sounds, particles, text, toasts, banners]}`
+  - host → client about 10 times a second when tiles change: `{t:'tl', d:[[i,o,hp,g,tm],...]}`
+  - host → everyone when players join or leave: `{t:'roster', roster:[{id,name,col}]}` (lobby: `{t:'lobby', players}`)
+- **Smoothing:** clients predict their own movement and are gently corrected toward the host's position.

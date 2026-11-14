@@ -1,0 +1,4 @@
+# Netlify settings: this is a plain static site, so there is nothing to build.
+[build]
+  publish = "."
+  command = ""
