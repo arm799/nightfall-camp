@@ -2345,6 +2345,8 @@ function clientUpdate(dt){
   if(I.place>=0)placeAt(I.place);
   NET.inT-=dt;if(NET.inT<=0){NET.inT=.05;Net.toHost({t:'in',mx:r2(I.mx),my:r2(I.my),aim:r2(I.aim),atk:NET.atkLatch||I.atk,blk:I.blk,menu:p.inMenu?1:0});NET.atkLatch=0}
   interpEnts(dt);
+  // refresh an open house window when its villagers change
+  if(houseOpen>=0&&!$('house').hidden){const sig=housed(houseOpen).map(v=>v._id+':'+Math.ceil(v.hp)+':'+(v.inside?1:0)).join(',');if(sig!==NET.houseSig){NET.houseSig=sig;renderHouse()}}
   for(const l of S.lairs)l.alive=S.o[l.i]===23;
   for(const q of S.parts){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=q.g*dt;q.vx*=.96}S.parts=S.parts.filter(q=>q.t>0);
   for(const t of S.texts){t.t-=dt*1.2;t.y-=dt*28}S.texts=S.texts.filter(t=>t.t>0);
