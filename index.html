@@ -267,6 +267,8 @@ const lc=document.createElement('canvas'), lctx=lc.getContext('2d');
 const mmBase=document.createElement('canvas'), mbctx=mmBase.getContext('2d');
 const $=id=>document.getElementById(id);
 const T=32, W=300, H=300, DAY_LEN=170;
+// each new day (and night) lasts a bit longer than the last: day 1 = 170 s, growing 12% a day, up to 2.5x
+const dayLen=()=>DAY_LEN*Math.min(2.5,1+.12*(S.day-1));
 const TAU=Math.PI*2;
 const isTouch=matchMedia('(pointer: coarse)').matches;
 if(isTouch){document.body.classList.add('touch');$('touch').hidden=false;
@@ -339,11 +341,12 @@ const MT={
   wrecker:{hp:48,speed:60,dmg:9,r:10,wall:30,drop:[2,3]},
 };
 // a boss comes on night 3 and every third night after; each one is tougher than the last
+// each boss looks and fights differently: the Night Lord (as before), a skeleton king, a giant gorilla and an ice ghost queen
 const BOSSES=[
-  {name:'The Night Lord',body:'#2a1838',trim:'#6a3a8a',eye:'#ff3b30'},
-  {name:'The Bone King',body:'#cfc8b4',trim:'#8a7a5a',eye:'#ff8a2a'},
-  {name:'The Ember Brute',body:'#3a1a1a',trim:'#a03a2a',eye:'#ffd34a'},
-  {name:'The Hollow Queen',body:'#162838',trim:'#2a7a9a',eye:'#86dcff'},
+  {name:'The Night Lord',kind:'lord',body:'#2a1838',trim:'#6a3a8a',eye:'#ff3b30',msg:'has come for your camp!'},
+  {name:'The Bone King',kind:'bone',body:'#e8e3d3',trim:'#4a1f5a',eye:'#ff8a2a',msg:'throws bone volleys and raises spikes under your feet. Keep moving!'},
+  {name:'The Silverback',kind:'ape',body:'#2e2a30',trim:'#b8bcc6',eye:'#ff3b30',msg:'leaps across camp, hurls boulders and beats its chest. Watch for the red circle!'},
+  {name:'The Hollow Queen',kind:'queen',body:'#bfe6ff',trim:'#2a7a9a',eye:'#86dcff',msg:'blinks around you, fires ice shards and her chill slows you down.'},
 ];
 const bossName=lvl=>BOSSES[lvl%4].name+(lvl>=4?' '+['II','III','IV','V','VI'][Math.min(4,(lvl>>2)-1)]:'');
 const ANIMALS={cow:{hp:30,speed:38,r:12,meat:3},pig:{hp:20,speed:48,r:10,meat:2},sheep:{hp:24,speed:40,r:11,meat:2},chicken:{hp:8,speed:66,r:7,meat:1}};
@@ -524,13 +527,13 @@ const NET={on:false,host:false,client:false,code:'',name:'',peers:{},lobby:[],se
 // working for right now (each player in turn during update, "me" for camera/HUD/render). Fields that belong
 // to one player (weapons, tools, raft, build mode...) live in player.inv; S.weapon etc. still work because
 // they are getters that read and write the acting player's copy.
-const PERP=['owned','weapon','tools','shield','raft','rod','build','piece','up','eatWarn','stepT','nearCraft','cookT'];
+const PERP=['res','starters','owned','weapon','tools','shield','raft','rod','build','piece','up','eatWarn','stepT','nearCraft','cookT'];// MP: res too: players don't share items
 const MP_COLS=['#e0703a','#3a7ae0','#3aa04a','#9a4ad0'];
 function shade(hex,f){const n=parseInt(hex.slice(1),16),r=(n>>16)*f|0,g=((n>>8)&255)*f|0,b=(n&255)*f|0;return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
 function makePlayer(id,name,col,k){const off=[[0,0],[-1.5,0],[1.5,0],[0,1.4]][k%4];
   return {id,name,col,col2:col==='#e0703a'?'#b85426':shade(col,.8),x:(W/2+.5+off[0])*T,y:(H/2+2.5+off[1])*T,r:9,hp:100,maxHp:100,food:100,aim:Math.PI/2,atk:0,hurt:0,walk:0,moving:false,swing:null,
     raft:false,fish:null,blocking:false,dead:false,respawnT:0,inMenu:false,in:{mx:0,my:0,aim:Math.PI/2,atk:0,blk:0,place:-1},
-    inv:{owned:WEAPONS.map((_,i)=>i===0),weapon:0,tools:{axe:0,pick:0},shield:0,raft:0,rod:0,build:false,piece:0,up:{heart:0,lantern:0},eatWarn:-99,stepT:0,nearCraft:false,cookT:1.2}}}
+    inv:{res:Object.fromEntries(RES_KEYS.concat(FOOD_KEYS).map(k=>[k,0])),starters:0,owned:WEAPONS.map((_,i)=>i===0),weapon:0,tools:{axe:0,pick:0},shield:0,raft:0,rod:0,build:false,piece:0,up:{heart:0,lantern:0},eatWarn:-99,stepT:0,nearCraft:false,cookT:1.2}}}
 const me=()=>S.players[S.meId];
 function actAs(pl){S.player=pl}
 const plist=()=>Object.values(S.players);
@@ -544,12 +547,11 @@ function withPlayer(pl,fn){const prev=S.player,pc=S.ctx;S.player=pl;S.ctx=pl.id;
 // MP: seed/roster/meId/client come from the network; solo calls newGame() with no arguments, as before
 function newGame(seed,roster,meId,client){
   if(seed===undefined)seed=(Math.random()*1e9)|0;const w=genWorld(seed);
-  const res={};for(const k of RES_KEYS.concat(FOOD_KEYS))res[k]=0;
   S={...w,seed,time:.05,day:1,kills:0,spawnT:2,mons:[],proj:[],parts:[],texts:[],drops:[],regrow:[],animals:[],
-    res,visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
+    visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
     phase:'day',notified:{},shake:0,revealT:0,mmT:0,mmDirty:true,lightsDirty:true,lights:[],towers:[],farms:[],
     bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1},vill:[],houses:[],
-    tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,starters:0,fuelWarn:-99,
+    tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],
     fireIdx:(H/2)*W+W/2,fireLv:1,fireXp:0,
     cam:{x:0,y:0},over:false,exCount:0,hudT:0,tileHit:{i:-1,t:0},hintStep:0,hintT:3};
   for(const k of PERP)Object.defineProperty(S,k,{get(){return S.player.inv[k]},set(v){S.player.inv[k]=v},enumerable:false,configurable:true});
@@ -960,10 +962,52 @@ function drawAnimal(c,a,cursed){
   c.restore();
   if(!cursed&&a.hp<a.max){const bw=a.r*2+4;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(a.x-bw/2,a.y-a.r-16,bw,3);c.fillStyle='#86c86d';c.fillRect(a.x-bw/2,a.y-a.r-16,bw*Math.max(0,a.hp/a.max),3)}
 }
+function drawBossBone(c,m,col,B,x,y,bob){
+  c.fillStyle='rgba(0,0,0,.35)';ell(c,x,y+20,24,7);
+  c.fillStyle=col(B.trim);c.beginPath();c.moveTo(x-21,y+20);c.lineTo(x-14,y-20);c.lineTo(x+14,y-20);c.lineTo(x+21,y+20);c.fill();// royal cape
+  c.fillStyle=col(B.body);c.fillRect(x-10,y+4,4,18);c.fillRect(x+6,y+4,4,18);c.fillRect(x-13,y+19,8,3);c.fillRect(x+5,y+19,8,3);// bony legs
+  c.fillRect(x-2,y-22,4,28);for(let k=0;k<4;k++)c.fillRect(x-12,y-18+k*6,24,3);// spine and ribs
+  c.fillStyle=col('#1a1018');for(let k=0;k<4;k++)c.fillRect(x-9,y-15+k*6,18,2);
+  c.fillStyle=col(B.body);c.fillRect(x-22,y-18+bob,4,22);c.fillRect(x+18,y-18-bob,4,22);// arms
+  c.fillStyle=col('#8a7a5a');c.fillRect(x+20,y-42-bob,3,42);c.fillStyle=col(B.body);circ(c,x+21,y-44-bob,5);c.fillStyle=B.eye;c.fillRect(x+19,y-45-bob,4,2);// bone scepter
+  c.fillStyle=col(B.body);c.fillRect(x-11,y-44,22,19);c.fillRect(x-8,y-27,16,5);// skull and jaw
+  c.fillStyle='#1a0a0a';c.fillRect(x-8,y-38,6,6);c.fillRect(x+2,y-38,6,6);c.fillRect(x-1,y-31,2,3);for(let k=0;k<4;k++)c.fillRect(x-7+k*4,y-26,2,3);
+  c.fillStyle=B.eye;c.fillRect(x-6,y-36,3,3);c.fillRect(x+4,y-36,3,3);
+  c.fillStyle=col('#ffd34a');c.fillRect(x-12,y-49,24,5);for(let k=0;k<3;k++){c.beginPath();c.moveTo(x-12+k*9,y-49);c.lineTo(x-8+k*9,y-58);c.lineTo(x-4+k*9,y-49);c.fill()}// crown
+}
+function drawBossApe(c,m,col,B,x,y,bob){
+  const air=m.air||0,beat=m.beat>0,fy=y-air,d=m.face||1;
+  c.fillStyle='rgba(0,0,0,.35)';ell(c,x,y+20,Math.max(12,28-air*.2),Math.max(4,8-air*.05));
+  c.fillStyle=col(B.body);c.fillRect(x-17,fy+6,11,16);c.fillRect(x+6,fy+6,11,16);// legs
+  ell(c,x,fy-6,27,22);// huge body
+  c.fillStyle=col(B.trim);ell(c,x-d*4,fy-15,17,10);// silver back
+  c.fillStyle=col('#4a444c');ell(c,x+d*4,fy-2,14,12);// chest
+  if(beat){const k=Math.sin(now*30)>0?-4:0;c.fillStyle=col(B.body);c.fillRect(x-31,fy-26+k,12,26);c.fillRect(x+19,fy-26-k,12,26);
+    c.fillStyle=col('#3a343c');c.fillRect(x-14,fy-12-k,10,9);c.fillRect(x+4,fy-12+k,10,9)}// beating its chest
+  else{c.fillStyle=col(B.body);c.fillRect(x-35,fy-18+bob,12,34);c.fillRect(x+23,fy-18-bob,12,34);
+    c.fillStyle=col('#3a343c');c.fillRect(x-37,fy+14+bob,16,8);c.fillRect(x+21,fy+14-bob,16,8)}// knuckle-walking
+  c.fillStyle=col(B.body);ell(c,x+d*2,fy-31,14,12);c.fillStyle=col('#1e1a20');ell(c,x+d*2,fy-39,12,5);// head
+  c.fillStyle=col('#6a5a58');ell(c,x+d*5,fy-28,9,7);// face
+  c.fillStyle=B.eye;c.fillRect(x+d*5-6,fy-34,3,3);c.fillRect(x+d*5+2,fy-34,3,3);
+  c.fillStyle='#1a0a0a';c.fillRect(x+d*5-3,fy-27,7,2);c.fillRect(x+d*5-4,fy-24,9,2);
+}
+function drawBossQueen(c,m,col,B,x,y,bob){
+  const fa=(m.fade===undefined?1:m.fade)*(.78+Math.sin(now*6)*.1),fy=y-10+Math.sin(now*2)*4;
+  c.fillStyle='rgba(0,0,0,.22)';ell(c,x,y+20,20,6);
+  c.globalAlpha=Math.max(.12,Math.min(1,fa));
+  c.fillStyle=col('#7aa8c8');c.beginPath();c.moveTo(x-22,fy-14);c.quadraticCurveTo(x-27,fy+16,x-10,fy+28);c.lineTo(x-4,fy+20);c.lineTo(x,fy+31);c.lineTo(x+4,fy+20);c.lineTo(x+10,fy+28);c.quadraticCurveTo(x+27,fy+16,x+22,fy-14);c.fill();// misty gown
+  c.fillStyle=col(B.body);c.beginPath();c.moveTo(x-16,fy-16);c.lineTo(x-12,fy+18);c.lineTo(x+12,fy+18);c.lineTo(x+16,fy-16);c.fill();
+  c.fillStyle=col('#9ccbe8');c.fillRect(x-29,fy-12+bob,11,6);c.fillRect(x+18,fy-12-bob,11,6);// reaching sleeves
+  c.fillStyle=col('#2a4a64');ell(c,x,fy-28,13,14);c.fillStyle=col('#e8f6ff');ell(c,x,fy-26,8,9);// hood and pale face
+  c.fillStyle=B.eye;c.fillRect(x-5,fy-29,3,4);c.fillRect(x+2,fy-29,3,4);c.fillStyle='rgba(0,40,80,.6)';c.fillRect(x-2,fy-21,4,2);
+  c.fillStyle=col('#d6f5ff');for(let k=0;k<5;k++){const h=k===2?14:k%2?9:11;c.beginPath();c.moveTo(x-12+k*6,fy-38);c.lineTo(x-9+k*6,fy-38-h);c.lineTo(x-6+k*6,fy-38);c.fill()}// ice crown
+  c.globalAlpha=1;
+}
 function drawMonster(c,m){
   const x=m.x,y=m.y,fl=m.flash>0,W_='#ffffff',col=v=>fl?W_:v,d=m.face,bob=Math.sin(now*8+m.seed)*1.2;
   c.fillStyle='rgba(0,0,0,.28)';
   if(m.type==='cursed'){drawAnimal(c,m,true)}
+  else if(m.type==='boss'&&BOSSES[m.lvl%4].kind!=='lord'){const B=BOSSES[m.lvl%4];if(B.kind==='bone')drawBossBone(c,m,col,B,x,y,bob);else if(B.kind==='ape')drawBossApe(c,m,col,B,x,y,bob);else drawBossQueen(c,m,col,B,x,y,bob)}
   else if(m.type==='boss'){const B=BOSSES[m.lvl%4],pu=(Math.sin(now*4)+1)/2,warn=m.ringT<.7;
     c.fillStyle='rgba(0,0,0,.35)';ell(c,x,y+20,26,8);
     if(warn){c.fillStyle=`rgba(200,80,255,${.15+pu*.2})`;circ(c,x,y-14,40)}
@@ -1269,7 +1313,11 @@ function spawnBoss(){
   for(let k=0;k<60;k++){const a=Math.random()*TAU,d=rand(11,15)*T,tx=(p.x+Math.cos(a)*d)/T|0,ty=(p.y+Math.sin(a)*d)/T|0;
     if(solidAt(tx,ty))continue;const m=makeMonster('boss',tx*T+16,ty*T+16);if(hitTile(m.x,m.y,m.r)!==-1)continue;
     m.lvl=lvl;m.hp=m.max=500*(1+.7*lvl)*MODE.boss;m.dmg=22*(1+.25*lvl)*MODE.boss;m.speed=44*(1+.05*lvl);m.ringT=4;m.sumT=6;m.slamT=2;
-    S.mons.push(m);banner(bossName(lvl),'has come for your camp!');sfx('curse');sfx('growl');S.shake=6;return}
+    const B=BOSSES[lvl%4];m.kind=B.kind;
+    if(B.kind==='bone'){m.volT=2;m.spikeT=4;m.sumT=8}
+    else if(B.kind==='ape'){m.speed*=1.35;m.leapT=3;m.rockT=2;m.roarT=7;m.air=0;m.beat=0}
+    else if(B.kind==='queen'){m.fly=true;m.blinkT=3;m.shardT=1.5;m.sumT=8;m.fade=1}
+    S.mons.push(m);banner(bossName(lvl),B.msg);sfx('curse');sfx('growl');S.shake=6;return}
   S.bossT=2; // nowhere to stand yet, try again shortly
 }
 function hitAnimal(a,dmg,ang){
@@ -1337,8 +1385,10 @@ function renderHouse(L0,i0){// MP: L0/i0 let the host run a client's house click
   if(NET.client&&!L0)L.querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.onclick=()=>{if(!b.disabled){netAct(['house',i,k]);b.disabled=true}}});// MP
 }
 function doorOf(h){const x=(h%W)*T+16,y=(h/W|0)*T+16;return {x,y:y+T}}
+// MP: the hiring player owns the villager (eats from / delivers to their pack); solo: always you
+const ownerRes=v=>((S.players[v.owner]||me()).inv.res);
 function addVillager(role,home,of){const R=ROLES[role],d=doorOf(home);
-  S.vill.push({role,home,tier:of.tier,gear:of.gear,x:d.x,y:d.y,r:8,hp:R.hp,max:R.hp,food:100,carry:{},n:0,tgt:-1,goal:null,t:0,face:1,walk:0,moving:false,
+  S.vill.push({owner:S.player.id,role,home,tier:of.tier,gear:of.gear,x:d.x,y:d.y,r:8,hp:R.hp,max:R.hp,food:100,carry:{},n:0,tgt:-1,goal:null,t:0,face:1,walk:0,moving:false,
     inside:false,flash:0,atk:0,det:0,dd:1,stuck:0,skip:-1,mode:'work',swing:0,fishing:false,seed:Math.random()*99})}
 function hurtVillager(v,dmg){
   if(v.dead||v.inside)return;if(v.role==='soldier')dmg*=.7;v.hp-=dmg;v.flash=.15;puff(v.x,v.y-6,'#8b1e1e',5,80,0,3,.35);sfx('hit',v.x,v.y);
@@ -1346,7 +1396,7 @@ function hurtVillager(v,dmg){
 }
 function vEat(v){
   if(now-(v.eatT||-9)<4)return;v.eatT=now;
-  for(const [k,f] of [['berries',12],['fish',10],['meat',15],['bigfish',25],['cooked',40]])if(S.res[k]>0){S.res[k]--;v.food=Math.min(100,v.food+f);return}
+  for(const [k,f] of [['berries',12],['fish',10],['meat',15],['bigfish',25],['cooked',40]])if(ownerRes(v)[k]>0){ownerRes(v)[k]--;v.food=Math.min(100,v.food+f);return}
   if(now-(S.hungryWarn||-99)>60){S.hungryWarn=now;toast('Your villagers are hungry! Keep food in your stores: berries, fish or meat.',3.5)}
 }
 // walk toward a point, sidestepping when blocked
@@ -1373,7 +1423,7 @@ function vDeposit(v){
   const txt=[];
   if(v.role==='logger'&&v.carry.wood&&S.o[S.fireIdx]===7){const use=Math.min(v.carry.wood,Math.max(0,Math.floor((FUEL_MAX-S.fuel)/FUEL_PER_WOOD)));
     if(use){S.fuel=Math.min(FUEL_MAX,S.fuel+use*FUEL_PER_WOOD);v.carry.wood-=use;txt.push('fire +'+use+' wood');sfx('fuel')}}
-  for(const k in v.carry)if(v.carry[k]>0){S.res[k]+=v.carry[k];txt.push('+'+v.carry[k]+' '+(RES_NAME[k]||k))}
+  for(const k in v.carry)if(v.carry[k]>0){ownerRes(v)[k]+=v.carry[k];txt.push('+'+v.carry[k]+' '+(RES_NAME[k]||k))}
   v.carry={};v.n=0;if(txt.length)ftext(v.x,v.y-28,txt.join(', '),'#bfe6a0');
 }
 function vWander(v,dt){v.idle=true;if(!v.goal||Math.hypot(v.goal.x-v.x,v.goal.y-v.y)<6||(v.t-=dt)<=0){
@@ -1786,6 +1836,56 @@ function updateAnimals(dt){
   if(!isNight()){S.animT-=dt;if(S.animT<=0){S.animT=3;let near=0;for(const a of S.animals)if(anyPlayerNear(a.x,a.y,30*T))near++;// MP
     if(near<10&&S.animals.length<220){const s=animalSpot(14,22);if(s)spawnAnimal(s[0],s[1])}}}
 }
+// ---------- unique bosses ----------
+// S.marks: glowing warning circles on the ground. When one runs out it can hurt players standing in it.
+function addMark(x,y,r,t,col,dmg,kind){S.marks.push({x,y,r,t,max:t,col,dmg:dmg||0,kind:kind||''})}
+function updateMarks(dt){
+  for(const k of S.marks){k.t-=dt;if(k.t<=0&&k.dmg&&!k.done){k.done=true;
+    for(const q of alive())if(Math.hypot(q.x-k.x,q.y-k.y)<k.r)hurtPlayer(k.dmg,Math.atan2(q.y-k.y,q.x-k.x),q);
+    if(k.kind==='spike'){puff(k.x,k.y,'#e8e3d3',14,140,200,4,.5);sfx('break',k.x,k.y)}}}
+  S.marks=S.marks.filter(k=>k.t>-.25)}
+function bossAI(m,dt,tg,d){
+  const pl=tg&&!tg.role&&!tg.dead?tg:nearestPlayer(m.x,m.y);
+  if(m.kind==='bone'){
+    // Bone King: aimed fans of bones, spikes that erupt under every player, and skeleton guards
+    m.volT-=dt;m.spikeT-=dt;m.sumT-=dt;
+    if(m.volT<=0&&pl&&d<11*T){m.volT=Math.max(1.3,2.2-m.lvl*.1);const a0=Math.atan2(pl.y-4-(m.y-20),pl.x-m.x),n=5+(m.lvl>>2)*2;
+      for(let k=0;k<n;k++){const a=a0+(k-(n-1)/2)*.16;S.proj.push({x:m.x,y:m.y-20,vx:Math.cos(a)*265,vy:Math.sin(a)*265,dmg:m.dmg*.4,owner:'m',life:2,kind:'bone',pierce:1,r:5,hit:new Set()})}
+      sfx('rattle',m.x,m.y)}
+    if(m.spikeT<=0){m.spikeT=Math.max(3.5,6-m.lvl*.2);for(const q of alive())if(Math.hypot(q.x-m.x,q.y-m.y)<13*T)addMark(q.x,q.y+4,36,1.1,'232,227,211',m.dmg*.8,'spike');sfx('curse',m.x,m.y)}
+    if(m.sumT<=0){m.sumT=Math.max(7,12-m.lvl);for(let k=0;k<2+(m.lvl>>2);k++){const a=Math.random()*TAU,mm=makeMonster('skeleton',m.x+Math.cos(a)*48,m.y+Math.sin(a)*48);
+      if(hitTile(mm.x,mm.y,mm.r)===-1){S.mons.push(mm);puff(mm.x,mm.y-6,'#e8e3d3',8,60,0,3,.5)}}}
+  }else if(m.kind==='ape'){
+    // The Silverback: crouches, leaps onto you (red circle shows where), throws boulders, beats its chest to knock you back
+    m.rockT-=dt;m.roarT-=dt;if(m.beat>0)m.beat-=dt;
+    if(m.leap){const L=m.leap;L.t+=dt;const k=Math.max(0,Math.min(1,L.t/L.dur));m.x=L.sx+(L.tx-L.sx)*k;m.y=L.sy+(L.ty-L.sy)*k;m.air=Math.sin(Math.PI*k)*70;
+      if(L.t>=L.dur){m.leap=null;m.air=0;S.shake=Math.max(S.shake,10);sfx('break',m.x,m.y);sfx('roar',m.x,m.y);
+        for(let a=0;a<20;a++){const an=a/20*TAU;S.parts.push({x:m.x+Math.cos(an)*24,y:m.y+12+Math.sin(an)*10,vx:Math.cos(an)*240,vy:Math.sin(an)*120,t:.45,max:.45,col:'#8a7a6a',s:5,g:0})}
+        puff(m.x,m.y+10,'#8a7a6a',16,160,0,5,.5);
+        for(const q of alive())if(Math.hypot(q.x-m.x,q.y-m.y)<80)hurtPlayer(m.dmg,Math.atan2(q.y-m.y,q.x-m.x),q);
+        // it crushes whatever it lands on
+        const tx=m.x/T|0,ty=m.y/T|0;for(let y=ty-1;y<=ty+1;y++)for(let x=tx-1;x<=tx+1;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;
+          if(isBuilt(i))damageBuilt(i,m.dmg*2);else if(TREES[S.o[i]]||PICK_REQ[S.o[i]])damageNature(i,99)}
+        if(hitTile(m.x,m.y,m.r)!==-1){out:for(let s=1;s<7;s++)for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1]])if(hitTile(m.x+ox*s*T,m.y+oy*s*T,m.r)===-1){m.x+=ox*s*T;m.y+=oy*s*T;break out}}}
+      return}
+    m.leapT-=dt;
+    if(m.leapT<=0&&pl&&d>2.5*T&&d<10*T){m.leapT=Math.max(3.2,6-m.lvl*.25);m.leap={sx:m.x,sy:m.y,tx:pl.x,ty:pl.y,t:-.9,dur:.9};// t<0 = crouching while the warning shows
+      addMark(pl.x,pl.y,80,1.8,'255,90,40');sfx('roar',m.x,m.y);return}
+    if(m.rockT<=0&&pl&&d>3*T&&d<12*T){m.rockT=Math.max(2,3.6-m.lvl*.1);const a=Math.atan2(pl.y-(m.y-30),pl.x-m.x);
+      S.proj.push({x:m.x,y:m.y-30,vx:Math.cos(a)*230,vy:Math.sin(a)*230,dmg:m.dmg*.7,owner:'m',life:2.2,kind:'rock',pierce:1,r:9,hit:new Set()});sfx('swing',m.x,m.y)}
+    if(m.roarT<=0&&pl&&d<5*T){m.roarT=Math.max(6,9-m.lvl*.3);m.beat=1.2;addMark(m.x,m.y+6,150,.5,'255,200,120');sfx('roar',m.x,m.y);S.shake=Math.max(S.shake,6);
+      for(const q of alive()){const a=Math.atan2(q.y-m.y,q.x-m.x);if(Math.hypot(q.x-m.x,q.y-m.y)<150){hurtPlayer(m.dmg*.3,a,q);moveEntity(q,Math.cos(a)*40,Math.sin(a)*40,false,true)}}}
+  }else if(m.kind==='queen'){
+    // The Hollow Queen: blinks to a new spot around you, fires ice shards, calls bats, and her chill slows anyone close
+    m.blinkT-=dt;m.shardT-=dt;m.sumT-=dt;m.fade=Math.min(1,(m.fade===undefined?1:m.fade)+dt*2);
+    if(m.blinkT<=0&&pl){m.blinkT=Math.max(2.5,4.2-m.lvl*.15);puff(m.x,m.y-20,'#bfe6ff',18,120,-30,4,.6);const a=Math.random()*TAU,r=rand(4,6)*T;
+      m.x=clamp(pl.x+Math.cos(a)*r,T,W*T-T);m.y=clamp(pl.y+Math.sin(a)*r,T,H*T-T);m.fade=0;puff(m.x,m.y-20,'#bfe6ff',18,120,-30,4,.6);sfx('magic',m.x,m.y)}
+    if(m.shardT<=0&&pl&&d<12*T){m.shardT=Math.max(.9,1.6-m.lvl*.05);const a0=Math.atan2(pl.y-4-(m.y-24),pl.x-m.x);
+      for(const o of [-.22,0,.22])S.proj.push({x:m.x,y:m.y-24,vx:Math.cos(a0+o)*300,vy:Math.sin(a0+o)*300,dmg:m.dmg*.38,owner:'m',life:1.8,kind:'ice',pierce:1,r:5,hit:new Set()});sfx('magic',m.x,m.y)}
+    if(m.sumT<=0){m.sumT=Math.max(6,10-m.lvl);for(let k=0;k<2+(m.lvl>>1);k++){const a=Math.random()*TAU;S.mons.push(makeMonster('bat',m.x+Math.cos(a)*40,m.y+Math.sin(a)*40))}sfx('shriek',m.x,m.y)}
+    for(const q of alive())if(Math.hypot(q.x-m.x,q.y-m.y)<120){if(now-(q.chillT||-9)>6){q.chillT=now;withPlayer(q,()=>toast("Brr! The Hollow Queen's chill slows you down.",2))}q.slowT=.4}
+  }
+}
 function nearestBuilding(m){
   const mx=m.x/T|0,my=m.y/T|0,R=32;let best=-1,bd=1e9;
   for(let y=Math.max(0,my-R);y<=Math.min(H-1,my+R);y++)for(let x=Math.max(0,mx-R);x<=Math.min(W-1,mx+R);x++){const i=y*W+x;
@@ -1822,7 +1922,7 @@ function updateMonsters(dt){
     const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
     const sp=m.speed*(S.over?.4:idle?.25:1);
     if(d<5*T&&Math.random()<dt*.06&&now-(S.growlT||-9)>2.2&&(S.growlT=now))monsterSound(m);
-    const res=moveEntity(m,(tx*sp+m.kx)*dt,(ty*sp+m.ky)*dt,D.fly);
+    const res=m.leap?{blocked:false,wall:-1,hit:-1}:moveEntity(m,(tx*sp+m.kx)*dt,(ty*sp+m.ky)*dt,D.fly||m.fly);
     const decay=Math.max(0,1-dt*9);m.kx*=decay;m.ky*=decay;
     // monsters break any tree, rock, ore or crystal in their way; bosses smash straight through
     let chewing=false;
@@ -1830,8 +1930,9 @@ function updateMonsters(dt){
       if(m.type==='boss'){damageNature(res.hit,99);res.blocked=false}
       else{chewing=true;if(m.atk<=0){damageNature(res.hit,Math.max(1,D.wall/10*MODE.dmg));m.atk=.8}}}
     if(res.blocked&&!chewing){if(res.wall>=0){if(m.atk<=0){damageBuilt(res.wall,D.wall*diff().dmg);m.atk=.8}}else if(m.detour<=0){m.detour=rand(.5,1.1);m.dd=Math.random()<.5?-1:1}}
-    if(!S.over&&!calm&&!tg.dead&&d<m.r+tg.r+4&&m.atk<=0){if(!tg.role)hurtPlayer(m.dmg,Math.atan2(dy,dx),tg);else hurtVillager(tg,m.dmg);m.atk=.9}// MP: hurt whichever player it reached
-    if(m.type==='boss'&&!S.over){m.ringT-=dt;m.sumT-=dt;m.slamT-=dt;
+    if(!S.over&&!calm&&!tg.dead&&!(m.air>8)&&d<m.r+tg.r+4&&m.atk<=0){if(!tg.role)hurtPlayer(m.dmg,Math.atan2(dy,dx),tg);else hurtVillager(tg,m.dmg);m.atk=.9}// MP: hurt whichever player it reached
+    if(m.type==='boss'&&!S.over&&m.kind&&m.kind!=='lord')bossAI(m,dt,tg,d);
+    else if(m.type==='boss'&&!S.over){m.ringT-=dt;m.sumT-=dt;m.slamT-=dt;
       if(m.ringT<=0){m.ringT=Math.max(2.4,4.6-m.lvl*.4);const n=8+m.lvl*2,o=Math.random()*TAU;
         for(let k=0;k<n;k++){const a=o+k/n*TAU;S.proj.push({x:m.x,y:m.y-16,vx:Math.cos(a)*190,vy:Math.sin(a)*190,dmg:m.dmg*.45,owner:'m',life:2.4,kind:'orb',pierce:1,r:6,hit:new Set()})}
         sfx('magic');puff(m.x,m.y-16,'#d68aff',16,120,0,4,.5)}
@@ -1842,7 +1943,7 @@ function updateMonsters(dt){
       if(d<85&&m.slamT<=0){m.slamT=2.8;S.shake=Math.max(S.shake,9);sfx('break',m.x,m.y);
         for(let k=0;k<24;k++){const a=k/24*TAU;S.parts.push({x:m.x+Math.cos(a)*20,y:m.y+10+Math.sin(a)*10,vx:Math.cos(a)*220,vy:Math.sin(a)*110,t:.45,max:.45,col:'#c9b38a',s:5,g:0})}
         for(const q of alive())if(Math.hypot(q.x-m.x,q.y-m.y)<95)hurtPlayer(m.dmg*.8,Math.atan2(q.y-m.y,q.x-m.x),q)}}// MP: the slam hits every player in range
-    if(!D.fly){const i=tileAtWorld(m.x,m.y);if(i>=0&&S.o[i]===13&&m.spk<=0){m.spk=.5;hitMonster(m,14,0,0);S.hp[i]-=6;if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;sfx('break')}}}
+    if(!D.fly&&!m.fly&&!m.leap){const i=tileAtWorld(m.x,m.y);if(i>=0&&S.o[i]===13&&m.spk<=0){m.spk=.5;hitMonster(m,14,0,0);S.hp[i]-=6;if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;sfx('break')}}}
     const shaded=home&&Math.hypot(m.x-L.x,m.y-L.y)<(LAIR_R+3)*T;
     m.burning=!night&&!shaded;
     if(m.burning){if(m.doom===undefined)m.doom=rand(.2,2.5);m.doom-=dt;if(m.doom<=0){puff(m.x,m.y-8,'#ff8a2a',16,120,-60,4,.7);
@@ -1893,7 +1994,8 @@ function stepPlayer(p,dt){
   const wantBlock=!S.build&&!S.over&&!!I.blk;
   p.blocking=wantBlock&&S.shield>0;
   if(wantBlock&&!S.shield&&now-(p.noShieldT||-9)>4){p.noShieldT=now;toast('You have no shield yet. Craft one at a Crafting Table ('+(isTouch?'Craft':'C')+').',3)}
-  if(!S.over){const sp=p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):(p.food>0?150:115)*(p.blocking?.55:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
+  if(p.slowT>0)p.slowT-=dt;// the Hollow Queen's chill
+  if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
     if(p.moving){p.walk+=dt*14;S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:.3;sfx(p.raft?'paddle':'step')}}}
   updateFishing(dt);checkIsland(dt);
   p.aim=I.aim;
@@ -1921,13 +2023,17 @@ function stepPlayer(p,dt){
 // the game only ends if everyone is down at once.
 function playerDown(p){
   p.hp=0;if(!NET.on){gameOver();return}
-  if(p.dead)return;p.dead=true;p.respawnT=5;p.raft=false;p.fish=null;p.blocking=false;p.swing=null;
+  if(p.dead)return;p.dead=true;p.raft=false;p.fish=null;p.blocking=false;p.swing=null;
+  // fall by day: back at dusk. Fall at night (or dusk): back at dawn. (Days are counted so "dusk" means the next one.)
+  const t=S.time,night=t>=.55&&t<.93;p.backWhen=night?'dawn':'dusk';p.backAt=night?S.day+.93:t>=.93?S.day+1.55:S.day+.55;p.eternWait=45;
   puff(p.x,p.y-6,'#8b1e1e',16,120,0,4,.7);ftext(p.x,p.y-34,p.name+' fell!','#ff6a5a');
-  withPlayer(p,()=>{toast('You fell! You will wake up at the campfire in 5 seconds.',4.5);sfx('hurt')});
+  withPlayer(p,()=>{toast('You fell! You will wake up at the campfire at '+p.backWhen+'.',4.5);sfx('hurt')});
   if(!alive().length)gameOver();
 }
 function respawnTick(p,dt){
-  if(S.over||dt<=0)return;p.respawnT-=dt;if(p.respawnT>0)return;
+  if(S.over||dt<=0)return;
+  // during eternal night dawn never comes, so wake up after 45 s instead
+  if(S.eternal)p.eternWait-=dt;if(S.day+S.time<p.backAt&&!(S.eternal&&p.eternWait<=0))return;
   const f=fireXY();let sx=f.x,sy=f.y+1.5*T;
   for(const [ox,oy] of [[0,1.5],[1.5,0],[-1.5,0],[0,-1.5],[1.5,1.5],[-1.5,1.5],[0,3],[3,0],[-3,0]]){const x=f.x+ox*T,y=f.y+oy*T;if(hitTile(x,y,p.r)===-1){sx=x;sy=y;break}}
   p.dead=false;p.x=sx;p.y=sy;p.hp=Math.round(p.maxHp*.5);p.food=Math.max(p.food,50);p.hurt=1;
@@ -1938,7 +2044,7 @@ function respawnTick(p,dt){
 function update(dt){
   const p=me();actAs(p);S.ctx=null;// MP: world rules run as 'me' with no personal context
   // day cycle
-  const prevDay=S.day;if(!S.eternal){S.time+=dt/DAY_LEN;if(S.time>=1){S.time-=1;S.day++}}
+  const prevDay=S.day;if(!S.eternal){S.time+=dt/dayLen();if(S.time>=1){S.time-=1;S.day++}}
   // campfire fuel
   if(S.o[S.fireIdx]===7&&dt>0&&!S.over){S.fuel-=dt*FUEL_DRAIN*MODE.fuel;
     if(S.fuel<30&&now-S.fuelWarn>30){S.fuelWarn=now;toast('Your campfire is running low! Stand next to it and '+(isTouch?'tap Fuel':'press E')+' to add wood.',4)}
@@ -1995,7 +2101,7 @@ function update(dt){
     if(S.spawnT<=0&&S.mons.filter(m=>m.lair===undefined&&anyPlayerNear(m.x,m.y,30*T)).length<cap*(NET.on?1+.35*(alive().length-1):1)){/* MP: a little more for each extra player */S.spawnT=f.every*rand(.8,1.2);
       for(let k=0;k<f.pack;k++)spawnMonster();if(S.day>=5&&S.day%5===0&&Math.random()<.15)spawnMonster('brute')}}
   if(S.bossT>0&&isNight()&&!S.over){S.bossT-=dt;if(S.bossT<=0)spawnBoss()}
-  updateMonsters(dt);
+  updateMonsters(dt);updateMarks(dt);
   updateVillagers(dt);
   updateAnimals(dt);
   // projectiles
@@ -2014,10 +2120,10 @@ function update(dt){
     else if(!S.over){for(const q of alive())if(Math.hypot(q.x-pr.x,q.y-4-pr.y)<q.r+pr.r){hurtPlayer(pr.dmg,Math.atan2(pr.vy,pr.vx),q);pr.life=0;break}}}// MP: shots hit any player
   S.proj=S.proj.filter(pr=>pr.life>0);
   // drops
-  for(const d of S.drops){d.t+=dt;const q=nearestPlayer(d.x,d.y)||p,dx=q.x-d.x,dy=q.y-d.y,dist=Math.hypot(dx,dy);// MP: drops fly to the nearest player (into the shared stockpile)
+  for(const d of S.drops){d.t+=dt;const q=nearestPlayer(d.x,d.y)||p,dx=q.x-d.x,dy=q.y-d.y,dist=Math.hypot(dx,dy);// MP: drops fly to the nearest player
     if(d.t>.35&&dist<90&&!S.over){const a=900/(dist+20);d.vx+=dx/dist*a*dt*60;d.vy+=dy/dist*a*dt*60}
     d.x+=d.vx*dt;d.y+=d.vy*dt;const f=Math.max(0,1-dt*5);d.vx*=f;d.vy*=f;
-    if(d.t>.3&&dist<14&&!S.over){S.res[d.k]++;d.got=true;withPlayer(q,()=>sfx('pick'));ftext(q.x+rand(-8,8),q.y-30,'+1 '+(RES_NAME[d.k]||d.k),RES_COL[d.k]==='#3a3a40'?'#b9b9c2':RES_COL[d.k])}}
+    if(d.t>.3&&dist<14&&!S.over){q.inv.res[d.k]++;d.got=true;withPlayer(q,()=>sfx('pick'));/* MP: into that player's own pack */ftext(q.x+rand(-8,8),q.y-30,'+1 '+(RES_NAME[d.k]||d.k),RES_COL[d.k]==='#3a3a40'?'#b9b9c2':RES_COL[d.k])}}
   S.drops=S.drops.filter(d=>!d.got&&d.t<90);
   // regrow
   for(const r of S.regrow){r.t-=dt;if(r.t<=0){const o=S.o[r.i];const x=(r.i%W)*T+16,y=(r.i/W|0)*T+16;
@@ -2103,6 +2209,9 @@ function render(){
     if(!isTouch||ptr.down){const i=tileAtWorld(wx,wy);if(i>=0){const x=(i%W)*T,y=(i/W|0)*T,ok=canPlace(i)&&hasCost(BUILDS[S.piece].cost)&&S.bp[BUILDS[S.piece].ob];
       ctx.globalAlpha=.55;if(S.o[i]===0)drawObj(ctx,BUILDS[S.piece].ob,x,y,1,0);ctx.globalAlpha=1;
       ctx.strokeStyle=isBuilt(i)?'#ffae4a':ok?'#86c86d':'#e0483e';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,T-2,T-2)}}}
+  // boss warning circles on the ground
+  for(const k of S.marks){const a=Math.max(0,k.t/k.max),pu=(Math.sin(now*14)+1)/2;ctx.fillStyle=`rgba(${k.col},${.12+.2*(1-a)+.08*pu})`;
+    ctx.beginPath();ctx.ellipse(k.x,k.y,k.r,k.r*.6,0,0,TAU);ctx.fill();ctx.strokeStyle=`rgba(${k.col},.85)`;ctx.lineWidth=2;ctx.stroke()}
   // entities sorted by y
   const vx0=cam.x-64,vx1=cam.x+view.vw+64,vy0=cam.y-64,vy1=cam.y+view.vh+64;
   const ents=S.mons.concat(S.animals.filter(a=>a.x>vx0&&a.x<vx1&&a.y>vy0&&a.y<vy1),S.vill.filter(v=>!v.inside&&!v.dead));
@@ -2118,6 +2227,8 @@ function render(){
     if(pr.kind==='arrow'){ctx.fillStyle='#8a6a40';ctx.fillRect(-10,-1,14,2);ctx.fillStyle='#ccd';ctx.fillRect(4,-2,4,4);ctx.fillStyle='#eee';ctx.fillRect(-11,-3,3,2);ctx.fillRect(-11,1,3,2)}
     else if(pr.kind==='bone'){ctx.fillStyle='#e8e3d3';ctx.fillRect(-8,-1,12,2);ctx.fillRect(4,-2,3,4)}
     else if(pr.kind==='orb'){ctx.fillStyle='rgba(200,90,255,.4)';circ(ctx,0,0,9);ctx.fillStyle='#f0c8ff';circ(ctx,0,0,4)}
+    else if(pr.kind==='rock'){ctx.fillStyle='#5d5f66';circ(ctx,0,0,9);ctx.fillStyle='#868b94';circ(ctx,-2,-2,6);ctx.fillStyle='#a8adb6';ctx.fillRect(-4,-5,4,3)}
+    else if(pr.kind==='ice'){ctx.fillStyle='rgba(150,220,255,.45)';circ(ctx,0,0,7);ctx.fillStyle='#e8f8ff';ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-6,-3);ctx.lineTo(-6,3);ctx.fill()}
     else if(pr.kind==='ruby'){ctx.fillStyle='rgba(224,36,94,.45)';circ(ctx,0,0,8);ctx.fillStyle='#ffc4d2';ctx.fillRect(-6,-2,10,4)}
     else{ctx.fillStyle='rgba(134,220,255,.4)';circ(ctx,0,0,8);ctx.fillStyle='#d6f5ff';circ(ctx,0,0,4)}
     ctx.restore()}
@@ -2170,7 +2281,7 @@ function render(){
   // MP: you are down: dim the screen and count down to the respawn
   if(NET.on&&p.dead&&!S.over){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(10,0,0,.45)';ctx.fillRect(0,0,cv.width,cv.height);
     ctx.font=`700 ${22*view.dpr}px "Pixelify Sans", monospace`;ctx.textAlign='center';ctx.fillStyle='#ffd9d0';
-    ctx.fillText('You fell. Back at the campfire in '+Math.max(1,Math.ceil(p.respawnT))+'...',cv.width/2,cv.height/2)}
+    ctx.fillText('You fell. You wake up at the campfire at '+(p.backWhen||'dawn')+'.',cv.width/2,cv.height/2)}
 }
 
 function updateHud(dt){
@@ -2204,7 +2315,7 @@ function gameOver(){
 // Host-authoritative co-op: the host runs the real game. Clients send their input and show what the host sends.
 // Transport (PeerJS, room codes, CONFIG) lives in net.js. Solo never touches anything below.
 // =====================================================================================
-const MTYPES=Object.keys(MT),ATYPES=Object.keys(ANIMALS),PKINDS=['arrow','bone','orb','ruby','bolt'],DKEYS=RES_KEYS.concat(FOOD_KEYS);
+const MTYPES=Object.keys(MT),ATYPES=Object.keys(ANIMALS),PKINDS=['arrow','bone','orb','ruby','bolt','rock','ice'],DKEYS=RES_KEYS.concat(FOOD_KEYS);
 const eid=e=>e._id||(e._id=++S.nid);// MP: ids are handed out the first time something is sent
 const r2=v=>Math.round(v*100)/100;
 // MP: queue an effect for the other players (personal = only the acting player)
@@ -2218,23 +2329,23 @@ function toastPlaceWhy(i){const b=BUILDS[S.piece];if(now-(NET.whyT||-9)<2)return
   else if(!S.bp[b.ob])toast(b.name+" is locked. Unlock it at a Builder's Bench.",2.5,true);
   else if(!hasCost(b.cost))toast('Not enough materials for a '+b.name+'.',2,true)}
 function nearAnyPlayer(e,R=26*T){for(const q of plist())if(Math.abs(q.x-e.x)<R&&Math.abs(q.y-e.y)<R*.8)return true;return false}
-const invOf=q=>{const v=q.inv;return {owned:v.owned,tools:v.tools,shield:v.shield,raft:v.raft,rod:v.rod,up:v.up}};
+const invOf=q=>{const v=q.inv;return {res:v.res,starters:v.starters,owned:v.owned,tools:v.tools,shield:v.shield,raft:v.raft,rod:v.rod,up:v.up}};// MP: each player's own items
 const rosterOf=()=>plist().map(q=>({id:q.id,name:q.name,col:q.col}));
 
 // ----- host: snapshot (about 15 times a second). Format is documented in README.md -----
 function buildSnap(){
   const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters]};
   s.P=plist().map(q=>[q.id,q.x|0,q.y|0,r2(q.aim),Math.ceil(q.hp),q.maxHp,Math.ceil(q.food),
-    (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0),
-    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,Math.ceil(q.respawnT||0)]);
+    (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0),
+    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0]);
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
-    (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0),m.type==='boss'?m.lvl:m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r]);
+    (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0),m.type==='boss'?m.lvl:m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
+  s.K=S.marks.map(k=>[k.x|0,k.y|0,k.r,r2(k.t),r2(k.max),k.col]);
   s.A=S.animals.filter(a=>!a.dead&&nearAnyPlayer(a)).map(a=>[eid(a),ATYPES.indexOf(a.type),a.x|0,a.y|0,a.face,a.flash>0?1:0]);
   s.J=S.proj.filter(pr=>pr.life>0&&nearAnyPlayer(pr)).map(pr=>[eid(pr),PKINDS.indexOf(pr.kind),pr.x|0,pr.y|0,pr.vx|0,pr.vy|0]);
   s.D=S.drops.filter(d=>!d.got&&nearAnyPlayer(d)).map(d=>[eid(d),DKEYS.indexOf(d.k),d.x|0,d.y|0]);
   s.V=S.vill.filter(v=>!v.dead).map(v=>[eid(v),ROLE_ORDER.indexOf(v.role),v.x|0,v.y|0,Math.ceil(v.hp),v.max,v.face||1,
     (v.moving?1:0)|(v.flash>0?2:0)|(v.inside?4:0)|(v.fishing?8:0)|(v.swing>0?16:0)|(v.mode==='deposit'?32:0)|(v.idle?64:0),v.tier,v.home,v.bob?[v.bob.x|0,v.bob.y|0]:0,Math.ceil(v.food)]);
-  const rs=JSON.stringify(S.res);if(rs!==NET.lastRes){NET.lastRes=rs;s.r=S.res}
   const bs=JSON.stringify(S.bp);if(bs!==NET.lastBp){NET.lastBp=bs;s.bp=S.bp}
   return s}
 // ----- host: tile changes. Compares against what was last sent, so no tile-writing code had to change -----
@@ -2258,7 +2369,7 @@ function netHostTick(dt){
     Net.send(id,m)}
   NET.fxG=[];NET.fxP={};
 }
-function sendHello(id){Net.send(id,{t:'hello',you:id,seed:S.seed,mode:modeKey,roster:rosterOf(),res:S.res,bp:S.bp,tiles:joinTiles(),host:me().name});NET.lastInv[id]=''}
+function sendHello(id){Net.send(id,{t:'hello',you:id,seed:S.seed,mode:modeKey,roster:rosterOf(),res:S.players[id].inv.res,bp:S.bp,tiles:joinTiles(),host:me().name});NET.lastInv[id]=''}
 // ----- host: messages from clients -----
 function hostOnMsg(id,msg){
   const q=S&&NET.started?S.players[id]:null;if(!q||!msg)return;
@@ -2286,11 +2397,11 @@ function applyRoster(roster){const keep=new Set();roster.forEach((q,k)=>{keep.ad
   for(const id in S.players)if(!keep.has(id))delete S.players[id]}
 function applySnap(s){
   s.rt=performance.now();const w=s.w;
-  S.time=w[0];S.day=w[1];S.fuel=w[2];if(S.fireLv!==w[3]){S.fireLv=w[3];S.lightsDirty=true}S.fireXp=w[4];S.eternal=!!w[5];S.kills=w[7];S.starters=w[8];
+  S.time=w[0];S.day=w[1];S.fuel=w[2];if(S.fireLv!==w[3]){S.fireLv=w[3];S.lightsDirty=true}S.fireXp=w[4];S.eternal=!!w[5];S.kills=w[7];S.marks=(s.K||[]).map(k=>({x:k[0],y:k[1],r:k[2],t:k[3],max:k[4],col:k[5]}));
   S.phase=S.time<.55?'day':S.time<.6?'dusk':S.time<.93?'night':'dawn';
   if(s.r){S.res=s.r;if(!$('craft').hidden)renderCraft();if(!$('house').hidden)renderHouse()}
   if(s.bp){S.bp=s.bp;renderHotbar()}
-  if(s.me){const v=me().inv;Object.assign(v,{owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,raft:s.me.raft,rod:s.me.rod,up:s.me.up});
+  if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,raft:s.me.raft,rod:s.me.rod,up:s.me.up});if(!$('house').hidden)renderHouse();
     if(!v.owned[v.weapon])v.weapon=0;NET.sentWpn=-1;renderHotbar();if(!$('craft').hidden)renderCraft()}
   if(s.fx)applyFx(s.fx);
   for(const K of ['P','M','A','V']){const m=new Map();for(const e of s[K]||[])m.set(e[0],e);s['_'+K]=m}
@@ -2308,7 +2419,7 @@ function interpEnts(dt){
       if(!ob){ob=make(e);C[K].set(e[0],ob)}const nx=o?L(o[xi],e[xi]):e[xi],ny=o?L(o[xi+1],e[xi+1]):e[xi+1];ob.moved=Math.hypot(nx-ob.x,ny-ob.y)>.05;ob.x=nx;ob.y=ny;fill(ob,e);out.push(ob);seen.add(e[0])}
     for(const id of C[K].keys())if(!seen.has(id))C[K].delete(id);return out};
   S.mons=sync('M',S.mons,e=>({id:e[0],x:e[2],y:e[3],seed:(e[0]*7.31)%10,kx:0,ky:0,atk:0,dead:false}),(m,e)=>{m.type=MTYPES[e[1]];m.hp=e[4];m.max=e[5];m.face=e[6];const f=e[7];
-    m.flash=f&1?.1:0;m.burning=!!(f&2);m.angry=!!(f&4);m.ringT=f&8?.5:9;if(m.type==='boss')m.lvl=e[8];if(m.type==='cursed')m.kind=ATYPES[e[8]];m.r=e[9]});
+    m.flash=f&1?.1:0;m.burning=!!(f&2);m.angry=!!(f&4);m.ringT=f&8?.5:9;if(m.type==='boss')m.lvl=e[8];if(m.type==='cursed')m.kind=ATYPES[e[8]];m.r=e[9];m.air=e[10]||0;m.fade=e[11]===undefined?1:e[11];m.beat=e[12]?1:0});
   S.animals=sync('A',S.animals,e=>({id:e[0],x:e[2],y:e[3],walk:0,dead:false}),(an,e)=>{an.type=ATYPES[e[1]];an.r=ANIMALS[an.type].r;an.face=e[4];an.flash=e[5]?.1:0;if(an.moved)an.walk+=dt*10});
   S.vill=sync('V',S.vill,e=>({id:e[0],_id:e[0],x:e[2],y:e[3],walk:0,seed:(e[0]*3.7)%99,dead:false}),(v,e)=>{v.role=ROLE_ORDER[e[1]];v.hp=e[4];v.max=e[5];v.face=e[6];const f=e[7];
     v.moving=!!(f&1);v.flash=f&2?.1:0;v.inside=!!(f&4);v.fishing=!!(f&8);v.swing=f&16?.1:0;v.mode=f&32?'deposit':'work';v.idle=!!(f&64);v.tier=e[8];v.home=e[9];v.bob=e[10]?{x:e[10][0],y:e[10][1]}:null;v.food=e[11];
@@ -2331,10 +2442,10 @@ function clientUpdate(dt){
   const p=me();if(!p)return;actAs(p);S.ctx=S.meId;
   readLocalInput(p,dt);const I=p.in;if(S.build||p.inMenu)I.atk=0;if(S.build)I.blk=0;if(I.atk)NET.atkLatch=1;
   const A=NET.auth;
-  if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.respawnT=A[14]||0;
+  if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.backWhen=A[14]===1?'dusk':'dawn';p.slowT=f&256?.2:0;
     p.fish=A[13]?{x:A[13][0],y:A[13][1],bite:f&128?1:0}:null;if(p.dead||was){p.x=A[1];p.y=A[2]}}
   if(!p.dead&&!S.over){let mx=I.mx,my=I.my;const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}p.moving=ml>.1;p.blocking=!!I.blk&&S.shield>0;
-    const sp=p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):(p.food>0?150:115)*(p.blocking?.55:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
+    const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
     if(p.moving){p.walk+=dt*14;S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:.3;sfx(p.raft?'paddle':'step')}}
     // gently pull toward where the host says I am (snap if way off)
     if(A){const ex=A[1]-p.x,ey=A[2]-p.y,err=Math.hypot(ex,ey);if(err>3*T){p.x=A[1];p.y=A[2]}else if(err>4){const k=p.moving?(err>T?.08:.02):.2;p.x+=ex*k;p.y+=ey*k}}

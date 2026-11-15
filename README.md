@@ -36,9 +36,9 @@ Play **solo**, or **online co-op with 2–4 friends**.
 4. When everyone is listed, the host presses **Start game**. Friends can also join a game that has already started.
 
 In co-op:
-- **Shared:** the camp stockpile (wood, stone, food...), the campfire, buildings, blueprints and villagers.
-- **Your own:** weapons, tools, shield, raft and fishing rod.
-- **Death:** if you fall, you wake up at the campfire after 5 seconds. The game ends only if everyone is down at the same time.
+- **Shared:** the campfire, buildings and blueprints.
+- **Your own:** everything you carry (wood, stone, ore, food...), plus weapons, tools, shield, raft and fishing rod. You pick up what you gather, and you build and craft with your own items. Villagers belong to whoever hired them: they eat from and bring loot to that player.
+- **Death:** if you fall during the day, you wake up at the campfire at dusk. If you fall at night, you wake up at dawn. (During eternal night you wake up after 45 seconds.) The game ends only if everyone is down at the same time.
 - **Menus:** crafting and house menus don't pause the game.
 - **Bolt:** the tutorial bot is off in co-op.
 
