@@ -22,11 +22,21 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | Shift / Right-click | Block with your shield |
 | B | Build mode |
 | C | Craft |
-| E | Add wood to the campfire |
+| E | Next to a horse: feed it apples to tame it, then ride it (E again to get off). Next to the campfire: add wood |
+| I / Tab | Inventory (eat a chosen food, switch weapons, see your gear) |
 | F | Eat |
 | R | Get on or off your raft |
 | G | Fish from your raft |
 | M / N | Sound / music on or off |
+
+## Caves, fruit and horses
+
+- **Caves:** dark holes in rocky mounds. There are two on the main island (one fairly close to camp) and one each on two outer islands. Walk into the hole to climb down, and walk into the shaft of daylight to climb back up.
+  - **Ore:** the surface only has stone and coal. Iron, gold and crystal are found only in caves, along the tunnel walls, and the farther you go from the way out, the richer the ore. Ruby is only in the caves on the outer islands. Cave ore slowly grows back.
+  - **Monsters:** bats, zombies and skeletons live in caves day and night. The sun never reaches them.
+  - **The surface while you're below:** night monsters and bosses only come for players on the surface. While you're down a cave, surface monsters head for your camp instead.
+- **Fruit trees:** apple, pear, orange and cherry trees. Hit one to shake its fruit down; it grows more later. Fruit is food.
+- **Horses:** wild horses graze on open grass. Feed one 1-3 apples (E next to it) to tame it, then press E to ride. Horses run much faster than you walk. Press E to get off, and your horse waits where you left it. In co-op, a tamed horse belongs to whoever tamed it.
 
 ## Playing together online
 
@@ -103,9 +113,9 @@ Note: anything in `net.js` is visible to players, so use TURN credentials meant 
 - **Same world, less data:** everyone generates the same island from a shared seed, so only *changes* are sent.
 - **Messages** (JSON, numbers rounded):
   - client → host, about 20 times a second: `{t:'in', mx, my, aim, atk, blk, menu}`
-  - client → host, one-off actions: `{t:'act', a:['eat'|'fuel'|'raft'|'rod'|'wpn',n|'place',tile,piece|'remove',tile|'craft',key|'house',tile,key]}`
+  - client → host, one-off actions: `{t:'act', a:['eat',food?|'fuel'|'use'|'raft'|'rod'|'wpn',n|'place',tile,piece|'remove',tile|'craft',key|'house',tile,key]}`
   - host → client on join: `{t:'hello', you, seed, mode, roster, res, bp, tiles:[[i,o,hp,g,tm],...]}`
-  - host → client about 15 times a second: `{t:'s', w:[time,day,fuel,fireLv,fireXp,eternal,over,kills,starters], P:[players], M:[monsters], A:[animals], J:[projectiles], D:[drops], V:[villagers], r:{resources if changed}, bp:{if changed}, me:{your inventory if changed}, fx:[sounds, particles, text, toasts, banners]}`
+  - host → client about 15 times a second: `{t:'s', w:[time,day,fuel,fireLv,fireXp,eternal,over,kills,starters], P:[players, flag 512 = riding, [15] = horse coat], M:[monsters], A:[animals], J:[projectiles], D:[drops], V:[villagers], r:{resources if changed}, bp:{if changed}, me:{your inventory if changed}, fx:[sounds, particles, text, toasts, banners]}`
   - host → client about 10 times a second when tiles change: `{t:'tl', d:[[i,o,hp,g,tm],...]}`
   - host → everyone when players join or leave: `{t:'roster', roster:[{id,name,col}]}` (lobby: `{t:'lobby', players}`)
 - **Smoothing:** clients predict their own movement and are gently corrected toward the host's position.

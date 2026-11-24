@@ -29,6 +29,7 @@ body{margin:0;background:var(--night);color:var(--text);font-family:var(--body);
 .ic{width:9px;height:9px;display:inline-block;box-shadow:0 0 0 2px var(--ink);flex:none}
 .ic.wood{background:#b07a43}.ic.stone{background:#9ea3ab}.ic.crystal{background:var(--crystal);transform:rotate(45deg) scale(.85)}.ic.bones{background:#efe9d8;border-radius:3px 3px 0 0}
 .ic.ruby{background:#e0245e;transform:rotate(45deg) scale(.8);box-shadow:0 0 0 1px #7a1030}.ic.coal{background:#2b2b2f;box-shadow:0 0 0 2px #6a6a72}.ic.iron{background:#c98a5a}.ic.gold{background:#ffd34a}
+.ic.apple{background:#e0352b;border-radius:50%}.ic.pear{background:#c8d84a;border-radius:40% 40% 50% 50%}.ic.orange{background:#ff9a2a;border-radius:50%}.ic.cherry{background:#b0123a;border-radius:50%;transform:scale(.8)}
 .ic.berries{background:#e0413a;border-radius:50%}.ic.meat{background:#d9636b;border-radius:3px}.ic.cooked{background:#9a5a2e;border-radius:3px}.ic.fish{background:#8ac4e0;border-radius:50% 20% 20% 50%}.ic.bigfish{background:#3f86c0;border-radius:50% 20% 20% 50%;box-shadow:0 0 0 1px #1f4a70}
 .foodbar i{background:linear-gradient(#ffc46b,#d9822b)}
 .firebar{background:#2a1a10}.firebar i{background:linear-gradient(#ffd34a,#ff7a2a)}
@@ -109,8 +110,19 @@ kbd{font-family:var(--display);font-size:11px;background:#262d3e;border:2px soli
 .stats-line{display:flex;gap:18px;flex-wrap:wrap;font-size:16px;color:var(--muted)}
 .stats-line b{color:var(--text);font-size:22px;display:block;font-variant-numeric:tabular-nums}
 #craft .card{max-width:560px;max-height:calc(100% - 20px);overflow:auto}
-#craft header{display:flex;justify-content:space-between;align-items:center;gap:10px}
-#craft h2{font-family:var(--display);margin:0;font-size:22px;color:var(--ember)}
+#craft header,#inv header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#craft h2,#inv h2{font-family:var(--display);margin:0;font-size:22px;color:var(--ember)}
+/* inventory: a grid of item cells */
+#inv .card{max-width:620px;max-height:calc(100% - 20px);overflow:auto}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.cell{background:#1b2130;border:2px solid var(--ink);padding:6px 4px;display:grid;justify-items:center;gap:2px;font-size:12px;line-height:1.2;text-align:center;color:var(--text);font-family:var(--body)}
+.cell canvas{width:32px;height:32px;image-rendering:pixelated}
+.cell b{font-size:16px;font-variant-numeric:tabular-nums}
+.cell small{color:var(--muted);font-size:11px}
+button.cell{cursor:pointer}button.cell:hover{border-color:var(--edge)}
+.cell.on{border-color:var(--ember);background:#2e2a26}
+.cell.zero{opacity:.35}
+.invTip{margin:0;font-size:13px;color:var(--muted);line-height:1.35}
 .sec{font-family:var(--display);font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-top:4px}
 .item{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:8px 10px;background:#1b2130;border:2px solid var(--ink)}
 .item canvas{width:40px;height:40px;image-rendering:pixelated}
@@ -179,7 +191,8 @@ body.touch .slot .cost{font-size:9px}
       <button class="tb" id="tCraft">Craft</button>
       <button class="tb" id="tSwap">Swap</button>
       <button class="tb" id="tEat">Eat</button>
-      <button class="tb" id="tFuel">Fuel</button>
+      <button class="tb" id="tFuel">Use</button>
+      <button class="tb" id="tInv">Bag</button>
     </div>
   </div>
 </div>
@@ -197,7 +210,8 @@ body.touch .slot .cost{font-size:9px}
       <kbd>1 – 8</kbd><span>Pick a weapon</span>
       <kbd>B</kbd><span>Build mode: click to place, right-click to remove</span>
       <kbd>F</kbd><span>Eat. Stand by a fire to cook raw meat</span>
-      <kbd>E</kbd><span>Add wood to your campfire. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>
+      <kbd>I</kbd><span>Inventory: see everything you carry, eat a chosen food, switch weapons</span>
+      <kbd>E</kbd><span>Next to a horse: feed it apples to tame it, then ride it (E again to get off). Next to the campfire: add wood. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>
       <kbd>C</kbd><span>Craft (stand next to a Crafting Table)</span>
       <kbd>Q</kbd><span>Next weapon</span>
       <kbd>M</kbd><span>Sound and music on or off</span>
@@ -245,6 +259,12 @@ body.touch .slot .cost{font-size:9px}
     <header><h2>House</h2><button class="btn sm ghost" id="houseClose">Close</button></header>
     <div class="res-now" id="houseRes"></div>
     <div id="houseList" style="display:grid;gap:8px"></div>
+  </div>
+</div>
+<div id="inv" class="overlay" hidden>
+  <div class="card panel" role="dialog" aria-label="Inventory">
+    <header><h2>Inventory</h2><button class="btn sm ghost" id="invClose">Close</button></header>
+    <div id="invBody" style="display:grid;gap:10px"></div>
   </div>
 </div>
 <div id="craft" class="overlay" hidden>
@@ -349,10 +369,22 @@ const BOSSES=[
   {name:'The Hollow Queen',kind:'queen',body:'#bfe6ff',trim:'#2a7a9a',eye:'#86dcff',msg:'blinks around you, fires ice shards and her chill slows you down.'},
 ];
 const bossName=lvl=>BOSSES[lvl%4].name+(lvl>=4?' '+['II','III','IV','V','VI'][Math.min(4,(lvl>>2)-1)]:'');
-const ANIMALS={cow:{hp:30,speed:38,r:12,meat:3},pig:{hp:20,speed:48,r:10,meat:2},sheep:{hp:24,speed:40,r:11,meat:2},chicken:{hp:8,speed:66,r:7,meat:1}};
+const ANIMALS={cow:{hp:30,speed:38,r:12,meat:3},pig:{hp:20,speed:48,r:10,meat:2},sheep:{hp:24,speed:40,r:11,meat:2},chicken:{hp:8,speed:66,r:7,meat:1},horse:{hp:45,speed:58,r:13,meat:4}};
+// horses: feed a wild one apples (E) to tame it, then ride it (E). Coat and mane colors:
+const HORSE_COATS=[['#8a5a32','#3a2414'],['#4a3020','#1e140c'],['#d8c8a8','#f4efe2'],['#2a2420','#0e0c0a'],['#b8b4ae','#5a5650']];
+const HORSE_SPEED=255;
 const OBJHP={29:2,30:3,1:5,31:8,2:4,3:6,39:12,4:1,6:1,20:4,21:6,22:6,24:1};
 const LAIR_HP=400, LAIR_R=8;
 const ORE={20:{k:'coal'},21:{k:'iron'},22:{k:'gold'},39:{k:'ruby'}};
+// fruit trees: hit one to shake its fruit down, and it grows more later. Apples also tame horses.
+const FRUIT={45:{k:'apple',name:'Apple tree',fruit:'#e0352b',leaf:'#3f8a44'},46:{k:'pear',name:'Pear tree',fruit:'#c8d84a',leaf:'#4a8f3a'},
+  47:{k:'orange',name:'Orange tree',fruit:'#ff9a2a',leaf:'#2f7a3a'},48:{k:'cherry',name:'Cherry tree',fruit:'#b0123a',leaf:'#5a9a4a'}};
+const FRUIT_REGROW=80;
+// caves: 4 underground maps hidden in the corners of the world (sealed off by solid rock, g=6; floor is g=7).
+// Walk into a cave entrance (43) to climb down; walk into the light (44) to climb back up.
+// Iron, gold, crystal and ruby are only found in caves. The surface only has stone and coal.
+const CAVE_N=4,CAVE_S=44;
+const CAVE_RECT=k=>({x:k&1?W-2-CAVE_S:2,y:k&2?H-2-CAVE_S:2});
 // Trees come in four sizes. You need an axe of at least `tier` to chop one (0 = bare hands).
 const TREES={29:{tier:0,wood:1,bonus:1,s:.55,name:'Tiny tree',ins:10},30:{tier:1,wood:1,bonus:1,s:.78,name:'Small tree',ins:7},
   1:{tier:2,wood:1,bonus:2,s:1,name:'Medium tree',ins:5},31:{tier:3,wood:2,bonus:3,s:1.3,name:'Large tree',ins:3}};
@@ -412,9 +444,12 @@ const BASES={
   roost: {name:'Bat Roost',   guards:['bat','bat','zombie'],tower:36,towers:4,hut:34,huts:1,wall:0,msg:'Roosts keep releasing bats. Smash them first.'},
   hollow:{name:'Witch Hollow',guards:['cursed','skeleton'],tower:35,towers:3,hut:38,huts:2,wall:33,gaps:3,gapW:.45,msg:'Hex totems fire cursed orbs.'},
 };
-const RES_COL={wood:'#b07a43',stone:'#9ea3ab',coal:'#3a3a40',iron:'#c98a5a',gold:'#ffd34a',crystal:'#86dcff',ruby:'#e0245e',bones:'#efe9d8',berries:'#e0413a',meat:'#d9636b',cooked:'#9a5a2e',fish:'#8ac4e0',bigfish:'#3f86c0'};
+const RES_COL={wood:'#b07a43',stone:'#9ea3ab',coal:'#3a3a40',iron:'#c98a5a',gold:'#ffd34a',crystal:'#86dcff',ruby:'#e0245e',bones:'#efe9d8',berries:'#e0413a',meat:'#d9636b',cooked:'#9a5a2e',fish:'#8ac4e0',bigfish:'#3f86c0',
+  apple:'#e0352b',pear:'#c8d84a',orange:'#ff9a2a',cherry:'#b0123a'};
 const RES_KEYS=['wood','stone','coal','iron','gold','crystal','ruby','bones'];
-const FOOD_KEYS=['berries','fish','bigfish','meat','cooked'];
+const FOOD_KEYS=['berries','fish','bigfish','meat','cooked','apple','pear','orange','cherry'];
+// food: [how much it fills you, health it gives]. Eat (F) picks the first one you have, in this order (apples late: horses love them).
+const FOOD_VAL={cooked:[40,15],berries:[12,4],cherry:[10,6],orange:[16,4],pear:[14,3],fish:[10,2],apple:[14,3],meat:[15,0],bigfish:[25,4]};
 const RES_NAME={meat:'raw meat',cooked:'cooked meat',fish:'fish',bigfish:'big fish'};
 const ABBR={wood:'w',stone:'s',coal:'c',iron:'i',gold:'g',crystal:'cr',ruby:'r',bones:'b',berries:'be'};
 
@@ -452,16 +487,19 @@ function genWorld(seed){
     if(!got){lakes.push({x:s.x,y:s.y,r:1.6,isl:si});got=1}
     s.lakes=got}
   const inLake=(x,y)=>{for(const l of lakes){const d=Math.hypot(x-l.x,y-l.y);if(d<l.r*(.8+.4*vnoise(x/3,y/3,seed+77)))return true}return false};
+  const inPocket=(x,y,m)=>{for(let k=0;k<CAVE_N;k++){const r=CAVE_RECT(k);if(x>=r.x-m&&y>=r.y-m&&x<r.x+CAVE_S+m&&y<r.y+CAVE_S+m)return true}return false};
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const i=y*W+x, near=Math.hypot(x-cx,y-cy);
-    const e=elev(x,y);
+    const e=inPocket(x,y,3)?-9:elev(x,y);
     const m=fbm(x/18+50,y/18,seed+101), r=fbm(x/30,y/30+80,seed+202), rr=h2(x,y,seed+5);
+    if(inPocket(x,y,3)){g[i]=0;continue}// the corners are kept clear for the caves (sealed off below)
     if(e<.36||inLake(x,y)){g[i]=0;continue}
     land++;
     if(e<.40){g[i]=1;if(rr<.015)o[i]=2}
     else if(r>.6&&near>16){g[i]=4;if(rr<.2)o[i]=2}
     else if(m>.56){g[i]=3;if(rr<.42)o[i]=tree(x,y,true,near);else if(rr<.45)o[i]=4}
-    else{g[i]=2;if(rr<.06)o[i]=tree(x,y,false,near);else if(rr<.075)o[i]=4;else if(rr<.09)o[i]=2}
+    else{g[i]=2;if(rr<.06)o[i]=tree(x,y,false,near);else if(rr<.075)o[i]=4;else if(rr<.09)o[i]=2;
+      else if(rr<.097&&near>8){const v=h2(x,y,seed+31);o[i]=v<.4?45:v<.65?46:v<.85?47:48}}// fruit trees
   }
   const rnd=mulberry(seed);
   // clear camp
@@ -470,24 +508,21 @@ function genWorld(seed){
   // a ring of tiny trees you can chop by hand, so a new game never gets stuck without wood
   {let n=0,t=0;while(n<12&&t<4000){t++;const a=rnd()*TAU,d=5+rnd()*6,x=Math.round(cx+Math.cos(a)*d),y=Math.round(cy+Math.sin(a)*d),i=y*W+x;
     if(g[i]>=2&&g[i]<=3&&o[i]===0){o[i]=29;n++}}}
+  // and a few apple trees close by, so you can tame a horse early
+  {let n=0,t=0;while(n<4&&t<4000){t++;const a=rnd()*TAU,d=9+rnd()*8,x=Math.round(cx+Math.cos(a)*d),y=Math.round(cy+Math.sin(a)*d),i=y*W+x;
+    if(g[i]>=2&&g[i]<=3&&o[i]===0&&o[i+W]===0){o[i]=45;n++}}}
   // chests & guaranteed crystals in the far reaches
   const place=(ob,count,minNear)=>{let n=0,tries=0;while(n<count&&tries<20000){tries++;const x=rnd()*W|0,y=rnd()*H|0,i=y*W+x;
     if(g[i]!==0&&o[i]===0&&Math.hypot(x-cx,y-cy)>minNear){o[i]=ob;n++}}};
   place(6,26,24);
-  // crystal is the rarest thing on the island (rarer than gold): a few lone shards deep in the rocky hills
-  {let n=0,t=0;while(n<18&&t<60000){t++;const x=rnd()*W|0,y=rnd()*H|0,i=y*W+x;
-    if((g[i]===4||t>45000&&g[i]>=2&&g[i]<=3)&&(o[i]===0||o[i]===2)&&Math.hypot(x-cx,y-cy)>40){o[i]=3;n++}}}
+
   // ore veins: chunks of 4-9 tiles grown by a random walk
   const vein=(ob,count,minNear,pref)=>{let n=0,tries=0;while(n<count&&tries<30000){tries++;let x=rnd()*W|0,y=rnd()*H|0;const i=y*W+x;
     if(g[i]<2||g[i]>4||(o[i]!==0&&o[i]!==2)||Math.hypot(x-cx,y-cy)<minNear)continue;if(pref!==undefined&&g[i]!==pref&&rnd()<.8)continue;
     const size=4+(rnd()*6|0);for(let k=0;k<size;k++){const j=y*W+x;if(g[j]>=2&&(o[j]===0||o[j]===2)&&Math.hypot(x-cx,y-cy)>6)o[j]=ob;
       x=Math.min(W-2,Math.max(1,x+(rnd()*3|0)-1));y=Math.min(H-2,Math.max(1,y+(rnd()*3|0)-1))}n++}};
-  vein(20,70,10);vein(21,52,20,4);vein(22,28,32,4);
-  // ruby: a handful of small veins deep in the rocky hills, far from camp
-  {let n=0,t=0;while(n<8&&t<60000){t++;let x=1+(rnd()*(W-2)|0),y=1+(rnd()*(H-2)|0);const i=y*W+x;
-    if(g[i]!==4&&!(t>30000&&g[i]>=2&&g[i]<=3))continue;if((o[i]!==0&&o[i]!==2)||Math.hypot(x-cx,y-cy)<45)continue;
-    const size=2+(rnd()*3|0);for(let k=0;k<size;k++){const j=y*W+x;if(g[j]>=2&&g[j]<=4&&(o[j]===0||o[j]===2))o[j]=39;
-      x=Math.min(W-2,Math.max(1,x+(rnd()*3|0)-1));y=Math.min(H-2,Math.max(1,y+(rnd()*3|0)-1))}n++}}
+  // on the surface there is only stone and coal; iron, gold, crystal and ruby are down in the caves
+  vein(20,85,10);
   // monster lairs: far from camp and from each other
   const lairs=[];let tries=0;
   // one of each kind of base, in a random order
@@ -505,9 +540,48 @@ function genWorld(seed){
     if(B.wall){const seg=TAU/B.gaps;for(let s=0;s<64;s++){const a=s/64*TAU,rel=((a-a0-seg*.5)%TAU+TAU)%TAU;if(rel%seg<seg*B.gapW)continue;
       put(Math.round(Math.cos(a)*5.6),Math.round(Math.sin(a)*5.6),B.wall)}}
     lairs.push({tx:x,ty:y,i,x:x*T+16,y:y*T+16,alive:true,spawnT:0,type,bld})}
+  // ---- caves ----
+  // cid[i] = which cave a tile belongs to (0 = the surface). clinks: entrance tile <-> exit tile.
+  const cid=new Uint8Array(N),clinks={},caves=[];
+  {const outer=isl.slice(1).map((s,k)=>k+1);for(let k=outer.length-1;k>0;k--){const j=rnd()*(k+1)|0;[outer[k],outer[j]]=[outer[j],outer[k]]}
+    const entSpot=(si,dmin,dmax)=>{const s=isl[si];for(let t=0;t<8000;t++){const a=rnd()*TAU,d=si===0?dmin+rnd()*(dmax-dmin):rnd()*s.r*.55,
+        x=Math.round(s.x+Math.cos(a)*d),y=Math.round(s.y+Math.sin(a)*d);if(x<4||y<4||x>=W-4||y>=H-4||inPocket(x,y,4))continue;let ok=true;
+        for(let dy=-2;dy<=2&&ok;dy++)for(let dx=-2;dx<=2;dx++){const j=(y+dy)*W+x+dx;if(g[j]<2||g[j]>4||o[j]===23||o[j]===7||o[j]===43||EB[o[j]]){ok=false;break}}
+        if(ok&&!lairs.some(l=>Math.hypot(l.tx-x,l.ty-y)<12))return [x,y]}return null};
+    // two caves on the main island (one not far from camp), the others on outer islands
+    const plan=[[0,16,30],[0,40,72],[outer[0],0,0],[outer[1]||outer[0],0,0]];
+    for(let k=0;k<CAVE_N;k++){const R=CAVE_RECT(k),[si,a,b]=plan[k],e=entSpot(si,a,b)||entSpot(0,20,70);if(!e)continue;
+      // a rocky mound around the hole, with the tile below it left open
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const j=(e[1]+dy)*W+e[0]+dx;o[j]=0;if(dy<1&&(dx||dy))g[j]=4}
+      const ei=e[1]*W+e[0];o[ei]=43;
+      // underground: solid rock, dug into tunnels and rooms by random walkers
+      for(let y=R.y;y<R.y+CAVE_S;y++)for(let x=R.x;x<R.x+CAVE_S;x++){const j=y*W+x;g[j]=6;o[j]=0;cid[j]=k+1}
+      const inside=(x,y)=>x>R.x+1&&y>R.y+1&&x<R.x+CAVE_S-2&&y<R.y+CAVE_S-2;
+      const carve=(cx,cy,r)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r+r)continue;if(inside(cx+dx,cy+dy))g[(cy+dy)*W+cx+dx]=7}};
+      const sx=R.x+(CAVE_S>>1)+((rnd()*10|0)-5),sy=R.y+(CAVE_S>>1)+((rnd()*10|0)-5);carve(sx,sy,3);
+      const pts=[[sx,sy]];
+      for(let wk=0;wk<10;wk++){let [x,y]=pts[rnd()*pts.length|0],an=rnd()*TAU;
+        for(let st=0;st<75;st++){an+=(rnd()-.5)*.9;let nx=x+Math.round(Math.cos(an)),ny=y+Math.round(Math.sin(an));
+          if(nx<R.x+3||ny<R.y+3||nx>R.x+CAVE_S-4||ny>R.y+CAVE_S-4){an+=Math.PI*(.6+rnd()*.8);continue}x=nx;y=ny;
+          carve(x,y,rnd()<.15?2:1);if(st%10===0)pts.push([x,y]);if(rnd()<.025)carve(x,y,3)}}
+      const xi=sy*W+sx;o[xi]=44;clinks[ei]=xi;clinks[xi]=ei;
+      // ore lines the walls: deeper (farther from the way out) means richer. Outer-island caves are the richest and hold ruby.
+      const deep=k>=2;
+      for(let y=R.y+1;y<R.y+CAVE_S-1;y++)for(let x=R.x+1;x<R.x+CAVE_S-1;x++){const j=y*W+x;if(g[j]!==7)continue;const dd=Math.hypot(x-sx,y-sy);if(dd<4.5)continue;
+        const wall=g[j-1]===6||g[j+1]===6||g[j-W]===6||g[j+W]===6,r=rnd(),dp=Math.min(1.2,dd/20);
+        if(!wall){if(r<.012)o[j]=24;continue}
+        let c=.1;if(r<c){o[j]=2;continue}c+=.035;if(r<c){o[j]=20;continue}
+        c+=.13+.04*dp;if(r<c){o[j]=21;continue}
+        c+=(.025+.05*dp)*(deep?1.3:1);if(r<c){o[j]=22;continue}
+        if(dp>.4){c+=(deep?.03:.016)*dp;if(r<c){o[j]=3;continue}}
+        if(deep&&dp>.5){c+=.035*dp;if(r<c){o[j]=39;continue}}}
+      // a couple of chests deep inside
+      for(let n=0,t=0;n<2&&t<3000;t++){const x=R.x+2+(rnd()*(CAVE_S-4)|0),y=R.y+2+(rnd()*(CAVE_S-4)|0),j=y*W+x;
+        if(g[j]===7&&o[j]===0&&Math.hypot(x-sx,y-sy)>12){o[j]=6;n++}}
+      caves.push({k:k+1,entrance:ei,exit:xi,isl:si})}}
   for(let i=0;i<N;i++)if(OBJHP[o[i]])hp[i]=OBJHP[o[i]];
   for(const l of lairs){hp[l.i]=LAIR_HP;for(const j of l.bld)hp[j]=EB[o[j]].hp}
-  return {g,o,hp,ex,land,lairs,islands:isl,lakes};
+  return {g,o,hp,ex,land,lairs,islands:isl,lakes,cid,clinks,caves};
 }
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
@@ -538,8 +612,11 @@ const me=()=>S.players[S.meId];
 function actAs(pl){S.player=pl}
 const plist=()=>Object.values(S.players);
 const alive=()=>plist().filter(q=>!q.dead);
-function nearestPlayer(x,y,maxD=1e9){let b=null,bd=maxD;for(const q of plist()){if(q.dead)continue;const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;b=q}}return b}
-function anyPlayerNear(x,y,R){for(const q of plist())if(!q.dead&&Math.hypot(q.x-x,q.y-y)<R)return true;return false}
+// caves: which layer a point is on (0 = surface, 1-4 = a cave). Things on different layers ignore each other.
+const layerAt=(x,y)=>{const tx=x/T|0,ty=y/T|0;return tx<0||ty<0||tx>=W||ty>=H?0:S.cid[ty*W+tx]};
+const layerOf=e=>layerAt(e.x,e.y);
+function nearestPlayer(x,y,maxD=1e9){let b=null,bd=maxD;const L=layerAt(x,y);for(const q of plist()){if(q.dead||layerOf(q)!==L)continue;const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;b=q}}return b}
+function anyPlayerNear(x,y,R){const L=layerAt(x,y);for(const q of plist())if(!q.dead&&Math.hypot(q.x-x,q.y-y)<R&&layerOf(q)===L)return true;return false}
 const randomAlive=()=>{const a=alive();return a.length?a[Math.random()*a.length|0]:S.player};
 // run fn as player pl: S.player points at them, and toasts/personal sounds are routed to them (MP)
 function withPlayer(pl,fn){const prev=S.player,pc=S.ctx;S.player=pl;S.ctx=pl.id;try{return fn()}finally{S.player=prev;S.ctx=pc}}
@@ -551,7 +628,7 @@ function newGame(seed,roster,meId,client){
     visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
     phase:'day',notified:{},shake:0,revealT:0,mmT:0,mmDirty:true,lightsDirty:true,lights:[],towers:[],farms:[],
     bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1},vill:[],houses:[],
-    tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],
+    tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],fruitT:[],
     fireIdx:(H/2)*W+W/2,fireLv:1,fireXp:0,
     cam:{x:0,y:0},over:false,exCount:0,hudT:0,tileHit:{i:-1,t:0},hintStep:0,hintT:3};
   for(const k of PERP)Object.defineProperty(S,k,{get(){return S.player.inv[k]},set(v){S.player.inv[k]=v},enumerable:false,configurable:true});
@@ -563,8 +640,11 @@ function newGame(seed,roster,meId,client){
   reveal();renderHotbar();
 }
 function spawnAnimal(x,y){
-  const types=['cow','cow','pig','pig','sheep','sheep','chicken','chicken'],t=types[Math.random()*types.length|0],D=ANIMALS[t];
-  S.animals.push({type:t,x,y,r:D.r,hp:D.hp,max:D.hp,speed:D.speed,dir:Math.random()*TAU,wt:rand(1,3),move:false,flee:0,face:Math.random()<.5?1:-1,flash:0,kx:0,ky:0,walk:0});
+  const types=['cow','cow','pig','pig','sheep','sheep','chicken','chicken','horse'];let t=types[Math.random()*types.length|0];
+  if(t==='horse'&&S.g[(y/T|0)*W+(x/T|0)]!==2)t='cow';// horses graze on open grass
+  const D=ANIMALS[t];
+  S.animals.push({type:t,x,y,r:D.r,hp:D.hp,max:D.hp,speed:D.speed,dir:Math.random()*TAU,wt:rand(1,3),move:false,flee:0,face:Math.random()<.5?1:-1,flash:0,kx:0,ky:0,walk:0,
+    coat:Math.random()*HORSE_COATS.length|0,need:1+(Math.random()*3|0)});
 }
 function animalSpot(near,far){
   for(let k=0;k<30;k++){let x,y;
@@ -579,8 +659,8 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return Math.abs(d)};
 const isBuilt=i=>i>=0&&!!BY_OB[S.o[i]];
-function solidAt(tx,ty,pl){if(tx<0||ty<0||tx>=W||ty>=H)return true;const i=ty*W+tx;if(pl===true&&S.player.raft)return S.g[i]!==0;if(S.g[i]===0)return true;const b=S.o[i];
-  if(b===15)return !pl;return b===1||b===2||b===3||b===6||b===7||b===10||b===11||b===14||(b>=16&&b<=18)||(b>=20&&b!==24)}
+function solidAt(tx,ty,pl){if(tx<0||ty<0||tx>=W||ty>=H)return true;const i=ty*W+tx;if(pl===true&&S.player.raft)return S.g[i]!==0;if(S.g[i]===0||S.g[i]===6)return true;const b=S.o[i];
+  if(b===15)return !pl;return b===1||b===2||b===3||b===6||b===7||b===10||b===11||b===14||(b>=16&&b<=18)||(b>=20&&b!==24&&b!==43&&b!==44)}
 function hitTile(x,y,r,pl){
   const x0=Math.floor((x-r)/T),x1=Math.floor((x+r)/T),y0=Math.floor((y-r)/T),y1=Math.floor((y+r)/T);
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(solidAt(tx,ty,pl)){
@@ -592,8 +672,9 @@ function hitTile(x,y,r,pl){
 }
 function moveEntity(e,dx,dy,fly,pl){
   let blocked=false,wall=-1,hit=-1;
-  if(dx){const nx=e.x+dx,h=fly?-1:hitTile(nx,e.y,e.r,pl);if(h===-1)e.x=nx;else{blocked=true;if(h>=0)hit=h;if(isBuilt(h))wall=h}}
-  if(dy){const ny=e.y+dy,h=fly?-1:hitTile(e.x,ny,e.r,pl);if(h===-1)e.y=ny;else{blocked=true;if(h>=0&&hit<0)hit=h;if(isBuilt(h))wall=h}}
+  const rk=(x,y)=>{const tx=x/T|0,ty=y/T|0;return tx>=0&&ty>=0&&tx<W&&ty<H&&S.g[ty*W+tx]===6?-2:-1};// fliers can't pass cave rock either
+  if(dx){const nx=e.x+dx,h=fly?rk(nx,e.y):hitTile(nx,e.y,e.r,pl);if(h===-1)e.x=nx;else{blocked=true;if(h>=0)hit=h;if(isBuilt(h))wall=h}}
+  if(dy){const ny=e.y+dy,h=fly?rk(e.x,ny):hitTile(e.x,ny,e.r,pl);if(h===-1)e.y=ny;else{blocked=true;if(h>=0&&hit<0)hit=h;if(isBuilt(h))wall=h}}
   if(fly){e.x=clamp(e.x,0,W*T);e.y=clamp(e.y,0,H*T)}
   return {blocked,wall,hit};
 }
@@ -624,7 +705,7 @@ function noise(dur,freq,vol,ftype='bandpass',q=1,delay=0,f1){
   f.type=ftype;f.frequency.setValueAtTime(freq,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);f.Q.value=q;
   s.loop=true;g.gain.setValueAtTime(Math.max(vol,.0002),t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t,Math.random()*.5);s.stop(t+dur+.03);
 }
-const CREATURE_SFX=new Set(['moo','oink','baa','cluck','growl','shriek','groan','rattle','roar','cursedcall','chitter']);
+const CREATURE_SFX=new Set(['moo','oink','baa','cluck','growl','shriek','groan','rattle','roar','cursedcall','chitter','neigh']);
 // x,y (optional) make the sound quieter the farther it is from the player
 function sfx(type,x,y){
   // MP: positional sounds go to everyone (each screen sets its own volume); personal ones only to that player
@@ -632,6 +713,7 @@ function sfx(type,x,y){
   if(muted||!AC||!S)return;let v=1;
   // animal and monster voices are only heard up close, and softly; other sounds carry farther
   if(x!==undefined){const pm=me(),dist=Math.hypot(x-pm.x,y-pm.y);// MP: volume by distance from this screen's player
+    if(layerAt(x,y)!==layerOf(pm))return;// nothing on the surface is heard down in a cave, and the other way round
     if(CREATURE_SFX.has(type)){v=1-dist/(6*T);if(v<=.05)return;v=v*v*.55}
     else{v=1-dist/(13*T);if(v<=.03)return}}
   switch(type){
@@ -681,6 +763,9 @@ function sfx(type,x,y){
     case 'cursedcall':tone('sawtooth',170,65,.08*v,.75,0,650);tone('sine',255,85,.05*v,.75,.05);break;
     case 'chitter':for(let k=0;k<6;k++)tone('square',2300-k*80,1600,.025*v,.025,k*.045);break;
     case 'deny':tone('square',220,180,.04,.12);break;
+    case 'neigh':tone('sawtooth',620,1050,.045*v,.16,0,2200);tone('sawtooth',1050,520,.045*v,.42,.14,2000);break;
+    case 'hoof':noise(.04,900,.07,'bandpass',3);tone('square',260,180,.018,.04);break;
+    case 'cave':noise(.6,260,.22,'lowpass');tone('sine',180,80,.07,.6);tone('sine',90,60,.05,.8,.15);break;
   }
 }
 
@@ -768,7 +853,8 @@ function setHint(){
 // ---------- drawing primitives ----------
 function ell(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill()}
 function circ(c,x,y,r){c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
-const GROUND=[['#2c6a96','#2f6f9e','#2b6690'],['#dcc78c','#d6c084','#e0cc93'],['#5d9b48','#619f4b','#589444'],['#3d7639','#417b3c','#3a7136'],['#7a7e86','#80848c','#757980'],['#3b3344','#40374a','#362f3f']];
+const GROUND=[['#2c6a96','#2f6f9e','#2b6690'],['#dcc78c','#d6c084','#e0cc93'],['#5d9b48','#619f4b','#589444'],['#3d7639','#417b3c','#3a7136'],['#7a7e86','#80848c','#757980'],['#3b3344','#40374a','#362f3f'],
+  ['#211c26','#241f2a','#1e1a23'],['#4a4250','#4d4554','#463e4c']];// 6 = cave rock (solid), 7 = cave floor
 
 function drawWeapon(c,w,swingT){
   switch(w.kind){
@@ -891,6 +977,16 @@ function drawObj(c,ob,x,y,hpr,variant){
       c.fillStyle='#6d4420';c.fillRect(x,y+7,32,10);c.fillStyle='#8b5a2b';c.fillRect(x,y+7,32,3);
       c.fillStyle='#3d6fb0';c.fillRect(x+4,y+2,14,8);c.fillStyle='#bcd6f5';c.fillRect(x+6,y+4,10,1);c.fillRect(x+6,y+6,6,1);c.fillRect(x+9,y+3,1,6);
       c.fillStyle='#9ea3ab';c.fillRect(x+21,y,8,3);c.fillStyle='#6b4428';c.fillRect(x+24,y+3,2,6);break;
+    case 45: case 46: case 47: case 48: c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+28,11,4);c.fillStyle='#6b4428';c.fillRect(x+13,y+13,6,16);c.fillStyle='#57361f';c.fillRect(x+13,y+13,2,16);break;
+    case 43: // cave entrance: a dark hole in a rocky mound
+      c.fillStyle='rgba(0,0,0,.3)';ell(c,x+16,y+28,16,5);c.fillStyle='#6f737b';c.beginPath();c.moveTo(x-2,y+29);c.lineTo(x+4,y+6);c.lineTo(x+16,y-2);c.lineTo(x+28,y+6);c.lineTo(x+34,y+29);c.fill();
+      c.fillStyle='#8a8e96';c.beginPath();c.moveTo(x+4,y+8);c.lineTo(x+16,y);c.lineTo(x+24,y+5);c.lineTo(x+12,y+9);c.fill();
+      c.fillStyle='#0b0a10';c.beginPath();c.moveTo(x+6,y+29);c.lineTo(x+9,y+15);c.quadraticCurveTo(x+16,y+7,x+23,y+15);c.lineTo(x+26,y+29);c.fill();
+      c.fillStyle='#1c1a24';c.fillRect(x+10,y+16,12,3);c.fillStyle='#5d6068';c.fillRect(x+3,y+26,5,3);c.fillRect(x+24,y+25,6,4);break;
+    case 44: {// the way out of a cave: a shaft of daylight and a ladder
+      const pu=(Math.sin(now*2)+1)/2;c.fillStyle=`rgba(255,240,190,${.18+pu*.08})`;c.beginPath();c.moveTo(x+4,y+30);c.lineTo(x+10,y-30);c.lineTo(x+22,y-30);c.lineTo(x+28,y+30);c.fill();
+      c.fillStyle='#8a5a2e';c.fillRect(x+10,y-14,3,42);c.fillRect(x+19,y-14,3,42);for(let k=0;k<6;k++)c.fillRect(x+10,y-10+k*7,12,2);
+      c.fillStyle='rgba(255,250,220,.5)';ell(c,x+16,y+28,12,4);break;}
     case 28: {const pu=(Math.sin(now*3+(variant||0))+1)/2;c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+28,12,4);
       c.fillStyle='#7a7e87';c.fillRect(x+6,y+18,20,10);c.fillStyle='#959aa3';c.fillRect(x+8,y+14,16,5);c.fillStyle='#60646c';c.fillRect(x+6,y+25,20,3);
       c.fillStyle=`rgba(124,232,140,${.25+pu*.3})`;circ(c,x+16,y+6,9);
@@ -899,6 +995,17 @@ function drawObj(c,ob,x,y,hpr,variant){
   }
   if(BY_OB[ob]&&hpr<1){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x+4,y-3,T-8,4);c.fillStyle=hpr>.5?'#86c86d':hpr>.25?'#ffae4a':'#e0483e';c.fillRect(x+4,y-3,(T-8)*hpr,4);
     if(hpr<.6&&(ob===10||ob===11||ob===14||ob===15)){c.fillStyle='rgba(0,0,0,.45)';c.fillRect(x+9,y+6,2,9);c.fillRect(x+11,y+14,6,2);c.fillRect(x+20,y+18,2,8)}}
+}
+function drawFruitCanopy(c,x,y,ob,alpha,wob,ripe){
+  const F=FRUIT[ob],ox=wob;c.save();c.globalAlpha=alpha;
+  c.fillStyle=shade(F.leaf,.72);circ(c,x+16+ox,y+6,14);circ(c,x+7+ox,y+11,8);circ(c,x+25+ox,y+11,8);
+  c.fillStyle=F.leaf;circ(c,x+12+ox,y+3,8);circ(c,x+21+ox,y+5,6);c.fillStyle=shade(F.leaf,1.25);c.fillRect(x+9+ox,y-2,4,2);
+  if(ob===48){c.fillStyle='#f6c6d6';for(const [fx,fy] of [[6,6],[19,-2],[26,9],[12,15]])c.fillRect(x+fx+ox,y+fy,2,2)}// cherry blossom
+  if(ripe){c.fillStyle=F.fruit;
+    for(const [fx,fy] of [[8,9],[15,1],[23,7],[12,14],[24,14],[18,10]]){const X=x+fx+ox,Y=y+fy;
+      if(ob===46){c.fillRect(X-1,Y-3,3,5);c.fillRect(X-2,Y,5,3)}else if(ob===48){circ(c,X,Y,1.7);circ(c,X+3,Y+1,1.7)}else circ(c,X,Y,2.6)}
+    c.fillStyle='rgba(255,255,255,.6)';for(const [fx,fy] of [[8,9],[15,1],[23,7]])c.fillRect(x+fx+ox-1,y+fy-2,1,1)}
+  c.globalAlpha=1;c.restore();
 }
 function drawCanopy(c,x,y,dark,alpha,wob,s=1){
   c.save();if(s!==1){c.translate(x+16,y+29);c.scale(s,s);c.translate(-(x+16),-(y+29))}
@@ -955,6 +1062,14 @@ function drawAnimal(c,a,cursed){
     case 'sheep': c.fillStyle=cu('#3a3030','#1e1228');c.fillRect(-7,1+lg,3,7);c.fillRect(-2,1-lg,3,7);c.fillRect(3,1+lg,3,7);
       c.fillStyle=cu('#f4f1ea','#4b3a5a');circ(c,-5,-3,6);circ(c,1,-6,6);circ(c,5,-2,6);circ(c,-1,0,6);
       c.fillStyle=cu('#3a3030','#2a1a36');c.fillRect(8,-10,7,8);c.fillStyle=eye;c.fillRect(12,-8,2,2);break;
+    case 'horse':{const co=HORSE_COATS[a.coat||0];c.fillStyle=cu(shade(co[0],.72),'#1e1228');c.fillRect(-11,2+lg,3,9);c.fillRect(-6,2-lg,3,9);c.fillRect(4,2+lg,3,9);c.fillRect(9,2-lg,3,9);
+      c.fillStyle=cu('#2a2018','#0e0814');c.fillRect(-11,10+lg,3,1);c.fillRect(-6,10-lg,3,1);c.fillRect(4,10+lg,3,1);c.fillRect(9,10-lg,3,1);
+      c.fillStyle=cu(co[0],'#3a2448');c.fillRect(-13,-8,25,11);c.fillRect(8,-17,7,12);c.fillRect(11,-20,9,7);
+      c.fillStyle=cu(shade(co[0],.8),'#2a1a36');c.fillRect(17,-16,4,4);c.fillRect(-13,1,25,2);
+      c.fillStyle=cu(co[1],'#160c1e');c.fillRect(7,-20,3,13);c.fillRect(10,-22,3,3);c.fillRect(-16,-7,3,4);c.fillRect(-17,-4,3,8);
+      c.fillStyle=eye;c.fillRect(15,-18,2,2);
+      if(a.tame){c.fillStyle=cu('#7a2a1a','#3a1020');c.fillRect(-5,-10,11,5);c.fillStyle='#ffd34a';c.fillRect(-1,-5,2,4);c.fillStyle='#5a1e12';c.fillRect(12,-15,7,1)}
+      break}
     case 'chicken': c.fillStyle=col('#e8a33a');c.fillRect(-2,2,1,5+lg);c.fillRect(2,2,1,5-lg);
       c.fillStyle=cu('#ffffff','#3a2448');circ(c,0,-3,6);c.fillRect(-8,-9,4,5);circ(c,4,-10,4);
       c.fillStyle=cu('#e0413a','#8a2040');c.fillRect(3,-16,3,3);c.fillStyle=col('#e8a33a');c.fillRect(7,-10,3,2);c.fillStyle=eye;c.fillRect(5,-11,2,2);break;
@@ -1053,31 +1168,35 @@ function drawMonster(c,m){
 
 // ---------- reveal & minimap ----------
 function reveal(){
-  const p=S.player,R=9,ptx=p.x/T|0,pty=p.y/T|0;
+  const p=S.player,R=9,ptx=p.x/T|0,pty=p.y/T|0,L=layerOf(p);
   for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(dx*dx+dy*dy>R*R)continue;const tx=ptx+dx,ty=pty+dy;if(tx<0||ty<0||tx>=W||ty>=H)continue;
-    const i=ty*W+tx;if(!S.ex[i]){S.ex[i]=1;if(S.g[i]!==0)S.exCount++;S.mmDirty=true}}
+    const i=ty*W+tx;if(S.cid[i]!==L)continue;if(!S.ex[i]){S.ex[i]=1;if(S.g[i]!==0&&!L)S.exCount++;S.mmDirty=true}}
 }
-const MM_G=[[29,74,107],[201,179,122],[79,138,61],[53,107,49],[110,114,121],[70,55,85]];
+const MM_G=[[29,74,107],[201,179,122],[79,138,61],[53,107,49],[110,114,121],[70,55,85],[26,22,30],[96,88,104]];
 const MM_O={39:[224,36,94],32:[150,60,170],33:[120,90,120],34:[150,70,50],35:[200,90,255],36:[90,60,90],37:[110,80,60],38:[120,60,150],1:[38,84,40],29:[70,120,60],30:[50,100,48],31:[26,64,30],2:[85,88,94],3:[134,220,255],4:[60,120,60],5:[60,120,60],6:[255,204,77],7:[255,154,60],10:[192,138,74],11:[200,204,210],12:[255,210,90],13:[160,160,160],
-  14:[120,128,140],15:[160,106,54],16:[255,154,60],17:[139,90,43],18:[255,224,122],19:[110,75,40],20:[30,30,36],21:[214,140,90],22:[255,207,58],23:[220,60,240],24:[200,195,180],25:[90,90,95],26:[168,113,58],27:[61,111,176],28:[90,214,106]};
+  14:[120,128,140],15:[160,106,54],16:[255,154,60],17:[139,90,43],18:[255,224,122],19:[110,75,40],20:[30,30,36],21:[214,140,90],22:[255,207,58],23:[220,60,240],24:[200,195,180],25:[90,90,95],26:[168,113,58],27:[61,111,176],28:[90,214,106],
+  43:[12,10,16],44:[255,244,200],45:[200,70,50],46:[170,190,70],47:[230,140,50],48:[170,40,80]};
 const mmImg=mbctx.createImageData(W,H);
 function rebuildMinimap(){
   const d=mmImg.data;
-  for(let i=0;i<W*H;i++){const j=i*4;if(!S.ex[i]){d[j]=11;d[j+1]=14;d[j+2]=20;d[j+3]=255;continue}
+  for(let i=0;i<W*H;i++){const j=i*4;if(!S.ex[i]||(S.cid[i]&&S.cid[i]!==S.mmLayer)){d[j]=11;d[j+1]=14;d[j+2]=20;d[j+3]=255;continue}
     const c=MM_O[S.o[i]]||MM_G[S.g[i]],cm=S.camp&&S.camp[i]&&!MM_O[S.o[i]];
     d[j]=cm?(c[0]+255)/2:c[0];d[j+1]=cm?(c[1]+190)/2:c[1];d[j+2]=cm?(c[2]+90)/2:c[2];d[j+3]=255}
   mbctx.putImageData(mmImg,0,0);S.mmDirty=false;
 }
 function drawMinimap(){
-  mctx.imageSmoothingEnabled=false;mctx.clearRect(0,0,180,180);mctx.drawImage(mmBase,0,0,180,180);
-  const k=180/(W*T);
-  if(darkness(S.time)>.3){mctx.fillStyle='rgba(8,10,30,.35)';mctx.fillRect(0,0,180,180)}
-  mctx.strokeStyle='rgba(239,232,214,.5)';mctx.lineWidth=1;mctx.strokeRect(S.cam.x*k,S.cam.y*k,view.vw*k,view.vh*k);
-  mctx.fillStyle='#e0483e';for(const m of S.mons)mctx.fillRect(m.x*k-1,m.y*k-1,3,3);
-  mctx.fillStyle='#d68aff';for(const m of S.mons)if(m.type==='boss')mctx.fillRect(m.x*k-3,m.y*k-3,6,6);
+  // in a cave the map zooms in on that cave
+  const VL=layerOf(me()),R=VL?CAVE_RECT(VL-1):null,ox=R?R.x*T:0,oy=R?R.y*T:0,k=180/((R?CAVE_S:W)*T);
+  mctx.imageSmoothingEnabled=false;mctx.clearRect(0,0,180,180);
+  if(R)mctx.drawImage(mmBase,R.x,R.y,CAVE_S,CAVE_S,0,0,180,180);else mctx.drawImage(mmBase,0,0,180,180);
+  if(!R&&darkness(S.time)>.3){mctx.fillStyle='rgba(8,10,30,.35)';mctx.fillRect(0,0,180,180)}
+  const dot=(x,y,s)=>mctx.fillRect((x-ox)*k-s/2,(y-oy)*k-s/2,s,s);
+  mctx.strokeStyle='rgba(239,232,214,.5)';mctx.lineWidth=1;mctx.strokeRect((S.cam.x-ox)*k,(S.cam.y-oy)*k,view.vw*k,view.vh*k);
+  mctx.fillStyle='#e0483e';for(const m of S.mons)if(layerOf(m)===VL)dot(m.x,m.y,3);
+  mctx.fillStyle='#d68aff';for(const m of S.mons)if(m.type==='boss'&&layerOf(m)===VL)dot(m.x,m.y,6);
   // MP: other players as colored dots, you in white
-  if(NET.on)for(const q of plist())if(q!==me()&&!q.dead){mctx.fillStyle=q.col;mctx.fillRect(q.x*k-2,q.y*k-2,4,4)}
-  mctx.fillStyle='#fff';mctx.fillRect(me().x*k-2,me().y*k-2,4,4);
+  if(NET.on)for(const q of plist())if(q!==me()&&!q.dead&&layerOf(q)===VL){mctx.fillStyle=q.col;dot(q.x,q.y,4)}
+  mctx.fillStyle='#fff';dot(me().x,me().y,4);
 }
 
 // ---------- hotbar ----------
@@ -1123,6 +1242,49 @@ function openCraft(){if(!S||S.over)return;paused=!NET.on;// MP: menus don't free
   if(S.tut&&(nearTable()||nearTable(27)))S.tut.opened=1;
   // at a Builder's Bench only? jump straight to the blueprints
   if(nearTable(27)&&!nearTable()){const b=$('bpSec');if(b)b.scrollIntoView({block:'start'})}else $('craft').querySelector('.card').scrollTop=0}
+// ---------- inventory (I) ----------
+function resIcon(k,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);const col=RES_COL[k];
+  x.fillStyle='rgba(0,0,0,.25)';ell(x,16,27,10,3);
+  if(k==='wood'){x.fillStyle='#8a5a30';x.fillRect(5,12,22,10);x.fillStyle='#b07a43';x.fillRect(5,12,22,3);x.fillStyle='#d8b07a';circ(x,25,17,5);x.fillStyle='#a06a36';circ(x,25,17,2.5)}
+  else if(k==='crystal'||k==='ruby'){x.fillStyle=col;x.beginPath();x.moveTo(16,4);x.lineTo(25,15);x.lineTo(16,27);x.lineTo(7,15);x.fill();x.fillStyle='rgba(255,255,255,.5)';x.beginPath();x.moveTo(16,6);x.lineTo(20,14);x.lineTo(16,14);x.fill()}
+  else if(k==='bones'){x.fillStyle=col;x.fillRect(9,14,14,4);circ(x,8,13,3);circ(x,8,19,3);circ(x,24,13,3);circ(x,24,19,3)}
+  else if(k==='berries'){x.fillStyle='#3f8a44';x.fillRect(14,5,3,6);x.fillStyle=col;circ(x,12,16,5);circ(x,20,15,5);circ(x,16,22,5);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(10,13,2,2)}
+  else if(k==='meat'||k==='cooked'){x.fillStyle=col;ell(x,16,16,10,7);x.fillStyle=k==='meat'?'#f2a7b0':'#c08050';ell(x,14,15,6,4);x.fillStyle='#efe9d8';x.fillRect(24,10,5,3)}
+  else if(k==='fish'||k==='bigfish'){const s=k==='bigfish'?1.15:.9;x.save();x.translate(16,16);x.scale(s,s);x.fillStyle=col;ell(x,-2,0,10,6);x.beginPath();x.moveTo(6,0);x.lineTo(13,-6);x.lineTo(13,6);x.fill();x.fillStyle='#111';x.fillRect(-9,-2,2,2);x.restore()}
+  else if(FOOD_KEYS.includes(k)){// fruit
+    x.fillStyle=col;if(k==='pear'){circ(x,16,20,7);circ(x,16,12,4.5)}else if(k==='cherry'){circ(x,12,20,5);circ(x,21,21,5);x.strokeStyle='#4a6a2a';x.lineWidth=1.5;x.beginPath();x.moveTo(12,15);x.lineTo(17,5);x.lineTo(21,16);x.stroke()}else circ(x,16,17,8);
+    if(k!=='cherry'){x.fillStyle='#5a3a20';x.fillRect(15,4,2,5);x.fillStyle='#3f8a44';x.fillRect(17,5,5,3)}x.fillStyle='rgba(255,255,255,.55)';x.fillRect(12,13,2,3)}
+  else{// rocks and ore
+    x.fillStyle='#7d828b';x.fillRect(6,10,20,15);x.fillRect(9,7,14,3);x.fillStyle='#9ea3ab';x.fillRect(9,9,8,4);
+    if(k!=='stone'){x.fillStyle=col;x.fillRect(10,14,4,4);x.fillRect(18,12,4,4);x.fillRect(15,19,4,4)}}
+  return c}
+let invOpen=false;
+function openInv(){if(!S||S.over)return;invOpen=true;paused=!NET.on;$('inv').hidden=false;renderInv();$('invClose').focus()}// MP: doesn't pause co-op
+function closeInv(){invOpen=false;paused=false;$('inv').hidden=true;last=performance.now()}
+function renderInv(){
+  const B=$('invBody'),p=me();if(!B||!p)return;B.innerHTML='';const v=p.inv,R=v.res;
+  const sec=(t)=>{const h=document.createElement('div');h.className='sec';h.textContent=t;B.appendChild(h);const g=document.createElement('div');g.className='cells';B.appendChild(g);return g};
+  const cell=(g,icon,name,val,extra,onclick,on)=>{const el=document.createElement(onclick?'button':'div');el.className='cell'+(on?' on':'')+(val===0?' zero':'');
+    if(icon)el.appendChild(icon);const b=document.createElement('b');b.textContent=val===null?'':val;if(val!==null)el.appendChild(b);
+    const s=document.createElement('span');s.textContent=name;el.appendChild(s);if(extra){const sm=document.createElement('small');sm.textContent=extra;el.appendChild(sm)}
+    if(onclick){el.onclick=onclick;noFocus(el)}g.appendChild(el);return el};
+  const cap=s=>s[0].toUpperCase()+s.slice(1);
+  let g=sec('Materials');for(const k of RES_KEYS)cell(g,resIcon(k),cap(k),R[k]);
+  g=sec('Food (click to eat)');for(const k of Object.keys(FOOD_VAL)){const fv=FOOD_VAL[k];
+    cell(g,resIcon(k),cap(RES_NAME[k]||k),R[k],'+'+fv[0]+' food'+(fv[1]?', +'+fv[1]+' hp':''),R[k]>0?()=>{eat(k);setTimeout(renderInv,NET.client?250:0)}:null)}
+  g=sec('Weapons (click to hold)');WEAPONS.forEach((w,i)=>{if(!v.owned[i])return;cell(g,weaponIcon(w),w.name,null,i===v.weapon?'In hand':'',()=>{S.weapon=i;renderHotbar();renderInv()},i===v.weapon)});
+  g=sec('Tools and gear');
+  const tl=(kind)=>{const l=v.tools[kind];return l?{icon:toolIcon({kind,lvl:l}),name:toolName({kind,lvl:l})}:{icon:null,name:kind==='axe'?'No axe':'No pickaxe'}};
+  for(const kind of ['axe','pick']){const t=tl(kind);cell(g,t.icon,t.name,null,kind==='axe'?'Chops trees':'Mines rock and ore')}
+  cell(g,v.shield?shieldIcon(SHIELDS[v.shield],32):null,v.shield?SHIELDS[v.shield].name:'No shield',null,'Hold Shift to block');
+  cell(g,v.raft?raftIcon(RAFTS[v.raft],32):null,v.raft?RAFTS[v.raft].name:'No raft',null,'R at the shore');
+  cell(g,v.rod?rodIcon(RODS[v.rod],32):null,v.rod?RODS[v.rod].name:'No fishing rod',null,'G on your raft');
+  cell(g,null,'Fire Starters',v.starters,'Relights the campfire');
+  cell(g,null,'Heart Charms',v.up.heart,'+20 max health each');
+  cell(g,null,v.up.lantern?'Lantern':'No lantern',null,v.up.lantern?'You glow at night':'');
+  cell(g,null,(p.horse||p.riding)?'Riding a horse':'Horse',null,(p.horse||p.riding)?'E to get off':'Feed apples to a wild horse (E) to tame it');
+  const tip=document.createElement('p');tip.className='invTip';tip.textContent='Iron, gold, crystal and ruby are only found in caves. Look for dark holes in rocky mounds and walk in.';B.appendChild(tip);
+}
 function closeCraft(){paused=false;// MP
   $('craft').hidden=true;last=performance.now()}
 // true when a table/bench is in the 1-tile ring around the player and roughly in front of where they face
@@ -1309,7 +1471,8 @@ function killMonster(m){
   puff(m.x,m.y-6,m.type==='skeleton'?'#e8e3d3':'#5a2a3a',14,140,0,4,.6);
 }
 function spawnBoss(){
-  const p=randomAlive(),lvl=S.bossLvl++;// MP: the boss comes for a random living player
+  const up=alive().filter(q=>!layerOf(q));if(!up.length){S.bossT=3;return}// everyone is down a cave: the boss waits for you
+  const p=up[Math.random()*up.length|0],lvl=S.bossLvl++;// MP: the boss comes for a random living player
   for(let k=0;k<60;k++){const a=Math.random()*TAU,d=rand(11,15)*T,tx=(p.x+Math.cos(a)*d)/T|0,ty=(p.y+Math.sin(a)*d)/T|0;
     if(solidAt(tx,ty))continue;const m=makeMonster('boss',tx*T+16,ty*T+16);if(hitTile(m.x,m.y,m.r)!==-1)continue;
     m.lvl=lvl;m.hp=m.max=500*(1+.7*lvl)*MODE.boss;m.dmg=22*(1+.25*lvl)*MODE.boss;m.speed=44*(1+.05*lvl);m.ringT=4;m.sumT=6;m.slamT=2;
@@ -1318,21 +1481,23 @@ function spawnBoss(){
     else if(B.kind==='ape'){m.speed*=1.35;m.leapT=3;m.rockT=2;m.roarT=7;m.air=0;m.beat=0}
     else if(B.kind==='queen'){m.fly=true;m.blinkT=3;m.shardT=1.5;m.sumT=8;m.fade=1}
     S.mons.push(m);banner(bossName(lvl),B.msg);sfx('curse');sfx('growl');S.shake=6;return}
-  S.bossT=2; // nowhere to stand yet, try again shortly
+  S.bossLvl--;S.bossT=2; // nowhere to stand yet, try again shortly
 }
 function hitAnimal(a,dmg,ang){
-  if(a.dead)return;a.hp-=dmg;a.flash=.12;a.flee=4;a.kx+=Math.cos(ang)*140;a.ky+=Math.sin(ang)*140;
+  if(a.dead||a.tame)return;// tamed horses are safe from youa.hp-=dmg;a.flash=.12;a.flee=4;a.kx+=Math.cos(ang)*140;a.ky+=Math.sin(ang)*140;
   puff(a.x,a.y-6,'#8b1e1e',4,80,0,3,.35);sfx('hit',a.x,a.y);if(now-(a.voiceT||-9)>1.2){a.voiceT=now;animalSound(a)}
   if(a.hp<=0){a.dead=true;drop(a.x,a.y,'meat',ANIMALS[a.type].meat);
     puff(a.x,a.y-6,a.type==='sheep'||a.type==='chicken'?'#f4f1ea':'#8b1e1e',10,100,60,3,.6)}
 }
-function eat(){
-  if(NET.client){netAct(['eat']);return}// MP: the host does it for me
+// k0 (optional): eat that food (from the inventory); otherwise the first food you have, in FOOD_VAL order
+function eat(k0){
+  if(typeof k0!=='string'||!Object.prototype.hasOwnProperty.call(FOOD_VAL,k0))k0=null;
+  if(NET.client){netAct(k0?['eat',k0]:['eat']);return}// MP: the host does it for me
   if(!S||S.over)return;const p=S.player;
   if(p.food>=99){toast('You are full.',1.5);return}
-  for(const [k,f,h] of [['cooked',40,15],['berries',12,4],['fish',10,2],['meat',15,0],['bigfish',25,4]])if(S.res[k]>0){
+  for(const k of k0?[k0]:Object.keys(FOOD_VAL))if(S.res[k]>0){const [f,h]=FOOD_VAL[k];
     S.res[k]--;p.food=Math.min(100,p.food+f);p.hp=Math.min(p.maxHp,p.hp+h);ftext(p.x,p.y-30,'+'+f+' food','#ffc46b');sfx('eat');if(S.tut&&k==='cooked')S.tut.ate=1;return}
-  sfx('deny');toast('No food. Hunt animals, pick berries or go fishing.',2);
+  sfx('deny');toast(k0?'You have no '+(RES_NAME[k0]||k0)+' left.':'No food. Hunt animals, pick berries or fruit, or go fishing.',2);
 }
 // ---------- village ----------
 // Houses hold 2 villagers. Villagers work by day and sleep inside at night (soldiers do the opposite).
@@ -1396,7 +1561,7 @@ function hurtVillager(v,dmg){
 }
 function vEat(v){
   if(now-(v.eatT||-9)<4)return;v.eatT=now;
-  for(const [k,f] of [['berries',12],['fish',10],['meat',15],['bigfish',25],['cooked',40]])if(ownerRes(v)[k]>0){ownerRes(v)[k]--;v.food=Math.min(100,v.food+f);return}
+  for(const [k,f] of [['berries',12],['cherry',10],['pear',14],['orange',16],['fish',10],['meat',15],['bigfish',25],['cooked',40],['apple',14]])if(ownerRes(v)[k]>0){ownerRes(v)[k]--;v.food=Math.min(100,v.food+f);return}
   if(now-(S.hungryWarn||-99)>60){S.hungryWarn=now;toast('Your villagers are hungry! Keep food in your stores: berries, fish or meat.',3.5)}
 }
 // walk toward a point, sidestepping when blocked
@@ -1548,9 +1713,37 @@ function villIcon(role,size=40){const c=document.createElement('canvas');c.width
 function nearTile(test,reach){const p=S.player,ptx=p.x/T|0,pty=p.y/T|0;let best=-1,bd=reach*T;
   for(let y=pty-2;y<=pty+2;y++)for(let x=ptx-2;x<=ptx+2;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(!test(i))continue;
     const d=Math.hypot(x*T+16-p.x,y*T+16-p.y);if(d<bd){bd=d;best=i}}return best}
+// ---------- horses ----------
+function nearHorse(p,R){let b=null,bd=R;for(const a of S.animals){if(a.type!=='horse'||a.dead||a.rider)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<bd){bd=d;b=a}}return b}
+function useHorse(){const p=S.player,K=isTouch?'Use':'E';
+  if(p.horse){dismount(p);return}
+  const a=nearHorse(p,1.8*T);if(!a)return;
+  if(a.tame){if(a.owner!==p.id&&S.players[a.owner]){toast('That is '+S.players[a.owner].name+"'s horse.",2);sfx('deny');return}
+    if(p.raft)return;a.owner=p.id;mount(p,a);return}
+  if(S.res.apple<1){toast('A wild horse! Feed it apples to tame it. Apples grow on apple trees.',3);sfx('deny');sfx('neigh',a.x,a.y);return}
+  S.res.apple--;a.fed=(a.fed||0)+1;a.flee=0;a.move=false;a.wt=3;sfx('eat');puff(a.x+a.face*16,a.y-16,'#e0352b',5,50,-30,3,.5);
+  if(a.fed>=a.need){a.tame=true;a.owner=p.id;puff(a.x,a.y-18,'#ff7a9a',14,70,-60,3,.9);ftext(a.x,a.y-34,'Tamed!','#ff9ab0');sfx('neigh',a.x,a.y);sfx('craft');
+    toast('You tamed a horse! Press '+K+' next to it to ride. Horses run much faster than you walk.',4.5)}
+  else ftext(a.x,a.y-34,'Munch! '+a.fed+'/'+a.need+' apples','#ffc46b')}
+function mount(p,a){p.horse=a;a.rider=p.id;p.x=a.x;p.y=a.y;p.horseCoat=a.coat;p.fish=null;sfx('neigh',a.x,a.y);
+  if(!S.notified.ride){S.notified.ride=1;toast('Riding! Press '+(isTouch?'Use':'E')+' again to get off. Your horse waits where you leave it.',3.5)}}
+function dismount(p){const a=p.horse;if(!a)return;p.horse=null;a.rider=null;a.x=p.x;a.y=p.y;a.move=false;a.wt=4;a.kx=a.ky=0;
+  if(hitTile(p.x+18,p.y,p.r,true)===-1)p.x+=18;else if(hitTile(p.x-18,p.y,p.r,true)===-1)p.x-=18;sfx('hoof')}
+// E / Use: get off your horse, feed or mount a horse next to you, otherwise feed the campfire
+function useKey(){
+  if(NET.client){netAct(['use']);return}// MP
+  if(!S||S.over)return;const p=S.player;
+  if(p.horse||(!nearFirePit()&&nearHorse(p,1.8*T))){useHorse();return}
+  useFire()}
+// ---------- caves ----------
+function enterCave(p,ti){const to=S.clinks[ti],down=S.o[ti]===43;p.tpT=1;p.fish=null;
+  p.x=(to%W)*T+16;p.y=(to/W|0)*T+16+T;S.mmDirty=true;sfx('cave');
+  if(down){if(!S.notified.cave){S.notified.cave=1;toast('You climbed down into a cave! Iron, gold, crystal and ruby are only found down here, and bats live here day and night. Walk into the light to climb back up.',6)}else toast('Into the cave...',1.5)}
+  else toast('Back up in the open air.',1.5)}
 function useRaft(){
   if(NET.client){netAct(['raft']);return}// MP
   if(!S||S.over)return;const p=S.player,key=isTouch?'Raft':'R';p.fish=null;
+  if(p.horse){toast('Get off your horse first ('+(isTouch?'Use':'E')+').',2);sfx('deny');return}
   if(!p.raft){
     if(!S.raft){toast('You need a raft. Craft one with '+(isTouch?'Craft':'C')+' (a Wood Raft needs 12 wood).',3);sfx('deny');return}
     const t=nearTile(i=>S.g[i]===0,1.7);if(t<0){toast('Walk right up to the water to launch your raft.',2.5);sfx('deny');return}
@@ -1611,7 +1804,7 @@ function raftIcon(it,size=40){const c=document.createElement('canvas');c.width=s
 function rodIcon(it,size=40){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);
   x.strokeStyle=it.col;x.lineWidth=3;x.beginPath();x.moveTo(5,28);x.lineTo(24,5);x.stroke();x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=1;
   x.beginPath();x.moveTo(24,5);x.lineTo(26,22);x.stroke();x.fillStyle='#e0413a';x.fillRect(24,21,4,4);x.fillStyle='#fff';x.fillRect(24,24,4,2);return c}
-function animalSound(a){sfx({cow:'moo',pig:'oink',sheep:'baa',chicken:'cluck'}[a.type],a.x,a.y)}
+function animalSound(a){sfx({cow:'moo',pig:'oink',sheep:'baa',chicken:'cluck',horse:'neigh'}[a.type],a.x,a.y)}
 const MON_VOICE={zombie:'groan',skeleton:'rattle',bat:'shriek',brute:'roar',boss:'bossroar',cursed:'cursedcall',wrecker:'chitter'};
 function monsterSound(m){sfx(MON_VOICE[m.type]||'growl',m.x,m.y)}
 function damageLair(l,dmg){
@@ -1704,7 +1897,7 @@ function attack(){
   p.swing={t:.16,max:.16,ang:p.aim,range:w.range};sfx('swing');
   for(const m of S.mons){const dx=m.x-p.x,dy=(m.y-(m.type==='bat'?12:4))-p.y,d=Math.hypot(dx,dy);
     if(d<w.range+m.r&&(d<m.r+8||angDiff(Math.atan2(dy,dx),p.aim)<w.arc/2+m.r/Math.max(d,1)))hitMonster(m,w.dmg,p.aim)}
-  for(const a of S.animals){const dx=a.x-p.x,dy=a.y-4-p.y,d=Math.hypot(dx,dy);
+  for(const a of S.animals){if(a.tame||a.rider)continue;const dx=a.x-p.x,dy=a.y-4-p.y,d=Math.hypot(dx,dy);
     if(d<w.range+a.r&&(d<a.r+8||angDiff(Math.atan2(dy,dx),p.aim)<w.arc/2+a.r/Math.max(d,1)))hitAnimal(a,w.dmg,p.aim)}
   for(const l of S.lairs){if(!l.alive)continue;const dx=l.x-p.x,dy=l.y-p.y,d=Math.hypot(dx,dy);
     if(d<w.range+22&&(d<30||angDiff(Math.atan2(dy,dx),p.aim)<w.arc/2+.4)){damageLair(l,w.dmg);return}}
@@ -1716,7 +1909,7 @@ function attack(){
   if(!w.chop)return;
   let best=-1,bd=1e9;const R=Math.ceil((w.range+20)/T),ptx=p.x/T|0,pty=p.y/T|0;
   for(let ty=pty-R;ty<=pty+R;ty++)for(let tx=ptx-R;tx<=ptx+R;tx++){if(tx<0||ty<0||tx>=W||ty>=H)continue;const i=ty*W+tx,ob=S.o[i];
-    if(!(TREES[ob]||PICK_REQ[ob]||ob===4||ob===6||ob===24||(ob===19&&S.tm[i]<=0)))continue;const cx=tx*T+16,cy=ty*T+16,d=Math.hypot(cx-p.x,cy-p.y);
+    if(!(TREES[ob]||PICK_REQ[ob]||ob===4||ob===6||ob===24||(ob===19&&S.tm[i]<=0)||(FRUIT[ob]&&S.tm[i]<=0)))continue;const cx=tx*T+16,cy=ty*T+16,d=Math.hypot(cx-p.x,cy-p.y);
     if(d<Math.min(w.range,56)+18&&angDiff(Math.atan2(cy-p.y,cx-p.x),p.aim)<Math.max(w.arc/2,.5)+.35&&d<bd){bd=d;best=i}}
   if(best>=0)harvest(best);
 }
@@ -1726,6 +1919,8 @@ function harvest(i){
   if(ob===4){S.o[i]=5;drop(x,y,'berries',2);puff(x,y,'#e0413a',6,60,0,3,.4);sfx('pick');S.regrow.push({i,ob:4,t:50});return}
   if(ob===19){S.tm[i]=60;drop(x,y,'berries',3);puff(x,y,'#e0413a',8,60,0,3,.4);sfx('pick');return}
   if(ob===6){openChest(i,x,y);return}
+  if(FRUIT[ob]){const F=FRUIT[ob];S.tm[i]=FRUIT_REGROW;S.fruitT.push(i);drop(x,y,F.k,2+(Math.random()*2|0));puff(x,y-14,F.fruit,8,60,120,3,.45);puff(x,y-16,'#3f8a44',4,60,150,3,.5);sfx('pick');
+    if(!S.notified['f'+ob]){S.notified['f'+ob]=1;toast(F.name+'! It grows new fruit after a while.'+(ob===45?' Apples can tame wild horses.':''),3.5)}return}
   if(ob===24){S.o[i]=0;drop(x,y,'bones',2);puff(x,y,'#e8e3d3',8,70,150,3,.4);sfx('break',x,y);return}
   const tr=TREES[ob],need=tr?tr.tier:PICK_REQ[ob],have=tr?S.tools.axe:S.tools.pick;
   if(have<need){puff(x,y,'#ccc',3,60,0,2,.3);sfx('deny');
@@ -1738,6 +1933,8 @@ function harvest(i){
     if(tr){drop(x,y,'wood',tr.bonus);S.regrow.push({i,ob,t:220})}
     else if(ob===2){S.regrow.push({i,ob:2,t:260})}
     else if(ob===3){drop(x,y,'crystal',2);S.lightsDirty=true}
+    else if(ob===39)S.lightsDirty=true;// ruby glows in caves
+    if(S.cid[i]&&ob!==2)S.regrow.push({i,ob,t:480});// cave ore grows back very slowly, so caves never run dry
     puff(x,y,col,12,120,250,4,.6)}
 }
 // monsters chew through trees, rocks, ore and crystal that are in their way (no loot for you)
@@ -1791,7 +1988,8 @@ function pickType(){
   let tot=0;for(const x of o)tot+=x[1];let r=Math.random()*tot;for(const x of o){r-=x[1];if(r<=0)return x[0]}return 'zombie';
 }
 function spawnMonster(type){
-  const p=randomAlive();type=type||pickType();// MP: spawn around a random living player
+  const up=alive().filter(q=>!layerOf(q));if(!up.length)return;// night monsters only come for players on the surface
+  const p=up[Math.random()*up.length|0];type=type||pickType();// MP: spawn around a random living player
   for(let k=0;k<40;k++){const a=Math.random()*TAU,d=rand(12,17)*T,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
     const tx=x/T|0,ty=y/T|0;if(solidAt(tx,ty))continue;
     let lit=false;for(const L of S.lights)if(L.fire&&Math.hypot(L.x-x,L.y-y)<L.safe){lit=true;break}if(lit)continue;
@@ -1822,12 +2020,13 @@ function makeMonster(type,x,y){
 function updateAnimals(dt){
   const p=S.player;
   for(const a of S.animals){
-    a.flash-=dt;a.flee-=dt;a.wt-=dt;
+    if(a.rider){const q=S.players[a.rider];if(q&&!q.dead&&q.horse===a){a.x=q.x;a.y=q.y;a.face=Math.cos(q.aim)>=0?1:-1;continue}a.rider=null;if(q&&q.horse===a)q.horse=null}
+    a.flash-=dt;a.flee-=dt;a.wt-=dt;if(a.tame)a.flee=0;
     const q=nearestPlayer(a.x,a.y)||p,dx=a.x-q.x,dy=a.y-q.y,d=Math.hypot(dx,dy)||1;// MP: shy of the nearest player
     if(a.type==='chicken'&&d<70&&!S.over)a.flee=Math.max(a.flee,.6);
     let vx=0,vy=0;
     if(a.flee>0){vx=dx/d*a.speed*1.8;vy=dy/d*a.speed*1.8}
-    else{if(a.wt<=0){a.wt=rand(1.5,4);a.move=Math.random()<.55;a.dir=Math.random()*TAU}if(a.move){vx=Math.cos(a.dir)*a.speed*.5;vy=Math.sin(a.dir)*a.speed*.5}}
+    else{if(a.wt<=0){a.wt=rand(1.5,4);a.move=Math.random()<(a.tame?.2:.55);a.dir=Math.random()*TAU}if(a.move){const s=a.speed*(a.tame?.25:.5);vx=Math.cos(a.dir)*s;vy=Math.sin(a.dir)*s}}
     const res=moveEntity(a,(vx+a.kx)*dt,(vy+a.ky)*dt,false);if(res.blocked&&a.flee<=0)a.dir+=Math.PI*.5+Math.random();
     const f=Math.max(0,1-dt*9);a.kx*=f;a.ky*=f;
     if(Math.abs(vx)>1){a.face=vx>0?1:-1;a.walk+=dt*10}
@@ -1898,7 +2097,11 @@ function updateMonsters(dt){
     if(m.dead)continue;const D=MT[m.type];m.atk-=dt;m.flash-=dt;m.spk-=dt;
     // chase you, or a villager who is closer (within 8 tiles)
     // MP: chase the nearest living player (or a closer villager)
-    let tg=nearestPlayer(m.x,m.y)||p;{let bd=tg.dead?1e9:Math.hypot(tg.x-m.x,tg.y-m.y);for(const v of S.vill){if(v.inside||v.dead)continue;const dv=Math.hypot(v.x-m.x,v.y-m.y);if(dv<bd&&dv<8*T){bd=dv;tg=v}}}
+    // nobody on its layer (everyone is down a cave, or up top): surface monsters go for the camp, cave monsters wander and fade away
+    let tg=nearestPlayer(m.x,m.y);
+    if(!tg){if(m.cave){m.lonely=(m.lonely||0)+dt;if(m.lonely>20){m.dead=true;continue}tg={x:m.x+Math.cos(m.seed)*60,y:m.y+Math.sin(m.seed)*60,r:8,dead:true}}
+      else{const f=fireXY();tg={x:f.x,y:f.y+40,r:16,dead:true}}}else m.lonely=0;
+    {let bd=tg.dead?1e9:Math.hypot(tg.x-m.x,tg.y-m.y);for(const v of S.vill){if(v.inside||v.dead)continue;const dv=Math.hypot(v.x-m.x,v.y-m.y);if(dv<bd&&dv<8*T){bd=dv;tg=v}}}
     const dx=tg.x-m.x,dy=tg.y-m.y,d=Math.hypot(dx,dy)||1;let tx=dx/d,ty=dy/d;m.face=dx>0?1:-1;
     // lair guards stay home unless you come close
     const L=m.lair!==undefined?S.lairs[m.lair]:null,home=L&&L.alive;
@@ -1945,7 +2148,7 @@ function updateMonsters(dt){
         for(const q of alive())if(Math.hypot(q.x-m.x,q.y-m.y)<95)hurtPlayer(m.dmg*.8,Math.atan2(q.y-m.y,q.x-m.x),q)}}// MP: the slam hits every player in range
     if(!D.fly&&!m.fly&&!m.leap){const i=tileAtWorld(m.x,m.y);if(i>=0&&S.o[i]===13&&m.spk<=0){m.spk=.5;hitMonster(m,14,0,0);S.hp[i]-=6;if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;sfx('break')}}}
     const shaded=home&&Math.hypot(m.x-L.x,m.y-L.y)<(LAIR_R+3)*T;
-    m.burning=!night&&!shaded;
+    m.burning=!night&&!shaded&&!m.cave;// no sun in a cave
     if(m.burning){if(m.doom===undefined)m.doom=rand(.2,2.5);m.doom-=dt;if(m.doom<=0){puff(m.x,m.y-8,'#ff8a2a',16,120,-60,4,.7);
       if(m.type==='boss'){m.dead=true;banner(bossName(m.lvl)+' fled','The sun drove it away. No loot this time.')}else killMonster(m);continue}}
     else m.doom=undefined;
@@ -1962,7 +2165,8 @@ function updateMonsters(dt){
 function rebuildLights(){
   countTorches();S.lights=[];S.towers=[];S.farms=[];S.shrines=[];S.houses=[];for(let i=0;i<W*H;i++){const o=S.o[i];if(o===42)S.houses.push(i);if(o===17||o===41)S.towers.push(i);else if(o===19)S.farms.push(i);
     else if(o===28){S.shrines.push(i);S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+8,r:2.5*T,fire:false})}
-    else if(o===7||o===12||o===3||o===16||o===18){const x=(i%W)*T+16,y=(i/W|0)*T+16;
+    else if(o===44){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+10,r:3.6*T,fire:false})}// daylight down the cave shaft
+    else if(o===7||o===12||o===3||o===16||o===18||(o===39&&S.cid[i])){const x=(i%W)*T+16,y=(i/W|0)*T+16;
     if(o===7)S.lights.push({x,y:y+4,r:campR()+T,fire:true,safe:campR()+3*T,cook:true,camp:true});else if(o===12)S.lights.push({x,y:y-8,r:5*T,fire:true,safe:7*T});
     else if(o===16)S.lights.push({x,y:y+2,r:4.5*T,fire:true,safe:6*T,cook:true});else if(o===18)S.lights.push({x,y:y-14,r:9*T,fire:true,safe:13*T});
     else S.lights.push({x,y,r:1.6*T,fire:false})}}
@@ -1983,7 +2187,7 @@ function readLocalInput(p,dt){
   else I.aim=p.aim;
   I.atk=(ptr.down||ptr.tap||keys.has(' ')||touchAtk)?1:0;
   I.place=S.build&&(ptr.down||ptr.tap)?tileAtWorld(wx,wy):-1;
-  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden);
+  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen);
   if(!S.over&&dt>0)ptr.tap=false;
 }
 // MP: what used to be the player part of update(), now run once per player (S.player = that player)
@@ -1995,8 +2199,13 @@ function stepPlayer(p,dt){
   p.blocking=wantBlock&&S.shield>0;
   if(wantBlock&&!S.shield&&now-(p.noShieldT||-9)>4){p.noShieldT=now;toast('You have no shield yet. Craft one at a Crafting Table ('+(isTouch?'Craft':'C')+').',3)}
   if(p.slowT>0)p.slowT-=dt;// the Hollow Queen's chill
-  if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
-    if(p.moving){p.walk+=dt*14;S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:.3;sfx(p.raft?'paddle':'step')}}}
+  if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):p.horse?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
+    if(p.moving){p.walk+=dt*(p.horse?11:14);S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:p.horse?.2:.3;sfx(p.raft?'paddle':p.horse?'hoof':'step')}}
+    // caves: walk into an entrance to climb down, into the light to climb back up
+    // (you have to step off a hole before it can take you again, so holding a key never bounces you up and down)
+    p.tpT=(p.tpT||0)-dt;const ti=tileAtWorld(p.x,p.y),hole=ti>=0&&(S.o[ti]===43||S.o[ti]===44);if(!hole)p.tpBlock=false;else if(p.tpT>0)p.tpBlock=true;
+    if(hole&&!p.tpBlock&&p.tpT<=0&&S.clinks[ti]!==undefined){enterCave(p,ti);p.tpBlock=true}
+    if(!S.notified.horse&&!p.horse){const a=nearHorse(p,2.5*T);if(a&&!a.tame){S.notified.horse=1;toast('A wild horse! Feed it apples ('+(isTouch?'Use':'E')+' next to it) to tame it, then ride it.',4.5)}}}
   updateFishing(dt);checkIsland(dt);
   p.aim=I.aim;
   p.atk-=dt;p.hurt-=dt;if(p.swing){p.swing.t-=dt;if(p.swing.t<=0)p.swing=null}
@@ -2023,7 +2232,7 @@ function stepPlayer(p,dt){
 // the game only ends if everyone is down at once.
 function playerDown(p){
   p.hp=0;if(!NET.on){gameOver();return}
-  if(p.dead)return;p.dead=true;p.raft=false;p.fish=null;p.blocking=false;p.swing=null;
+  if(p.dead)return;dismount(p);p.dead=true;p.raft=false;p.fish=null;p.blocking=false;p.swing=null;
   // fall by day: back at dusk. Fall at night (or dusk): back at dawn. (Days are counted so "dusk" means the next one.)
   const t=S.time,night=t>=.55&&t<.93;p.backWhen=night?'dawn':'dusk';p.backAt=night?S.day+.93:t>=.93?S.day+1.55:S.day+.55;p.eternWait=45;
   puff(p.x,p.y-6,'#8b1e1e',16,120,0,4,.7);ftext(p.x,p.y-34,p.name+' fell!','#ff6a5a');
@@ -2055,11 +2264,11 @@ function update(dt){
     if(ph==='dusk')banner('Dusk','Night falls soon. Head home, build walls, light torches.');
     if(ph==='night'){banner('Night '+S.day,S.day===1?'Zombies are coming.':S.day===2?'Bats fly over walls.':S.day===3?'Skeletons shoot from range.':S.day===4?'Brutes smash walls. Stand firm.':'They are stronger every night.');sfx('night');S.spawnT=S.day===1?8:4;
       if(S.day>=3&&S.day%3===0){S.bossT=12;setTimeout(()=>toast('A boss is coming tonight! Get ready.',4),3600)}
-      let near=0;for(const a of S.animals)if(Math.random()<.1){a.dead=true;curse(a);if(anyPlayerNear(a.x,a.y,25*T))near++}// MP
+      let near=0;for(const a of S.animals)if(!a.tame&&!a.rider&&Math.random()<.1){a.dead=true;curse(a);if(anyPlayerNear(a.x,a.y,25*T))near++}// MP
       S.animals=S.animals.filter(a=>!a.dead);
       if(near)setTimeout(()=>toast(near+(near>1?' animals nearby have':' animal nearby has')+' turned into '+(near>1?'monsters!':'a monster!'),3.5),1500)}
     if(ph==='dawn'){banner('Dawn','The sun is up. Every monster dies.');sfx('day')}}
-  if(S.day!==prevDay)banner('Day '+S.day,'Explore further. Crystals glow in the rocky hills.');
+  if(S.day!==prevDay)banner('Day '+S.day,'Explore further. Caves hide iron, gold, crystal and ruby.');
   // MP: this screen's keyboard/mouse/touch fill my player's input; other players' inputs arrive over the network
   readLocalInput(p,dt);
   // MP: every player moves, aims, attacks, gets hungry and cooks in turn (solo: just you)
@@ -2098,9 +2307,19 @@ function update(dt){
       if(hitTile(m.x,m.y,m.r)!==-1)continue;S.mons.push(m);puff(m.x,m.y-6,'#7a3fa0',8,60,0,3,.5);break}}
   updateEnemyBases(dt);
   if(isNight()&&!S.over){S.spawnT-=dt;const f=diff(),cap=f.cap+(S.eternal?6:0);
-    if(S.spawnT<=0&&S.mons.filter(m=>m.lair===undefined&&anyPlayerNear(m.x,m.y,30*T)).length<cap*(NET.on?1+.35*(alive().length-1):1)){/* MP: a little more for each extra player */S.spawnT=f.every*rand(.8,1.2);
+    if(S.spawnT<=0&&S.mons.filter(m=>m.lair===undefined&&!m.cave&&anyPlayerNear(m.x,m.y,30*T)).length<cap*(NET.on?1+.35*(alive().length-1):1)){/* MP: a little more for each extra player */S.spawnT=f.every*rand(.8,1.2);
       for(let k=0;k<f.pack;k++)spawnMonster();if(S.day>=5&&S.day%5===0&&Math.random()<.15)spawnMonster('brute')}}
   if(S.bossT>0&&isNight()&&!S.over){S.bossT-=dt;if(S.bossT<=0)spawnBoss()}
+  // caves: bats and other monsters live down there, day and night, around anyone exploring one
+  if(!S.over&&dt>0)for(const q of alive()){const L=layerOf(q);if(!L)continue;q.caveSpawnT=(q.caveSpawnT===undefined?3:q.caveSpawnT)-dt;if(q.caveSpawnT>0)continue;
+    q.caveSpawnT=rand(2.5,4.5)*MODE.every;let n=0;for(const m of S.mons)if(m.cave===L&&Math.hypot(m.x-q.x,m.y-q.y)<20*T)n++;
+    if(n>=Math.max(2,Math.round((3+Math.min(6,S.day>>1))*MODE.cap)))continue;
+    const r=Math.random(),type=r<.55?'bat':r<.8||S.day<3?'zombie':r<.94||S.day<5?'skeleton':'brute';
+    for(let k=0;k<30;k++){const a=Math.random()*TAU,dd=rand(7,12)*T,tx=(q.x+Math.cos(a)*dd)/T|0,ty=(q.y+Math.sin(a)*dd)/T|0;
+      if(tx<0||ty<0||tx>=W||ty>=H||S.cid[ty*W+tx]!==L||solidAt(tx,ty))continue;const e=makeMonster(type,tx*T+16,ty*T+16);if(hitTile(e.x,e.y,e.r)!==-1)continue;
+      e.cave=L;S.mons.push(e);puff(e.x,e.y-6,'#3a3048',6,50,0,3,.4);break}}
+  // fruit grows back
+  if(S.fruitT.length){for(const i of S.fruitT)S.tm[i]-=dt;S.fruitT=S.fruitT.filter(i=>S.tm[i]>0&&FRUIT[S.o[i]])}
   updateMonsters(dt);updateMarks(dt);
   updateVillagers(dt);
   updateAnimals(dt);
@@ -2150,7 +2369,9 @@ function update(dt){
       'Other islands lie across the sea. Craft a raft ('+(isTouch?'Craft':'C')+') and launch it at the shore with '+(isTouch?'Raft.':'R.')+' You can fish from it too.',
       'Enemy bases lurk far from camp: Bone Camps, Brute Forts, Bat Roosts and Witch Hollows. Smash the spire to bring the whole base down.',
       'Watch your food bar. Eat with '+(isTouch?'the Eat button.':'F.'),
-      'Coal, iron and gold come in veins. Iron and gold hide in the rocky hills.',
+      'Only stone and coal are found up here. Iron, gold, crystal and ruby are down in caves: look for dark holes in rocky mounds.',
+      'Hit fruit trees for apples, pears, oranges and cherries. Feed apples to a wild horse ('+(isTouch?'Use':'E')+') to tame it and ride it.',
+      'Press '+(isTouch?'Bag':'I')+' to open your inventory.',
       'Monsters drop bones. Use them to craft new weapons.'];
     if(S.hintStep<tips.length){toast(tips[S.hintStep],4.5,true);S.hintStep++;S.hintT=9}else S.hintT=1e9}
   for(let i=1;i<WEAPONS.length;i++)if(!S.owned[i]&&!S.notified['w'+i]&&hasCost(WEAPONS[i].cost)){S.notified['w'+i]=1;toast('You can craft the '+WEAPONS[i].name+' at a Crafting Table. '+(isTouch?'Tap Craft.':'Press C.'),4,true)}
@@ -2172,12 +2393,18 @@ function update(dt){
 // ---------- render ----------
 function render(){
   const k=view.dpr*view.scale,cam=S.cam,p=me();actAs(p);// MP: draw from this screen's player
+  const VL=layerOf(p),same=e=>layerOf(e)===VL;// caves: only draw what is on my layer
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#24597f';ctx.fillRect(0,0,cv.width,cv.height);
   ctx.setTransform(k,0,0,k,-Math.round(cam.x*k),-Math.round(cam.y*k));ctx.imageSmoothingEnabled=false;
   const tx0=Math.max(0,Math.floor(cam.x/T)-1),ty0=Math.max(0,Math.floor(cam.y/T)-2),tx1=Math.min(W-1,Math.ceil((cam.x+view.vw)/T)+1),ty1=Math.min(H-1,Math.ceil((cam.y+view.vh)/T)+2);
   // ground
-  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,g=S.g[i],x=tx*T,y=ty*T,v=h2(tx,ty,7);
+  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,x=tx*T,y=ty*T,v=h2(tx,ty,7);let g=S.g[i];
+    if(S.cid[i]!==VL){if(VL){ctx.fillStyle='#120f16';ctx.fillRect(x,y,T,T);continue}g=0}// from a cave you only see rock; from above, caves are just sea
     ctx.fillStyle=GROUND[g][v*3|0];ctx.fillRect(x,y,T,T);
+    if(g===6){// cave rock: a lit face where it meets the floor below
+      if(ty<H-1&&S.g[i+W]===7&&S.cid[i+W]===VL){ctx.fillStyle='#3a3341';ctx.fillRect(x,y+T-11,T,11);ctx.fillStyle='#4a4252';ctx.fillRect(x,y+T-11,T,2);ctx.fillStyle='#2c2632';ctx.fillRect(x+(v*90%24),y+T-8,3,8)}
+      else if(v<.3){ctx.fillStyle='#2c2633';ctx.fillRect(x+v*70%22+4,y+v*120%22+4,5,3)}continue}
+    if(g===7){if(v<.4){ctx.fillStyle=v<.15?'#5d5464':'#3d3644';ctx.fillRect(x+v*70%22+4,y+v*120%22+4,v<.15?4:3,v<.15?3:2)}continue}
     if(g===0){if(v<.25){ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(x+8+Math.sin(now*1.6+tx+ty)*5,y+12+v*20,10,2)}}
     else{
       if(g===2||g===3){if(v<.45){ctx.fillStyle=g===2?'#4f8a3d':'#326631';ctx.fillRect(x+v*50%24+2,y+(v*90%22)+4,2,4);ctx.fillRect(x+v*50%24+5,y+(v*90%22)+5,2,3)}
@@ -2191,16 +2418,16 @@ function render(){
       if(tx>0&&S.g[i-1]===0)ctx.fillRect(x,y,2,T);if(tx<W-1&&S.g[i+1]===0)ctx.fillRect(x+T-2,y,2,T);
     }}
   // flat objects & drops
-  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,o=S.o[i];if(!o)continue;
+  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,o=S.o[i];if(!o||S.cid[i]!==VL)continue;
     const sh=(S.tileHit.i===i&&S.tileHit.t>0)?Math.sin(S.tileHit.t*60)*2:0;const b=BY_OB[o];
     drawObj(ctx,o,tx*T+sh,ty*T,b?S.hp[i]/b.hp:o===23?S.hp[i]/LAIR_HP:EB[o]?S.hp[i]/EB[o].hp:1,i)}
   // the campfire's lit area: a warm glow with a flickering edge, so you can see where you're allowed to build
   // (fire + torches): smooth, steady circles; overlapping ones merge into one area with a single outline
   // one plain, even circle around the campfire (torches make it bigger)
-  {if(!S.camp)buildCampMask();const f=fireXY(),R=campR(),lit=S.o[S.fireIdx]===7,a=lit?(.6+.4*Math.min(1,S.fuel/50)):.35;
+  if(!VL){if(!S.camp)buildCampMask();const f=fireXY(),R=campR(),lit=S.o[S.fireIdx]===7,a=lit?(.6+.4*Math.min(1,S.fuel/50)):.35;
     ctx.beginPath();ctx.arc(f.x,f.y,R,0,TAU);ctx.fillStyle=`rgba(255,185,95,${.16*a})`;ctx.fill();
     ctx.strokeStyle=`rgba(255,190,90,${(S.build?.9:.55)*a})`;ctx.lineWidth=S.build?3:2;ctx.stroke()}
-  for(const d of S.drops){const bob=Math.sin(now*6+d.x)*1.5;ctx.fillStyle='rgba(0,0,0,.25)';ell(ctx,d.x,d.y+5,4,2);ctx.fillStyle=RES_COL[d.k];
+  for(const d of S.drops){if(!same(d))continue;const bob=Math.sin(now*6+d.x)*1.5;ctx.fillStyle='rgba(0,0,0,.25)';ell(ctx,d.x,d.y+5,4,2);ctx.fillStyle=RES_COL[d.k];
     if(d.k==='crystal'){ctx.beginPath();ctx.moveTo(d.x,d.y-6+bob);ctx.lineTo(d.x+4,d.y+bob);ctx.lineTo(d.x,d.y+4+bob);ctx.lineTo(d.x-4,d.y+bob);ctx.fill()}
     else{ctx.fillRect(d.x-4,d.y-3+bob,8,6);ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(d.x-4,d.y+1+bob,8,2)}}
   // build ghost
@@ -2210,20 +2437,23 @@ function render(){
       ctx.globalAlpha=.55;if(S.o[i]===0)drawObj(ctx,BUILDS[S.piece].ob,x,y,1,0);ctx.globalAlpha=1;
       ctx.strokeStyle=isBuilt(i)?'#ffae4a':ok?'#86c86d':'#e0483e';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,T-2,T-2)}}}
   // boss warning circles on the ground
-  for(const k of S.marks){const a=Math.max(0,k.t/k.max),pu=(Math.sin(now*14)+1)/2;ctx.fillStyle=`rgba(${k.col},${.12+.2*(1-a)+.08*pu})`;
+  for(const k of S.marks){if(!same(k))continue;const a=Math.max(0,k.t/k.max),pu=(Math.sin(now*14)+1)/2;ctx.fillStyle=`rgba(${k.col},${.12+.2*(1-a)+.08*pu})`;
     ctx.beginPath();ctx.ellipse(k.x,k.y,k.r,k.r*.6,0,0,TAU);ctx.fill();ctx.strokeStyle=`rgba(${k.col},.85)`;ctx.lineWidth=2;ctx.stroke()}
   // entities sorted by y
   const vx0=cam.x-64,vx1=cam.x+view.vw+64,vy0=cam.y-64,vy1=cam.y+view.vh+64;
-  const ents=S.mons.concat(S.animals.filter(a=>a.x>vx0&&a.x<vx1&&a.y>vy0&&a.y<vy1),S.vill.filter(v=>!v.inside&&!v.dead));
-  for(const q of plist())if(!q.dead&&q.x>vx0&&q.x<vx1&&q.y>vy0&&q.y<vy1)ents.push(q);ents.sort((a,b)=>a.y-b.y);// MP: every player, not just you
+  const ents=S.mons.filter(same).concat(S.animals.filter(a=>!a.rider&&a.x>vx0&&a.x<vx1&&a.y>vy0&&a.y<vy1&&same(a)),S.vill.filter(v=>!v.inside&&!v.dead&&same(v)));
+  for(const q of plist())if(!q.dead&&q.x>vx0&&q.x<vx1&&q.y>vy0&&q.y<vy1&&same(q))ents.push(q);ents.sort((a,b)=>a.y-b.y);// MP: every player, not just you
   for(const e of ents){if(e.inv){if(!S.over){const q=e;actAs(q);// MP: draw with that player's own weapon/shield/raft
-      if(q.raft)drawRaft(ctx,q);const back=!q.blocking||Math.sin(q.aim)<-.3;if(back)drawShield(ctx,q);
+      if(q.raft)drawRaft(ctx,q);const ride=!!(q.horse||q.riding);
+      if(ride){drawAnimal(ctx,{type:'horse',x:q.x,y:q.y+7,face:Math.cos(q.aim)>=0?1:-1,walk:q.walk,coat:q.horseCoat||0,tame:true,flash:0,hp:1,max:1,r:13},false);ctx.save();ctx.translate(0,-9)}
+      const back=!q.blocking||Math.sin(q.aim)<-.3;if(back)drawShield(ctx,q);
       if(Math.sin(q.aim)<0)drawPlayerWeapon(ctx,q);drawDude(ctx,q);if(Math.sin(q.aim)>=0)drawPlayerWeapon(ctx,q);if(!back)drawShield(ctx,q);drawFishing(ctx,q);
+      if(ride)ctx.restore();
       if(NET.on){ctx.font='600 9px "Pixelify Sans", monospace';ctx.textAlign='center';const nm=q.name||'';ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(nm,q.x+1,q.y-24);ctx.fillStyle=q.col;ctx.fillText(nm,q.x,q.y-25)}
       actAs(p)}}
     else if(e.role)drawVillager(ctx,e);else if(ANIMALS[e.type])drawAnimal(ctx,e,false);else drawMonster(ctx,e)}
   // projectiles
-  for(const pr of S.proj){ctx.save();ctx.translate(pr.x,pr.y);ctx.rotate(Math.atan2(pr.vy,pr.vx));
+  for(const pr of S.proj){if(!same(pr))continue;ctx.save();ctx.translate(pr.x,pr.y);ctx.rotate(Math.atan2(pr.vy,pr.vx));
     if(pr.kind==='arrow'){ctx.fillStyle='#8a6a40';ctx.fillRect(-10,-1,14,2);ctx.fillStyle='#ccd';ctx.fillRect(4,-2,4,4);ctx.fillStyle='#eee';ctx.fillRect(-11,-3,3,2);ctx.fillRect(-11,1,3,2)}
     else if(pr.kind==='bone'){ctx.fillStyle='#e8e3d3';ctx.fillRect(-8,-1,12,2);ctx.fillRect(4,-2,3,4)}
     else if(pr.kind==='orb'){ctx.fillStyle='rgba(200,90,255,.4)';circ(ctx,0,0,9);ctx.fillStyle='#f0c8ff';circ(ctx,0,0,4)}
@@ -2233,42 +2463,43 @@ function render(){
     else{ctx.fillStyle='rgba(134,220,255,.4)';circ(ctx,0,0,8);ctx.fillStyle='#d6f5ff';circ(ctx,0,0,4)}
     ctx.restore()}
   // canopies
-  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,tr=TREES[S.o[i]];if(!tr)continue;
-    const x=tx*T,y=ty*T,near=Math.abs(p.x-(x+16))<26*tr.s&&p.y<y+10&&p.y>y+29-60*tr.s;const sh=(S.tileHit.i===i&&S.tileHit.t>0)?Math.sin(S.tileHit.t*60)*2:0;
-    drawCanopy(ctx,x,y,S.g[i]===3,near?.55:1,sh,tr.s)}
+  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,ob=S.o[i],tr=TREES[ob];if(!tr&&!FRUIT[ob])continue;if(S.cid[i]!==VL)continue;
+    const s=tr?tr.s:1,x=tx*T,y=ty*T,near=Math.abs(p.x-(x+16))<26*s&&p.y<y+10&&p.y>y+29-60*s;const sh=(S.tileHit.i===i&&S.tileHit.t>0)?Math.sin(S.tileHit.t*60)*2:0;
+    if(tr)drawCanopy(ctx,x,y,S.g[i]===3,near?.55:1,sh,tr.s);else drawFruitCanopy(ctx,x,y,ob,near?.55:1,sh,S.tm[i]<=0)}
   if(started&&!S.over)drawBot(ctx);
   // particles
   for(const q of S.parts){ctx.globalAlpha=Math.max(0,q.t/q.max);ctx.fillStyle=q.col;ctx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}ctx.globalAlpha=1;
   // lighting
-  const dk=darkness(S.time);
-  const dusk=S.time>.5&&S.time<.64?Math.sin((S.time-.5)/.14*Math.PI):S.time>.88&&S.time<.99?Math.sin((S.time-.88)/.11*Math.PI)*.7:0;
+  const dk=VL?.8:darkness(S.time);// caves are always dark
+  const dusk=VL?0:S.time>.5&&S.time<.64?Math.sin((S.time-.5)/.14*Math.PI):S.time>.88&&S.time<.99?Math.sin((S.time-.88)/.11*Math.PI)*.7:0;
   ctx.setTransform(1,0,0,1,0,0);
   if(dusk>0){ctx.fillStyle=`rgba(255,110,40,${dusk*.16})`;ctx.fillRect(0,0,cv.width,cv.height)}
   // lairs live in their own shadow, even at noon
-  for(const l of S.lairs){if(!l.alive)continue;const sx=(l.x-cam.x)*k,sy=(l.y-cam.y)*k,R=(LAIR_R+2)*T*k;
+  for(const l of S.lairs){if(!l.alive||VL)continue;const sx=(l.x-cam.x)*k,sy=(l.y-cam.y)*k,R=(LAIR_R+2)*T*k;
     if(sx<-R||sy<-R||sx>cv.width+R||sy>cv.height+R)continue;const g=ctx.createRadialGradient(sx,sy,0,sx,sy,R);
     g.addColorStop(0,'rgba(18,4,28,.62)');g.addColorStop(.6,'rgba(18,4,28,.5)');g.addColorStop(1,'rgba(18,4,28,0)');ctx.fillStyle=g;ctx.fillRect(sx-R,sy-R,R*2,R*2)}
   if(dk>.01){
     lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,lc.width,lc.height);lctx.fillStyle=`rgba(6,8,26,${dk})`;lctx.fillRect(0,0,lc.width,lc.height);
     lctx.globalCompositeOperation='destination-out';
-    const L=[{x:p.x,y:p.y-6,r:(S.up.lantern?5.8:3.2)*T,f:0}];
-    if(NET.on)for(const q of plist())if(q!==p&&!q.dead)L.push({x:q.x,y:q.y-6,r:(q.inv.up.lantern?5.8:3.2)*T,f:0});// MP: other players carry light too
+    const cv_=VL?1.5:1;// your eyes get used to the dark down there
+    const L=[{x:p.x,y:p.y-6,r:(S.up.lantern?5.8:3.2)*T*cv_,f:0}];
+    if(NET.on)for(const q of plist())if(q!==p&&!q.dead&&same(q))L.push({x:q.x,y:q.y-6,r:(q.inv.up.lantern?5.8:3.2)*T*cv_,f:0});// MP: other players carry light too
     if(S.bot&&S.tut&&started)L.push({x:S.bot.x,y:S.bot.y-8,r:1.6*T,f:0});
-    for(const l of S.lights)L.push({x:l.x,y:l.y,r:l.camp?l.r*(.55+.45*Math.min(1,S.fuel/50)):l.r,f:l.fire?1:0,camp:l.camp});
-    for(const pr of S.proj)if(pr.kind==='bolt'||pr.kind==='orb')L.push({x:pr.x,y:pr.y,r:(pr.kind==='orb'?1.4:2)*T,f:0});
+    for(const l of S.lights)if(same(l))L.push({x:l.x,y:l.y,r:l.camp?l.r*(.55+.45*Math.min(1,S.fuel/50)):l.r,f:l.fire?1:0,camp:l.camp});
+    for(const pr of S.proj)if((pr.kind==='bolt'||pr.kind==='orb')&&same(pr))L.push({x:pr.x,y:pr.y,r:(pr.kind==='orb'?1.4:2)*T,f:0});
     const glow=[];
     for(const l of L){const sx=(l.x-cam.x)*k,sy=(l.y-cam.y)*k,R=l.r*k*(l.f&&!l.camp?1+Math.sin(now*9+l.x)*.03:1);
       if(sx<-R||sy<-R||sx>lc.width+R||sy>lc.height+R)continue;
       const gr=lctx.createRadialGradient(sx,sy,0,sx,sy,R);gr.addColorStop(0,'rgba(0,0,0,1)');
       if(l.camp){gr.addColorStop(.8,'rgba(0,0,0,.93)')}else gr.addColorStop(.45,'rgba(0,0,0,.85)');gr.addColorStop(1,'rgba(0,0,0,0)');
       lctx.fillStyle=gr;lctx.fillRect(sx-R,sy-R,R*2,R*2);glow.push([sx,sy,R,l])}
-    ctx.drawImage(lc,0,0);
+    if(lc.width&&lc.height)ctx.drawImage(lc,0,0);
     ctx.globalCompositeOperation='lighter';
     for(const [sx,sy,R,l] of glow){if(l===L[0]&&!S.up.lantern)continue;const g=ctx.createRadialGradient(sx,sy,0,sx,sy,R*.7);
       const c=l.f||l===L[0]?'255,140,50':'90,190,255';g.addColorStop(0,`rgba(${c},${.22*dk})`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;ctx.fillRect(sx-R,sy-R,R*2,R*2)}
     ctx.globalCompositeOperation='source-over';
     // glowing eyes in the dark
-    if(dk>.3){for(const m of S.mons){const cu=m.type==='cursed',ex=cu?m.x+m.face*(m.r-1):m.x,ey=m.y-(cu?(m.kind==='chicken'?11:10):m.type==='boss'?35:m.type==='bat'?14:m.type==='brute'?20:12);
+    if(dk>.3){for(const m of S.mons){if(!same(m))continue;const cu=m.type==='cursed',ex=cu?m.x+m.face*(m.r-1):m.x,ey=m.y-(cu?(m.kind==='chicken'?11:10):m.type==='boss'?35:m.type==='bat'?14:m.type==='brute'?20:12);
       const sx=(ex-cam.x)*k,sy=(ey-cam.y)*k;ctx.fillStyle=m.type==='bat'||m.type==='brute'?'rgba(255,211,74,.9)':'rgba(255,70,60,.9)';
       const s=2*k;if(cu)ctx.fillRect(sx-k,sy,s,s);else{ctx.fillRect(sx-3*k,sy,s,s);ctx.fillRect(sx+1*k,sy,s,s)}}}
   }
@@ -2292,7 +2523,10 @@ function updateHud(dt){
   $('fireTxt').textContent=lit?'Campfire Lv'+S.fireLv+' · '+Math.ceil(S.fuel)+'%':'Campfire out!';$('fireBar').classList.toggle('low',!lit||S.fuel<30);
   const hr=(6+S.time*24)%24;$('clock').textContent=String(hr|0).padStart(2,'0')+':'+String((hr%1*60)|0).padStart(2,'0');
   $('skyMark').style.left=(S.time*100)+'%';
-  for(const k of RES_KEYS.concat(FOOD_KEYS))$('r_'+k).textContent=S.res[k];
+  for(const k of RES_KEYS)$('r_'+k).textContent=S.res[k];
+  for(const k of FOOD_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&!['berries','meat','cooked'].includes(k)}// only show the foods you have
+  {const L=layerOf(me());if(L!==S.mmLayer){S.mmLayer=L;S.mmDirty=true;S.mmT=0}}// the map switches to the cave you are in
+  if(invOpen&&NET.on){S.invT=(S.invT||0)-.1;if(S.invT<=0){S.invT=.6;renderInv()}}
   $('foodFill').style.width=p.food+'%';$('foodTxt').textContent=p.food<=0?'Starving!':'Food '+Math.ceil(p.food);
   $('explored').textContent='Explored '+Math.round(S.exCount/S.land*100)+'%';
   updateHotbarAfford();
@@ -2336,12 +2570,12 @@ const rosterOf=()=>plist().map(q=>({id:q.id,name:q.name,col:q.col}));
 function buildSnap(){
   const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters]};
   s.P=plist().map(q=>[q.id,q.x|0,q.y|0,r2(q.aim),Math.ceil(q.hp),q.maxHp,Math.ceil(q.food),
-    (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0),
-    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0]);
+    (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
+    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0]);
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
     (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0),m.type==='boss'?m.lvl:m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
   s.K=S.marks.map(k=>[k.x|0,k.y|0,k.r,r2(k.t),r2(k.max),k.col]);
-  s.A=S.animals.filter(a=>!a.dead&&nearAnyPlayer(a)).map(a=>[eid(a),ATYPES.indexOf(a.type),a.x|0,a.y|0,a.face,a.flash>0?1:0]);
+  s.A=S.animals.filter(a=>!a.dead&&!a.rider&&nearAnyPlayer(a)).map(a=>[eid(a),ATYPES.indexOf(a.type),a.x|0,a.y|0,a.face,a.flash>0?1:0,a.tame?1:0,a.coat||0]);
   s.J=S.proj.filter(pr=>pr.life>0&&nearAnyPlayer(pr)).map(pr=>[eid(pr),PKINDS.indexOf(pr.kind),pr.x|0,pr.y|0,pr.vx|0,pr.vy|0]);
   s.D=S.drops.filter(d=>!d.got&&nearAnyPlayer(d)).map(d=>[eid(d),DKEYS.indexOf(d.k),d.x|0,d.y|0]);
   s.V=S.vill.filter(v=>!v.dead).map(v=>[eid(v),ROLE_ORDER.indexOf(v.role),v.x|0,v.y|0,Math.ceil(v.hp),v.max,v.face||1,
@@ -2350,7 +2584,7 @@ function buildSnap(){
   return s}
 // ----- host: tile changes. Compares against what was last sent, so no tile-writing code had to change -----
 const hpKey=i=>{const o=S.o[i];return (BY_OB[o]||EB[o]||o===23)?Math.max(0,Math.round(S.hp[i])):0};
-const tmKey=i=>S.o[i]===19?(S.tm[i]>40?0:S.tm[i]>0?1:2):0;
+const tmKey=i=>S.o[i]===19?(S.tm[i]>40?0:S.tm[i]>0?1:2):FRUIT[S.o[i]]?(S.tm[i]>0?3:0):0;// fruit trees: 3 = picked bare
 const tileEntry=i=>[i,S.o[i],hpKey(i),S.g[i],tmKey(i)];
 function netResetSent(){const s=NET.sent={o:S.o.slice(),g:S.g.slice(),hp:new Int32Array(W*H),tm:new Int8Array(W*H)};for(let i=0;i<W*H;i++){s.hp[i]=hpKey(i);s.tm[i]=tmKey(i)}}
 function tileDiff(){const s=NET.sent,d=[];for(let i=0;i<W*H;i++){const o=S.o[i];
@@ -2358,7 +2592,7 @@ function tileDiff(){const s=NET.sent,d=[];for(let i=0;i<W*H;i++){const o=S.o[i];
   if(o){const h=hpKey(i),m=tmKey(i);if(h!==s.hp[i]||m!==s.tm[i]){s.hp[i]=h;s.tm[i]=m;d.push(tileEntry(i))}}}
   return d}
 // everything that differs from the freshly generated world (sent once to a player who joins)
-function joinTiles(){const b=S.base,d=[];for(let i=0;i<W*H;i++)if(S.o[i]!==b.o[i]||S.g[i]!==b.g[i]||hpKey(i)>0||S.o[i]===19)d.push(tileEntry(i));return d}
+function joinTiles(){const b=S.base,d=[];for(let i=0;i<W*H;i++)if(S.o[i]!==b.o[i]||S.g[i]!==b.g[i]||hpKey(i)>0||S.o[i]===19||tmKey(i)===3)d.push(tileEntry(i));return d}
 function netHostTick(dt){
   NET.tileT-=dt;if(NET.tileT<=0){NET.tileT=.1;const d=tileDiff();if(d.length)Net.broadcast({t:'tl',d})}
   NET.sendT-=dt;if(NET.sendT>0)return;NET.sendT=1/15;
@@ -2379,7 +2613,7 @@ function hostOnMsg(id,msg){
 // the host runs a client's request as that player, through the same code as a local click (so the same checks apply)
 function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)*T+16-q.y)<R*T,key=v=>String(v).replace(/["\\]/g,'');
   withPlayer(q,()=>{
-    if(k==='eat')eat();else if(k==='fuel')useFire();else if(k==='raft')useRaft();else if(k==='rod')useRod();
+    if(k==='eat')eat(a[1]);else if(k==='fuel')useFire();else if(k==='use')useKey();else if(k==='raft')useRaft();else if(k==='rod')useRod();
     else if(k==='wpn'){const n=a[1]|0;if(S.owned[n])S.weapon=n}
     else if(k==='place'){const i=a[1]|0,pc=a[2]|0;if(i>=0&&i<W*H&&pc>=0&&pc<BUILDS.length){S.piece=pc;placeAt(i)}}
     else if(k==='remove'){const i=a[1]|0;if(isBuilt(i)&&near(i,7))removeAt(i)}
@@ -2388,7 +2622,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
   })}
 
 // ----- client: apply what the host sends -----
-function applyTiles(d){if(!d)return;for(const [i,o,hp,g,tm] of d){S.o[i]=o;S.g[i]=g;if(hp)S.hp[i]=hp;if(o===19)S.tm[i]=tm===0?60:tm===1?20:0}
+function applyTiles(d){if(!d)return;for(const [i,o,hp,g,tm] of d){S.o[i]=o;S.g[i]=g;if(hp)S.hp[i]=hp;if(o===19)S.tm[i]=tm===0?60:tm===1?20:0;else if(FRUIT[o])S.tm[i]=tm===3?30:0}
   S.mmDirty=true;S.lightsDirty=true}
 function applyFx(list){for(const e of list){const k=e[0];
   if(k==='s')sfx(e[1],e[2],e[3]);else if(k==='p')puff(e[1],e[2],e[3],e[4],e[5],e[6],e[7],e[8]);else if(k==='t')ftext(e[1],e[2],e[3],e[4]);
@@ -2420,14 +2654,14 @@ function interpEnts(dt){
     for(const id of C[K].keys())if(!seen.has(id))C[K].delete(id);return out};
   S.mons=sync('M',S.mons,e=>({id:e[0],x:e[2],y:e[3],seed:(e[0]*7.31)%10,kx:0,ky:0,atk:0,dead:false}),(m,e)=>{m.type=MTYPES[e[1]];m.hp=e[4];m.max=e[5];m.face=e[6];const f=e[7];
     m.flash=f&1?.1:0;m.burning=!!(f&2);m.angry=!!(f&4);m.ringT=f&8?.5:9;if(m.type==='boss')m.lvl=e[8];if(m.type==='cursed')m.kind=ATYPES[e[8]];m.r=e[9];m.air=e[10]||0;m.fade=e[11]===undefined?1:e[11];m.beat=e[12]?1:0});
-  S.animals=sync('A',S.animals,e=>({id:e[0],x:e[2],y:e[3],walk:0,dead:false}),(an,e)=>{an.type=ATYPES[e[1]];an.r=ANIMALS[an.type].r;an.face=e[4];an.flash=e[5]?.1:0;if(an.moved)an.walk+=dt*10});
+  S.animals=sync('A',S.animals,e=>({id:e[0],x:e[2],y:e[3],walk:0,dead:false}),(an,e)=>{an.type=ATYPES[e[1]];an.r=ANIMALS[an.type].r;an.face=e[4];an.flash=e[5]?.1:0;an.tame=!!e[6];an.coat=e[7]||0;if(an.moved)an.walk+=dt*10});
   S.vill=sync('V',S.vill,e=>({id:e[0],_id:e[0],x:e[2],y:e[3],walk:0,seed:(e[0]*3.7)%99,dead:false}),(v,e)=>{v.role=ROLE_ORDER[e[1]];v.hp=e[4];v.max=e[5];v.face=e[6];const f=e[7];
     v.moving=!!(f&1);v.flash=f&2?.1:0;v.inside=!!(f&4);v.fishing=!!(f&8);v.swing=f&16?.1:0;v.mode=f&32?'deposit':'work';v.idle=!!(f&64);v.tier=e[8];v.home=e[9];v.bob=e[10]?{x:e[10][0],y:e[10][1]}:null;v.food=e[11];
     if(v.moving)v.walk+=dt*12;v.gear=v.role==='logger'?TIER_NAME[v.tier]+' Axe':v.role==='miner'?TIER_NAME[v.tier]+' Pickaxe':v.role==='fisher'?(RODS[v.tier]||RODS[1]).name:v.role==='soldier'?'Sword and armor':v.role==='farmer'?'Basket':'Map and boots'});
   // other players
   for(const e of b.P||[]){const id=e[0];if(id===S.meId)continue;const q=S.players[id];if(!q)continue;const o=a._P&&a._P.get(id);
     q.x=o?L(o[1],e[1]):e[1];q.y=o?L(o[2],e[2]):e[2];q.aim=e[3];q.hp=e[4];q.maxHp=e[5];q.food=e[6];const f=e[7];
-    q.moving=!!(f&1);q.blocking=!!(f&2);q.raft=!!(f&4);q.dead=!!(f&8);if(f&16&&q.hurt<=0)q.hurt=.3;q.inMenu=!!(f&32);
+    q.moving=!!(f&1);q.blocking=!!(f&2);q.raft=!!(f&4);q.dead=!!(f&8);if(f&16&&q.hurt<=0)q.hurt=.3;q.inMenu=!!(f&32);q.riding=!!(f&512);q.horseCoat=e[15]||0;
     Object.assign(q.inv,{weapon:e[8],shield:e[9],raft:e[10],rod:e[11]});q.inv.up.lantern=e[12];
     q.fish=e[13]?{x:e[13][0],y:e[13][1],bite:f&128?1:0}:null;
     if(f&64&&!q.swing){const wp=WEAPONS[q.inv.weapon];q.atk=.2;if(wp.arc&&wp.kind!=='bow'&&wp.kind!=='staff')q.swing={t:.16,max:.16,ang:q.aim,range:wp.range}}
@@ -2442,11 +2676,11 @@ function clientUpdate(dt){
   const p=me();if(!p)return;actAs(p);S.ctx=S.meId;
   readLocalInput(p,dt);const I=p.in;if(S.build||p.inMenu)I.atk=0;if(S.build)I.blk=0;if(I.atk)NET.atkLatch=1;
   const A=NET.auth;
-  if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.backWhen=A[14]===1?'dusk':'dawn';p.slowT=f&256?.2:0;
+  if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.backWhen=A[14]===1?'dusk':'dawn';p.slowT=f&256?.2:0;p.riding=!!(f&512);p.horseCoat=A[15]||0;
     p.fish=A[13]?{x:A[13][0],y:A[13][1],bite:f&128?1:0}:null;if(p.dead||was){p.x=A[1];p.y=A[2]}}
   if(!p.dead&&!S.over){let mx=I.mx,my=I.my;const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}p.moving=ml>.1;p.blocking=!!I.blk&&S.shield>0;
-    const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
-    if(p.moving){p.walk+=dt*14;S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:.3;sfx(p.raft?'paddle':'step')}}
+    const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):p.riding?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
+    if(p.moving){p.walk+=dt*(p.riding?11:14);S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:p.riding?.2:.3;sfx(p.raft?'paddle':p.riding?'hoof':'step')}}
     // gently pull toward where the host says I am (snap if way off)
     if(A){const ex=A[1]-p.x,ey=A[2]-p.y,err=Math.hypot(ex,ey);if(err>3*T){p.x=A[1];p.y=A[2]}else if(err>4){const k=p.moving?(err>T?.08:.02):.2;p.x+=ex*k;p.y+=ey*k}}
     p.aim=I.aim;
@@ -2562,7 +2796,8 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();if(!S||!started)return;
   // holding a key must not toggle build mode, open menus or burn wood over and over
   if(e.repeat&&!(k===' '||k.startsWith('arrow')||'wasd'.includes(k)))return;
-  if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(S.build)toggleBuild();return}
+  if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(S.build)toggleBuild();return}
+  if(invOpen){if(k==='i'||k==='tab'){e.preventDefault();closeInv()}return}
   if(!$('craft').hidden){if(k==='c')closeCraft();return}
   if(!$('house').hidden){if(k==='escape')closeHouse();return}
   if(S.over)return;
@@ -2574,7 +2809,8 @@ addEventListener('keydown',e=>{
   else if(k==='n'){musicOn=!musicOn;toast(musicOn?'Music on':'Music off',1.5)}
   else if(k==='q'&&S.build)selectPiece((S.piece+1)%BUILDS.length);
   else if(k==='q'){const o=S.owned.map((v,i)=>v?i:-1).filter(i=>i>=0);S.weapon=o[(o.indexOf(S.weapon)+1)%o.length];renderHotbar()}
-  else if(k==='e')useFire();
+  else if(k==='e')useKey();
+  else if(k==='i'||k==='tab'){e.preventDefault();openInv()}
   else if(k==='r')useRaft();
   else if(k==='g')useRod();
   else if(k==='f')eat();
@@ -2622,7 +2858,9 @@ $('tEat').addEventListener('click',()=>{if(S&&!paused)eat()});
 $('tRaft').addEventListener('click',()=>{if(S&&!paused)useRaft()});$('tFish').addEventListener('click',()=>{if(S&&!paused)useRod()});
 noFocus($('tRaft'));noFocus($('tFish'));
 for(const id of ['eatBtn','fuelBtn','tBuild','tCraft','tSwap','tEat','tFuel'])noFocus($(id));
-$('tFuel').addEventListener('click',()=>{if(S&&!paused)useFire()});
+$('tFuel').addEventListener('click',()=>{if(S&&!paused)useKey()});
+$('tInv').addEventListener('click',()=>{if(S&&!paused)openInv()});noFocus($('tInv'));
+$('invClose').addEventListener('click',closeInv);$('inv').addEventListener('pointerdown',e=>{if(e.target===$('inv'))closeInv()});
 $('fuelBtn').addEventListener('click',e=>{e.currentTarget.blur();if(S&&!paused)useFire()});
 $('eatBtn').addEventListener('click',()=>{if(S&&!paused)eat()});
 $('res').innerHTML=RES_KEYS.map(k=>`<span class="r" title="${k}"><b class="ic ${k}"></b><span id="r_${k}">0</span></span>`).join('');
