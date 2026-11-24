@@ -1689,7 +1689,7 @@ function vFind(v,test,R){
   const h=v.home>=0?v.home:S.fireIdx,hx=h%W,hy=h/W|0,vx=v.x/T|0,vy=v.y/T|0;let best=-1,bd=1e9;
   const taken=new Set();for(const o of S.vill)if(o!==v&&o.tgt>=0)taken.add(o.tgt);
   for(let y=Math.max(0,hy-R);y<=Math.min(H-1,hy+R);y++)for(let x=Math.max(0,hx-R);x<=Math.min(W-1,hx+R);x++){const i=y*W+x;
-    if(taken.has(i)||i===v.skip||!test(i))continue;const d=(x-vx)**2+(y-vy)**2;if(d<bd){bd=d;best=i}}
+    if(taken.has(i)||i===v.skip||S.cid[i]||!test(i))continue;const d=(x-vx)**2+(y-vy)**2;if(d<bd){bd=d;best=i}}
   return best;
 }
 const tileXY=i=>({x:(i%W)*T+16,y:(i/W|0)*T+16});
@@ -1729,7 +1729,7 @@ function updateVillagers(dt){
       if(bed){if(v.horse){const d=doorOf(v.home);v.x=d.x;v.y=d.y;vDismount(v)}v.perch=false;v.inside=true;v.horseTgt=null;continue}
       v.inside=false;
       if(!v.horse){const was=v.perch;if(vGrabHorse(v,dt)){if(was){const d=doorOf(v.home);v.x=d.x;v.y=d.y}v.perch=false;continue}}
-      if(v.horse){v.perch=false;const pn=nearestPlayer(v.x,v.y)||p;if(Math.hypot(pn.x-v.x,pn.y-v.y)>3*T)vMove(v,pn.x+T,pn.y,dt);else v.moving=false;archerShoot(v,dt);continue}
+      if(v.horse){v.perch=false;const pn=nearestPlayer(v.x,v.y)||fireXY();if(Math.hypot(pn.x-v.x,pn.y-v.y)>3*T)vMove(v,pn.x+T,pn.y,dt);else v.moving=false;archerShoot(v,dt);continue}
       const c=tileXY(v.home);v.perch=true;v.moving=false;v.x=c.x;v.y=c.y+14;archerShoot(v,dt);continue}
     v.perch=false;
     if(bed){
@@ -1763,14 +1763,15 @@ function updateVillagers(dt){
         puff(c.x,c.y,'#e0413a',5,60,0,3,.35);sfx('pick',c.x,c.y);v.tgt=-1;if((v.carry.berries||0)>=8)v.mode='deposit'})}
     else if(v.role==='soldier'){if(vGrabHorse(v,dt))continue;
       // fight the nearest monster that is near you or near the soldier
-      const pn=nearestPlayer(v.x,v.y)||p;// MP: guard whichever player is closest
+      const pn=nearestPlayer(v.x,v.y)||fireXY();// MP: guard whichever player is closest
       let best=null,bd=10*T;for(const m of S.mons){if(m.dead)continue;const d=Math.min(Math.hypot(m.x-v.x,m.y-v.y),Math.hypot(m.x-pn.x,m.y-pn.y));if(d<bd){bd=d;best=m}}
       if(best){const d=Math.hypot(best.x-v.x,best.y-v.y);v.face=best.x>v.x?1:-1;
         if(d>best.r+v.r+14)vMove(v,best.x,best.y,dt);
         else{v.moving=false;if(v.atk<=0){v.atk=.7;v.swing=.18;hitMonster(best,(16+2*S.day)*(v.horse?1.5:1),Math.atan2(best.y-v.y,best.x-v.x));sfx('swing',v.x,v.y)}}}
       else if(Math.hypot(pn.x-v.x,pn.y-v.y)>2.5*T)vMove(v,pn.x-T,pn.y,dt);else v.moving=false}
-    else if(v.role==='archer'){// no tower: stand guard where they are
-      if(Math.hypot(p.x-v.x,p.y-v.y)>3*T)vMove(v,p.x-T,p.y,dt);else v.moving=false;archerShoot(v,dt)}
+    else if(v.role==='archer'){// no tower: ride a free horse if there is one, otherwise stand guard where they are
+      if(vGrabHorse(v,dt))continue;
+      const pn=nearestPlayer(v.x,v.y)||fireXY();if(Math.hypot(pn.x-v.x,pn.y-v.y)>3*T)vMove(v,pn.x-T,pn.y,dt);else v.moving=false;archerShoot(v,dt)}
     else if(v.role==='breeder')breederStep(v,dt);
   }  S.vill=S.vill.filter(v=>!v.dead);
 }
@@ -1866,12 +1867,13 @@ function nearTile(test,reach){const p=S.player,ptx=p.x/T|0,pty=p.y/T|0;let best=
   for(let y=pty-2;y<=pty+2;y++)for(let x=ptx-2;x<=ptx+2;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(!test(i))continue;
     const d=Math.hypot(x*T+16-p.x,y*T+16-p.y);if(d<bd){bd=d;best=i}}return best}
 // ---------- horses ----------
-function nearHorse(p,R){let b=null,bd=R;for(const a of S.animals){if(a.type!=='horse'||a.dead||a.rider||a.vrider||a.baby||a.leader)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<bd){bd=d;b=a}}return b}
+// (a horse one of your soldiers or archers borrowed counts too: you can take your horse back)
+function nearHorse(p,R){let b=null,bd=R;for(const a of S.animals){if(a.type!=='horse'||a.dead||a.rider||a.baby||a.leader||(a.vrider&&a.owner&&a.owner!==p.id&&S.players[a.owner]))continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<bd){bd=d;b=a}}return b}
 function useHorse(){const p=S.player,K=isTouch?'Use':'X';
   if(p.horse){dismount(p);return}
   const a=nearHorse(p,1.8*T);if(!a)return;
   if(a.tame){if(a.owner!==p.id&&S.players[a.owner]){toast('That is '+S.players[a.owner].name+"'s horse.",2);sfx('deny');return}
-    if(p.raft)return;a.owner=p.id;mount(p,a);return}
+    if(p.raft)return;if(a.vrider){const v=a.vrider;vDismount(v);v.hT=20;ftext(v.x,v.y-30,'Your horse!','#ffd34a')}a.owner=p.id;mount(p,a);return}
   if(S.res.apple<1){toast('A wild horse! Feed it apples to tame it. Apples grow on apple trees.',3);sfx('deny');sfx('neigh',a.x,a.y);return}
   S.res.apple--;a.fed=(a.fed||0)+1;a.flee=0;a.move=false;a.wt=3;sfx('eat');puff(a.x+a.face*16,a.y-16,'#e0352b',5,50,-30,3,.5);
   if(a.fed>=a.need){a.tame=true;a.owner=p.id;puff(a.x,a.y-18,'#ff7a9a',14,70,-60,3,.9);ftext(a.x,a.y-34,'Tamed!','#ff9ab0');sfx('neigh',a.x,a.y);sfx('craft');
@@ -2043,7 +2045,7 @@ function curse(a){
   S.mons.push(m);puff(a.x,a.y-6,'#7a3fa0',14,100,0,4,.7);sfx('curse',a.x,a.y);
 }
 function attack(){
-  const p=S.player,w0=WEAPONS[S.weapon],w=p.buffs&&p.buffs.strong>0?Object.assign({},w0,{dmg:w0.dmg*1.4}):w0;// Strong buff: hit 40% harderif(p.atk>0)return;p.atk=w.cd;
+  const p=S.player,w0=WEAPONS[S.weapon],w=p.buffs&&p.buffs.strong>0?Object.assign({},w0,{dmg:w0.dmg*1.4}):w0;/* Strong buff: hit 40% harder */if(p.atk>0)return;p.atk=w.cd;
   const ca=Math.cos(p.aim),sa=Math.sin(p.aim);
   if(w.kind==='bow'){S.proj.push({x:p.x+ca*14,y:p.y-4+sa*14,vx:ca*w.speed,vy:sa*w.speed,dmg:w.dmg,owner:'p',life:.9,kind:'arrow',pierce:1,r:4,hit:new Set()});sfx('bow');return}
   if(w.kind==='staff'){S.proj.push({x:p.x+ca*18,y:p.y-4+sa*18,vx:ca*w.speed,vy:sa*w.speed,dmg:w.dmg,owner:'p',life:1.1,kind:'bolt',pierce:w.pierce,r:6,hit:new Set()});sfx('magic');return}
@@ -2507,7 +2509,7 @@ function update(dt){
   S.drops=S.drops.filter(d=>!d.got&&d.t<90);
   // regrow
   for(const r of S.regrow){r.t-=dt;if(r.t<=0){const o=S.o[r.i];const x=(r.i%W)*T+16,y=(r.i/W|0)*T+16;
-    if((o===0||o===5)&&!anyPlayerNear(x,y,2*T)&&!S.mons.some(m=>Math.hypot(m.x-x,m.y-y)<T)&&!S.animals.some(a=>Math.hypot(a.x-x,a.y-y)<T)){S.o[r.i]=r.ob;S.hp[r.i]=OBJHP[r.ob];r.done=true;S.mmDirty=true}
+    if((o===0||o===5)&&!anyPlayerNear(x,y,2*T)&&!S.mons.some(m=>Math.hypot(m.x-x,m.y-y)<T)&&!S.animals.some(a=>Math.hypot(a.x-x,a.y-y)<T)){S.o[r.i]=r.ob;S.hp[r.i]=OBJHP[r.ob];r.done=true;S.mmDirty=true;if(r.ob===3||r.ob===39)S.lightsDirty=true}
     else if(o>=10||(o!==0&&o!==5))r.done=true;else r.t=10}}
   S.regrow=S.regrow.filter(r=>!r.done);
   // particles & text
