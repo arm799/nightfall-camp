@@ -38,6 +38,17 @@ Play **solo**, or **online co-op with 2–4 friends**.
 - **Fruit trees:** apple, pear, orange and cherry trees. Hit one to shake its fruit down; it grows more later. Fruit is food.
 - **Horses:** wild horses graze on open grass. Feed one 1-3 apples (E next to it) to tame it, then press E to ride. Horses run much faster than you walk. Press E to get off, and your horse waits where you left it. In co-op, a tamed horse belongs to whoever tamed it.
 
+## Villagers
+
+| Building | Who lives there | What they do |
+|---|---|---|
+| House (fits 2) | Logger, Farmer, Miner | Chop trees and feed the campfire, pick berries, mine stone and ore |
+| Barracks (fits 3) | Soldier | Sleeps by day, fights next to you at night |
+| Watch Tower (fits 2) | Archer | Sleeps by day, shoots monsters from the top of the tower at night |
+| Stable (fits 1) | Breeder | Catches wild animals (horses too), keeps them in front of the stable and breeds them. When the pen gets crowded, extra animals become beef, pork and meat for your stores. Foals born in the pen are tame and yours to ride |
+
+Hunting: cows give **beef**, pigs give **pork**, other animals give raw meat. Cook any of them by a fire.
+
 ## Playing together online
 
 1. One player presses **Host game** on the title screen. They pick the difficulty there too.
@@ -104,7 +115,7 @@ Note: anything in `net.js` is visible to players, so use TURN credentials meant 
 - **Small delay for clients:** clients feel the host's ping on hits, building and crafting. Other players are drawn about 0.1 s in the past so movement looks smooth.
 - **Public PeerJS server:** the free PeerJS cloud server used to find each other can sometimes be busy or slow.
 - **No cheat protection:** the host checks requests (cost, distance, near a table), but it's meant for playing with friends.
-- **Explored map:** each player's explored map is their own. Explorer villagers fill in only the host's map.
+- **Explored map:** each player's explored map is their own.
 - **Claude version:** the copy published as a Claude artifact is solo-only (it can't make network connections). Use the Netlify site for co-op.
 
 ## How the multiplayer works (for the curious)

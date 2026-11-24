@@ -30,7 +30,7 @@ body{margin:0;background:var(--night);color:var(--text);font-family:var(--body);
 .ic.wood{background:#b07a43}.ic.stone{background:#9ea3ab}.ic.crystal{background:var(--crystal);transform:rotate(45deg) scale(.85)}.ic.bones{background:#efe9d8;border-radius:3px 3px 0 0}
 .ic.ruby{background:#e0245e;transform:rotate(45deg) scale(.8);box-shadow:0 0 0 1px #7a1030}.ic.coal{background:#2b2b2f;box-shadow:0 0 0 2px #6a6a72}.ic.iron{background:#c98a5a}.ic.gold{background:#ffd34a}
 .ic.apple{background:#e0352b;border-radius:50%}.ic.pear{background:#c8d84a;border-radius:40% 40% 50% 50%}.ic.orange{background:#ff9a2a;border-radius:50%}.ic.cherry{background:#b0123a;border-radius:50%;transform:scale(.8)}
-.ic.berries{background:#e0413a;border-radius:50%}.ic.meat{background:#d9636b;border-radius:3px}.ic.cooked{background:#9a5a2e;border-radius:3px}.ic.fish{background:#8ac4e0;border-radius:50% 20% 20% 50%}.ic.bigfish{background:#3f86c0;border-radius:50% 20% 20% 50%;box-shadow:0 0 0 1px #1f4a70}
+.ic.berries{background:#e0413a;border-radius:50%}.ic.beef{background:#c0393f;border-radius:3px}.ic.pork{background:#f0909c;border-radius:3px}.ic.meat{background:#d9636b;border-radius:3px}.ic.cooked{background:#9a5a2e;border-radius:3px}.ic.fish{background:#8ac4e0;border-radius:50% 20% 20% 50%}.ic.bigfish{background:#3f86c0;border-radius:50% 20% 20% 50%;box-shadow:0 0 0 1px #1f4a70}
 .foodbar i{background:linear-gradient(#ffc46b,#d9822b)}
 .firebar{background:#2a1a10}.firebar i{background:linear-gradient(#ffd34a,#ff7a2a)}
 .firebar.low{animation:pulse 1s steps(2) infinite}
@@ -256,7 +256,7 @@ body.touch .slot .cost{font-size:9px}
 
 <div id="house" class="overlay" hidden>
   <div class="card panel" role="dialog" aria-label="House">
-    <header><h2>House</h2><button class="btn sm ghost" id="houseClose">Close</button></header>
+    <header><h2 id="houseTitle">House</h2><button class="btn sm ghost" id="houseClose">Close</button></header>
     <div class="res-now" id="houseRes"></div>
     <div id="houseList" style="display:grid;gap:8px"></div>
   </div>
@@ -313,6 +313,9 @@ const BUILDS=[
   {ob:15,name:'Door',cost:{wood:6},hp:240,door:1},
   {ob:12,name:'Torch',cost:{wood:2,stone:1},hp:30},
   {ob:42,name:'House',cost:{wood:20,stone:10},hp:320,solid:1},
+  {ob:49,name:'Stable',cost:{wood:24,stone:6},hp:300,solid:1},
+  {ob:50,name:'Barracks',cost:{wood:18,stone:16},hp:420,solid:1},
+  {ob:51,name:'Watch Tower',cost:{wood:16,stone:8},hp:260,solid:1},
   // the rest must be unlocked once at a Builder's Bench (bp = blueprint cost)
   {ob:11,name:'Stone Wall',cost:{stone:4},hp:500,solid:1,bp:{stone:10}},
   {ob:13,name:'Spikes',cost:{wood:3,stone:3},hp:90,bp:{wood:8,stone:6}},
@@ -326,7 +329,13 @@ const BUILDS=[
   {ob:28,name:'Healing Shrine',cost:{stone:8,crystal:2},hp:120,solid:1,bp:{stone:10,crystal:3,gold:2}},
 ];
 const BY_OB={};BUILDS.forEach(b=>BY_OB[b.ob]=b);
-const BUILD_TIPS={42:'Click it to move in villagers. Each house fits 2.',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
+// buildings villagers live in, and who can live in each
+const HOMES={42:{name:'House',cap:2,roles:['logger','farmer','miner'],empty:'Nobody lives here yet. A house fits 2 villagers.'},
+  49:{name:'Stable',cap:1,roles:['breeder'],empty:'No breeder yet. A breeder catches wild animals, keeps them in front of the stable and breeds them.'},
+  50:{name:'Barracks',cap:3,roles:['soldier'],empty:'No soldiers yet. Barracks fit 3.'},
+  51:{name:'Watch Tower',cap:2,roles:['archer'],empty:'No archers yet. A watch tower fits 2.'}};
+const BUILD_TIPS={42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
+  50:'Click it to move in soldiers. Fits 3.',51:'Click it to move in archers. At night they shoot monsters from the top.',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
 const UPGRADES=[
   {id:'heart',name:'Heart Charm',max:3,cost:{gold:2,bones:8},desc:'+20 max health and a full heal.'},
   {id:'lantern',name:'Lantern',max:1,cost:{wood:6,crystal:2},desc:'You glow much brighter at night.'},
@@ -445,12 +454,14 @@ const BASES={
   hollow:{name:'Witch Hollow',guards:['cursed','skeleton'],tower:35,towers:3,hut:38,huts:2,wall:33,gaps:3,gapW:.45,msg:'Hex totems fire cursed orbs.'},
 };
 const RES_COL={wood:'#b07a43',stone:'#9ea3ab',coal:'#3a3a40',iron:'#c98a5a',gold:'#ffd34a',crystal:'#86dcff',ruby:'#e0245e',bones:'#efe9d8',berries:'#e0413a',meat:'#d9636b',cooked:'#9a5a2e',fish:'#8ac4e0',bigfish:'#3f86c0',
-  apple:'#e0352b',pear:'#c8d84a',orange:'#ff9a2a',cherry:'#b0123a'};
+  apple:'#e0352b',pear:'#c8d84a',orange:'#ff9a2a',cherry:'#b0123a',beef:'#c0393f',pork:'#f0909c'};
 const RES_KEYS=['wood','stone','coal','iron','gold','crystal','ruby','bones'];
-const FOOD_KEYS=['berries','fish','bigfish','meat','cooked','apple','pear','orange','cherry'];
+const FOOD_KEYS=['berries','fish','bigfish','meat','cooked','apple','pear','orange','cherry','beef','pork'];
+// hunting: cows give beef, pigs give pork, the rest give raw meat. Cook any of them by a fire.
+const MEAT_OF={cow:'beef',pig:'pork'};
 // food: [how much it fills you, health it gives]. Eat (F) picks the first one you have, in this order (apples late: horses love them).
-const FOOD_VAL={cooked:[40,15],berries:[12,4],cherry:[10,6],orange:[16,4],pear:[14,3],fish:[10,2],apple:[14,3],meat:[15,0],bigfish:[25,4]};
-const RES_NAME={meat:'raw meat',cooked:'cooked meat',fish:'fish',bigfish:'big fish'};
+const FOOD_VAL={cooked:[40,15],berries:[12,4],cherry:[10,6],orange:[16,4],pear:[14,3],fish:[10,2],apple:[14,3],meat:[15,0],beef:[18,0],pork:[16,0],bigfish:[25,4]};
+const RES_NAME={beef:'raw beef',pork:'raw pork',meat:'raw meat',cooked:'cooked meat',fish:'fish',bigfish:'big fish'};
 const ABBR={wood:'w',stone:'s',coal:'c',iron:'i',gold:'g',crystal:'cr',ruby:'r',bones:'b',berries:'be'};
 
 // ---------- noise ----------
@@ -627,7 +638,7 @@ function newGame(seed,roster,meId,client){
   S={...w,seed,time:.05,day:1,kills:0,spawnT:2,mons:[],proj:[],parts:[],texts:[],drops:[],regrow:[],animals:[],
     visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
     phase:'day',notified:{},shake:0,revealT:0,mmT:0,mmDirty:true,lightsDirty:true,lights:[],towers:[],farms:[],
-    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1},vill:[],houses:[],
+    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1},vill:[],houses:[],
     tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],fruitT:[],
     fireIdx:(H/2)*W+W/2,fireLv:1,fireXp:0,
     cam:{x:0,y:0},over:false,exCount:0,hudT:0,tileHit:{i:-1,t:0},hintStep:0,hintT:3};
@@ -642,9 +653,7 @@ function newGame(seed,roster,meId,client){
 function spawnAnimal(x,y){
   const types=['cow','cow','pig','pig','sheep','sheep','chicken','chicken','horse'];let t=types[Math.random()*types.length|0];
   if(t==='horse'&&S.g[(y/T|0)*W+(x/T|0)]!==2)t='cow';// horses graze on open grass
-  const D=ANIMALS[t];
-  S.animals.push({type:t,x,y,r:D.r,hp:D.hp,max:D.hp,speed:D.speed,dir:Math.random()*TAU,wt:rand(1,3),move:false,flee:0,face:Math.random()<.5?1:-1,flash:0,kx:0,ky:0,walk:0,
-    coat:Math.random()*HORSE_COATS.length|0,need:1+(Math.random()*3|0)});
+  S.animals.push(makeAnimal(t,x,y));
 }
 function animalSpot(near,far){
   for(let k=0;k<30;k++){let x,y;
@@ -926,6 +935,26 @@ function drawObj(c,ob,x,y,hpr,variant){
       c.fillStyle='#5a3a20';c.fillRect(x+6,y+14,1,6);c.fillRect(x+4,y+16,6,1);c.fillRect(x+24,y+14,1,6);c.fillRect(x+22,y+16,6,1);
       if(S&&S.vill&&variant)for(let k=0;k<2;k++){c.fillStyle=k<vs.length?'#7ce88c':'rgba(255,255,255,.35)';c.fillRect(x+11+k*7,y-17,5,5)}
       break;}
+    case 49: {// stable: a red barn with a white-crossed door and a hay loft
+      c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+29,16,4);c.fillStyle='#9a3a2a';c.fillRect(x+1,y+6,30,23);c.fillStyle='#7a2a1e';for(let k=0;k<4;k++)c.fillRect(x+1,y+9+k*6,30,1);
+      c.fillStyle='#5a3a24';c.beginPath();c.moveTo(x-3,y+8);c.lineTo(x+6,y-6);c.lineTo(x+26,y-6);c.lineTo(x+35,y+8);c.fill();c.fillStyle='#6e4a2e';c.fillRect(x+6,y-6,20,3);
+      c.fillStyle='#f1e6d0';c.fillRect(x+9,y+14,14,15);c.fillStyle='#9a3a2a';c.fillRect(x+11,y+16,10,13);c.strokeStyle='#f1e6d0';c.lineWidth=1.5;c.beginPath();c.moveTo(x+11,y+16);c.lineTo(x+21,y+29);c.moveTo(x+21,y+16);c.lineTo(x+11,y+29);c.stroke();
+      c.fillStyle='#e8c86a';c.fillRect(x+13,y-1,6,5);c.fillStyle='#c9a446';c.fillRect(x+13,y+2,6,2);
+      const vs=S&&S.vill?S.vill.filter(v=>v.home===variant&&!v.dead):[];if(S&&S.vill&&variant){c.fillStyle=vs.length?'#7ce88c':'rgba(255,255,255,.35)';c.fillRect(x+14,y-13,5,5)}
+      break;}
+    case 50: {// barracks: a stone hall with a banner
+      c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+29,16,4);c.fillStyle='#7a7e86';c.fillRect(x+1,y+5,30,24);c.fillStyle='#8f949c';for(let k=0;k<4;k++)c.fillRect(x+1+(k%2)*6,y+8+k*5,30-(k%2)*6,2);
+      c.fillStyle='#5d6068';for(let k=0;k<5;k++)c.fillRect(x+1+k*7,y+1,4,5);c.fillStyle='#3a3d44';c.fillRect(x+11,y+15,10,14);c.fillStyle='#6b4428';c.fillRect(x+12,y+16,8,13);
+      c.fillStyle='#5b3a20';c.fillRect(x+27,y-14,2,16);c.fillStyle='#c0392b';c.fillRect(x+19,y-14,8,7);c.fillStyle='#ffd34a';c.fillRect(x+21,y-12,3,3);
+      const vs=S&&S.vill?S.vill.filter(v=>v.home===variant&&!v.dead):[];if(S&&S.vill&&variant)for(let k=0;k<3;k++){c.fillStyle=k<vs.length?'#7ce88c':'rgba(255,255,255,.35)';c.fillRect(x+4+k*6,y-6,4,4)}
+      break;}
+    case 51: {// watch tower: tall wooden legs and a lookout platform
+      c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+29,13,4);c.fillStyle='#6b4428';c.fillRect(x+5,y-8,4,37);c.fillRect(x+23,y-8,4,37);
+      c.strokeStyle='#5a3a20';c.lineWidth=2;c.beginPath();c.moveTo(x+7,y+26);c.lineTo(x+25,y+6);c.moveTo(x+25,y+26);c.lineTo(x+7,y+6);c.stroke();
+      c.fillStyle='#8b5a2b';c.fillRect(x+1,y-14,30,8);c.fillStyle='#a06a36';c.fillRect(x+1,y-14,30,2);c.fillStyle='#6b4428';c.fillRect(x+3,y-24,3,11);c.fillRect(x+26,y-24,3,11);
+      c.fillStyle='#4a6a3a';c.beginPath();c.moveTo(x-1,y-23);c.lineTo(x+16,y-34);c.lineTo(x+33,y-23);c.fill();
+      const vs=S&&S.vill?S.vill.filter(v=>v.home===variant&&!v.dead):[];if(S&&S.vill&&variant)for(let k=0;k<2;k++){c.fillStyle=k<vs.length?'#7ce88c':'rgba(255,255,255,.35)';c.fillRect(x+10+k*8,y+12,5,5)}
+      break;}
     case 40: c.fillStyle='#5a0e24';c.fillRect(x,y+1,T,T-1);c.fillStyle='#a01838';c.fillRect(x+1,y+2,T-2,T-4);c.fillStyle='#e0245e';c.fillRect(x+1,y+2,T-2,3);
       c.fillStyle='#ff7a9a';for(const [a,b] of [[5,8],[19,6],[11,17],[24,20],[5,24]]){c.beginPath();c.moveTo(x+a,y+b+4);c.lineTo(x+a+3,y+b);c.lineTo(x+a+6,y+b+4);c.lineTo(x+a+3,y+b+8);c.fill()}
       c.fillStyle='#5a0e24';c.fillRect(x+1,y+15,T-2,2);break;
@@ -1050,7 +1079,7 @@ function drawPlayerWeapon(c,p){
 function drawAnimal(c,a,cursed){
   const fl=a.flash>0,col=v=>fl?'#ffffff':v,cu=(n,k)=>col(cursed?k:n),lg=Math.sin(cursed?now*12:a.walk)*1.5,eye=cursed?'#ff3b30':'#111';
   c.fillStyle='rgba(0,0,0,.25)';ell(c,a.x,a.y+9,a.r+2,4);
-  c.save();c.translate(a.x,a.y);c.scale(a.face||1,1);
+  c.save();c.translate(a.x,a.y);c.scale(a.face||1,1);if(a.baby){c.translate(0,4);c.scale(.6,.6)}
   switch(a.kind||a.type){
     case 'cow': c.fillStyle=cu('#3a3030','#1e1228');c.fillRect(-9,2+lg,3,7);c.fillRect(-4,2-lg,3,7);c.fillRect(3,2+lg,3,7);c.fillRect(7,2-lg,3,7);
       c.fillStyle=cu('#f4f1ea','#3a2448');c.fillRect(-11,-8,22,12);c.fillStyle=cu('#2b2b2f','#160c1e');c.fillRect(-7,-8,6,5);c.fillRect(2,-3,5,5);c.fillRect(-11,-2,3,4);c.fillRect(-13,-7,2,6);
@@ -1208,7 +1237,7 @@ function toolIcon(t,size=32){const c=document.createElement('canvas');c.width=si
   if(t.kind==='axe'){x.fillStyle=hc;x.fillRect(2,-12,8,10);x.fillRect(8,-14,3,14);x.fillStyle=dk;x.fillRect(2,-12,2,10)}
   else{x.fillStyle=hc;x.beginPath();x.moveTo(-13,-6);x.quadraticCurveTo(0,-15,13,-6);x.lineTo(11,-4);x.quadraticCurveTo(0,-10,-11,-4);x.fill();x.fillStyle=dk;x.fillRect(-3,-11,6,5)}
   return c}
-function objIcon(ob,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);if(ob===17||ob===18||ob===41||ob===42){x.translate(5,ob===42?9:14);x.scale(.68,.68)}drawObj(x,ob,0,ob===12?2:0,1,0);return c}
+function objIcon(ob,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);if(ob===17||ob===18||ob===41||ob===42||ob===49||ob===50||ob===51){x.translate(5,ob===42||ob===49||ob===50?9:ob===51?24:14);x.scale(.68,.68)}drawObj(x,ob,0,ob===12?2:0,1,0);return c}
 function costStr(c){return Object.entries(c).map(([k,v])=>v+ABBR[k]).join(' ')}
 function costLong(c){return Object.entries(c).map(([k,v])=>v+' '+k).join(', ')}
 // in-game buttons must not keep keyboard focus, or Space would click them again
@@ -1249,7 +1278,7 @@ function resIcon(k,size=32){const c=document.createElement('canvas');c.width=siz
   else if(k==='crystal'||k==='ruby'){x.fillStyle=col;x.beginPath();x.moveTo(16,4);x.lineTo(25,15);x.lineTo(16,27);x.lineTo(7,15);x.fill();x.fillStyle='rgba(255,255,255,.5)';x.beginPath();x.moveTo(16,6);x.lineTo(20,14);x.lineTo(16,14);x.fill()}
   else if(k==='bones'){x.fillStyle=col;x.fillRect(9,14,14,4);circ(x,8,13,3);circ(x,8,19,3);circ(x,24,13,3);circ(x,24,19,3)}
   else if(k==='berries'){x.fillStyle='#3f8a44';x.fillRect(14,5,3,6);x.fillStyle=col;circ(x,12,16,5);circ(x,20,15,5);circ(x,16,22,5);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(10,13,2,2)}
-  else if(k==='meat'||k==='cooked'){x.fillStyle=col;ell(x,16,16,10,7);x.fillStyle=k==='meat'?'#f2a7b0':'#c08050';ell(x,14,15,6,4);x.fillStyle='#efe9d8';x.fillRect(24,10,5,3)}
+  else if(k==='meat'||k==='cooked'||k==='beef'||k==='pork'){x.fillStyle=col;ell(x,16,16,10,7);x.fillStyle=k==='cooked'?'#c08050':k==='beef'?'#e8707a':'#ffc4cc';ell(x,14,15,6,4);x.fillStyle='#efe9d8';x.fillRect(24,10,5,3)}
   else if(k==='fish'||k==='bigfish'){const s=k==='bigfish'?1.15:.9;x.save();x.translate(16,16);x.scale(s,s);x.fillStyle=col;ell(x,-2,0,10,6);x.beginPath();x.moveTo(6,0);x.lineTo(13,-6);x.lineTo(13,6);x.fill();x.fillStyle='#111';x.fillRect(-9,-2,2,2);x.restore()}
   else if(FOOD_KEYS.includes(k)){// fruit
     x.fillStyle=col;if(k==='pear'){circ(x,16,20,7);circ(x,16,12,4.5)}else if(k==='cherry'){circ(x,12,20,5);circ(x,21,21,5);x.strokeStyle='#4a6a2a';x.lineWidth=1.5;x.beginPath();x.moveTo(12,15);x.lineTo(17,5);x.lineTo(21,16);x.stroke()}else circ(x,16,17,8);
@@ -1394,7 +1423,7 @@ const TUT=[
   {k:'Make a Stone Pickaxe at the table (4 wood, 6 stone). Each pickaxe mines the next ore: stone mines coal and iron, iron mines gold, gold mines crystal.',
     t:'Make a Stone Pickaxe at the table (4 wood, 6 stone). Each pickaxe mines the next ore: stone mines coal and iron, iron mines gold, gold mines crystal.',done:s=>s.tools.pick>=2,target:'rock'},
   {k:'Watch your food bar! Hunt a cow, pig, sheep or chicken to get meat.',t:'Watch your food bar! Hunt a cow, pig, sheep or chicken to get meat.',
-    done:s=>s.res.meat+s.res.cooked>=1||s.tut.ate,target:'animal'},
+    done:s=>s.res.meat+s.res.beef+s.res.pork+s.res.cooked>=1||s.tut.ate,target:'animal'},
   {k:'Stand next to the campfire. Your meat cooks by itself. Then press F to eat it.',t:'Stand next to the campfire. Your meat cooks by itself. Then tap Eat.',done:s=>s.tut.ate,target:'fire'},
   {k:'The campfire burns wood. Stand next to it and press E to add wood. Lots of wood levels it up, and its glowing area grows. You can only build inside that glow, and every torch makes it bigger. If it ever goes out, the night never ends!',
     t:'The campfire burns wood. Stand next to it and tap Fuel to add wood. Lots of wood levels it up, and its glowing area grows. You can only build inside that glow, and every torch makes it bigger. If it ever goes out, the night never ends!',done:s=>s.tut.fueled,target:'fire'},
@@ -1484,9 +1513,9 @@ function spawnBoss(){
   S.bossLvl--;S.bossT=2; // nowhere to stand yet, try again shortly
 }
 function hitAnimal(a,dmg,ang){
-  if(a.dead||a.tame)return;// tamed horses are safe from youa.hp-=dmg;a.flash=.12;a.flee=4;a.kx+=Math.cos(ang)*140;a.ky+=Math.sin(ang)*140;
+  if(a.dead||a.tame)return;/* tamed horses are safe from you */a.hp-=dmg;a.flash=.12;a.flee=4;a.kx+=Math.cos(ang)*140;a.ky+=Math.sin(ang)*140;
   puff(a.x,a.y-6,'#8b1e1e',4,80,0,3,.35);sfx('hit',a.x,a.y);if(now-(a.voiceT||-9)>1.2){a.voiceT=now;animalSound(a)}
-  if(a.hp<=0){a.dead=true;drop(a.x,a.y,'meat',ANIMALS[a.type].meat);
+  if(a.hp<=0){a.dead=true;drop(a.x,a.y,MEAT_OF[a.type]||'meat',ANIMALS[a.type].meat);
     puff(a.x,a.y-6,a.type==='sheep'||a.type==='chicken'?'#f4f1ea':'#8b1e1e',10,100,60,3,.6)}
 }
 // k0 (optional): eat that food (from the inventory); otherwise the first food you have, in FOOD_VAL order
@@ -1504,48 +1533,52 @@ function eat(k0){
 // They have health, get hungry and eat from your stores, and monsters will attack them.
 const ROLES={
   logger:  {name:'Logger',  shirt:'#3f7a3a',hat:'#c0392b',hp:70, spd:72,desc:'Chops trees and keeps your campfire full of wood. Extra wood goes into your stores.'},
-  fisher:  {name:'Fisher',  shirt:'#2f6fa0',hat:'#ffd34a',hp:60, spd:70,desc:'Fishes from the shore with the rod you give them. Better rods catch more big fish.'},
+
   farmer:  {name:'Farmer',  shirt:'#9a7a2a',hat:'#e8c86a',hp:60, spd:70,desc:'Picks berries from bushes and berry patches, and makes your berry patches grow faster.'},
   soldier: {name:'Soldier', shirt:'#5d646e',hat:'#9aa2ad',hp:150,spd:96,desc:'Sleeps by day. At night they wake up and fight monsters next to you.'},
   miner:   {name:'Miner',   shirt:'#6a4a2a',hat:'#ffae4a',hp:80, spd:70,desc:'Mines stone and ore with the pickaxe you give them.'},
-  explorer:{name:'Explorer',shirt:'#2f6b5a',hat:'#2f8a4a',hp:70, spd:92,desc:'Wanders your island, fills in your map and brings back loot from chests.'},
+  breeder: {name:'Breeder', shirt:'#8a5a2e',hat:'#d8b060',hp:70, spd:80,desc:'Lives in the stable. Catches wild animals, keeps them in front of the stable and breeds them, horses too. Extra animals become beef, pork and meat for your stores.'},
+  archer:  {name:'Archer',  shirt:'#3a6a3a',hat:'#2a4a2a',hp:70, spd:80,desc:'Lives in a watch tower. Rests by day; at night they climb up and shoot monsters that come near.'},
 };
-const ROLE_ORDER=['logger','fisher','farmer','soldier','miner','explorer'];
+const ROLE_ORDER=['logger','farmer','soldier','miner','breeder','archer'];
 // what you pay to move a villager in, and the tool tier they get (a copy of your best tool)
 function roleOffer(role){
   if(role==='logger'){const t=Math.max(1,S.tools.axe);return {tier:t,cost:TOOLS.find(x=>x.kind==='axe'&&x.lvl===t).cost,gear:TIER_NAME[t]+' Axe'}}
   if(role==='miner'){const t=S.tools.pick;if(!t)return {need:'Craft a pickaxe first: you give the miner a copy of your best one.'};
     return {tier:t,cost:TOOLS.find(x=>x.kind==='pick'&&x.lvl===t).cost,gear:TIER_NAME[t]+' Pickaxe'}}
-  if(role==='fisher'){const t=S.rod;if(!t)return {need:'Craft a fishing rod first: you give the fisher a copy of your best one.'};return {tier:t,cost:RODS[t].cost,gear:RODS[t].name}}
   if(role==='soldier')return {tier:1,cost:{wood:10,stone:10,bones:5},gear:'Sword and armor'};
   if(role==='farmer')return {tier:1,cost:{wood:6,berries:3},gear:'Basket'};
-  return {tier:1,cost:{wood:6,berries:4},gear:'Map and boots'};
+  if(role==='archer')return {tier:1,cost:{wood:14,bones:6},gear:'Bow and quiver'};
+  return {tier:1,cost:{wood:8,berries:4},gear:'Rope and bucket'};
 }
 let houseOpen=-1;
 const housed=i=>S.vill.filter(v=>v.home===i&&!v.dead);
 function openHouse(i){if(!S||S.over)return;houseOpen=i;paused=!NET.on;// MP
   $('house').hidden=false;renderHouse();$('houseClose').focus()}
 function closeHouse(){houseOpen=-1;paused=false;$('house').hidden=true;last=performance.now()}
-function villStatus(v){if(v.inside)return v.role==='soldier'?'Sleeping until night.':'Resting inside.';if(v.mode==='deposit')return 'Bringing back what they gathered.';
+function villStatus(v){if(v.inside)return v.role==='soldier'||v.role==='archer'?'Sleeping until night.':'Resting inside.';if(v.mode==='deposit')return 'Bringing back what they gathered.';
+  if(v.perch)return 'On watch at the top of the tower.';
+  if(v.role==='breeder'){const n=S.animals.filter(a=>a.pen===v.home&&!a.dead).length;return v.lead?'Leading an animal home.':n+' animal'+(n===1?'':'s')+' in the pen.'}
   if(v.role==='soldier')return isNight()?'Fighting at your side.':'Heading to bed.';if(isNight())return 'Heading home for the night.';return v.idle?'Looking for work nearby.':'Working.'}
 function renderHouse(L0,i0){// MP: L0/i0 let the host run a client's house click off-screen
-  const i=i0!==undefined?i0:houseOpen;if(i<0)return;if(!L0&&S.player!==me())return;const L=L0||$('houseList'),mem=housed(i);L.innerHTML='';
+  const i=i0!==undefined?i0:houseOpen;if(i<0)return;if(!L0&&S.player!==me())return;const L=L0||$('houseList'),mem=housed(i),HM=HOMES[S.o[i]]||HOMES[42];L.innerHTML='';
+  if(!L0)$('houseTitle').textContent=HM.name;
   if(!L0)$('houseRes').innerHTML=RES_KEYS.concat(FOOD_KEYS).map(k=>`<span class="r"><b class="ic ${k}"></b>${S.res[k]} ${RES_NAME[k]||k}</span>`).join('');
   const sec=t=>{const d=document.createElement('div');d.className='sec';d.textContent=t;L.appendChild(d)};
-  sec(`Living here (${mem.length}/2)`);
-  if(!mem.length){const n=document.createElement('p');n.className='have';n.textContent='Nobody lives here yet. Each house fits 2 villagers. Villagers eat from your food stores, so keep some berries, fish or meat.';L.appendChild(n)}
+  sec(`Living here (${mem.length}/${HM.cap})`);
+  if(!mem.length){const n=document.createElement('p');n.className='have';n.textContent=HM.empty+' Villagers eat from your food stores, so keep some berries, fruit or meat.';L.appendChild(n)}
   for(const v of mem){const R=ROLES[v.role],row=document.createElement('div');row.className='item';
     row.innerHTML=`<span></span><div class="meta"><b>${R.name}</b><small>${v.gear}. Health ${Math.ceil(v.hp)}/${v.max}, food ${Math.ceil(v.food)}%. ${villStatus(v)}</small></div>`;
     row.firstChild.appendChild(villIcon(v.role));
     const b=document.createElement('button');b.className='btn sm ghost';b.textContent='Send away';
     b.dataset.k='dismiss:'+eid(v);b.onclick=()=>{v.dead=true;S.vill=S.vill.filter(x=>x!==v);toast(R.name+' has left the village.',2);renderHouse()};
     row.appendChild(b);L.appendChild(row)}
-  if(mem.length<2){sec('Choose a villager to move in');
-    for(const role of ROLE_ORDER){const R=ROLES[role],of=roleOffer(role),row=document.createElement('div');row.className='item';
+  if(mem.length<HM.cap){sec(HM.roles.length>1?'Choose a villager to move in':'Move one in');
+    for(const role of HM.roles){const R=ROLES[role],of=roleOffer(role),row=document.createElement('div');row.className='item';
       row.innerHTML=`<span></span><div class="meta"><b>${R.name}</b><small>${R.desc} ${of.need?of.need:'You give them: '+of.gear+'.'}</small>${of.cost?`<div class="costs">${costHTML(of.cost)}</div>`:''}</div>`;
       row.firstChild.appendChild(villIcon(role));
       const b=document.createElement('button');b.className='btn sm';b.textContent='Move in';const can=!of.need&&hasCost(of.cost);b.disabled=!can;
-      b.dataset.k='hire:'+role;b.onclick=()=>{if(!can||housed(i).length>=2)return;pay(of.cost);addVillager(role,i,of);sfx('craft');toast(R.name+' moved in!',2.5);renderHouse()};
+      b.dataset.k='hire:'+role;b.onclick=()=>{if(!can||housed(i).length>=HM.cap)return;pay(of.cost);addVillager(role,i,of);sfx('craft');toast(R.name+' moved in!',2.5);renderHouse()};
       row.appendChild(b);L.appendChild(row)}}
   if(NET.client&&!L0)L.querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.onclick=()=>{if(!b.disabled){netAct(['house',i,k]);b.disabled=true}}});// MP
 }
@@ -1556,12 +1589,12 @@ function addVillager(role,home,of){const R=ROLES[role],d=doorOf(home);
   S.vill.push({owner:S.player.id,role,home,tier:of.tier,gear:of.gear,x:d.x,y:d.y,r:8,hp:R.hp,max:R.hp,food:100,carry:{},n:0,tgt:-1,goal:null,t:0,face:1,walk:0,moving:false,
     inside:false,flash:0,atk:0,det:0,dd:1,stuck:0,skip:-1,mode:'work',swing:0,fishing:false,seed:Math.random()*99})}
 function hurtVillager(v,dmg){
-  if(v.dead||v.inside)return;if(v.role==='soldier')dmg*=.7;v.hp-=dmg;v.flash=.15;puff(v.x,v.y-6,'#8b1e1e',5,80,0,3,.35);sfx('hit',v.x,v.y);
+  if(v.dead||v.inside||v.perch)return;if(v.role==='soldier')dmg*=.7;v.hp-=dmg;v.flash=.15;puff(v.x,v.y-6,'#8b1e1e',5,80,0,3,.35);sfx('hit',v.x,v.y);
   if(v.hp<=0){v.dead=true;puff(v.x,v.y-6,'#8b1e1e',14,120,0,4,.6);toast('Your '+ROLES[v.role].name.toLowerCase()+' was killed!',3);sfx('hurt')}
 }
 function vEat(v){
   if(now-(v.eatT||-9)<4)return;v.eatT=now;
-  for(const [k,f] of [['berries',12],['cherry',10],['pear',14],['orange',16],['fish',10],['meat',15],['bigfish',25],['cooked',40],['apple',14]])if(ownerRes(v)[k]>0){ownerRes(v)[k]--;v.food=Math.min(100,v.food+f);return}
+  for(const [k,f] of [['berries',12],['cherry',10],['pear',14],['orange',16],['fish',10],['meat',15],['beef',18],['pork',16],['bigfish',25],['cooked',40],['apple',14]])if(ownerRes(v)[k]>0){ownerRes(v)[k]--;v.food=Math.min(100,v.food+f);return}
   if(now-(S.hungryWarn||-99)>60){S.hungryWarn=now;toast('Your villagers are hungry! Keep food in your stores: berries, fish or meat.',3.5)}
 }
 // walk toward a point, sidestepping when blocked
@@ -1604,15 +1637,20 @@ function updateVillagers(dt){
   if(!S.vill.length||dt<=0||S.over)return;const night=isNight(),p=S.player;
   for(const v of S.vill){if(v.dead)continue;const R=ROLES[v.role];v.atk-=dt;v.flash-=dt;v.swing-=dt;v.idle=false;v.fishing=false;
     // lost their house? find another with room
-    if(v.home>=0&&S.o[v.home]!==42){v.home=-1;v.inside=false;toast('A '+R.name.toLowerCase()+' lost their home! Build a house with room and they will move in.',3.5)}
-    if(v.home<0){for(const h of S.houses)if(housed(h).length<2){v.home=h;break}}
+    const fits=h=>HOMES[S.o[h]]&&HOMES[S.o[h]].roles.includes(v.role);
+    if(v.home>=0&&!fits(v.home)){const hn=homeName(v.role);v.home=-1;v.inside=false;v.perch=false;toast('A '+R.name.toLowerCase()+' lost their home! Build a '+hn+' with room and they will move in.',3.5)}
+    if(v.home<0){for(const h of S.houses)if(fits(h)&&housed(h).length<HOMES[S.o[h]].cap){v.home=h;break}}
     // food and health
     v.food=Math.max(0,v.food-dt*.22);if(v.food<45)vEat(v);
     if(v.food<=0){v.hp-=dt*.8;if(v.hp<=0){v.dead=true;toast('Your '+R.name.toLowerCase()+' starved!',3);continue}}
     if(v.inside&&v.food>20)v.hp=Math.min(v.max,v.hp+dt*4);
     // bedtime: everyone sleeps at night except soldiers, who sleep by day
     // non-soldiers head home a little before dark so they are safe when monsters come
-    const bed=v.role==='soldier'?!night:(S.time>=.54&&S.time<.93);
+    const bed=v.role==='soldier'||v.role==='archer'?!night:(S.time>=.54&&S.time<.93);
+    if(v.role==='archer'&&v.home>=0){// archers go straight up the tower at night and back inside by day
+      if(bed){v.perch=false;v.inside=true;continue}
+      const c=tileXY(v.home);v.inside=false;v.perch=true;v.moving=false;v.x=c.x;v.y=c.y+14;archerShoot(v,dt);continue}
+    v.perch=false;
     if(bed){
       if(v.inside)continue;
       if(v.home>=0){const d=doorOf(v.home);v.homeT=(v.homeT||0)+dt;
@@ -1642,17 +1680,6 @@ function updateVillagers(dt){
       if(v.tgt<0||!ripe(v.tgt)){v.tgt=vFind(v,ripe,22);v.t=.5;if(v.tgt<0){if(carried(v))v.mode='deposit';else vWander(v,dt);continue}}
       vWorkAt(v,dt,.8,c=>{const i=v.tgt;if(S.o[i]===4){S.o[i]=5;addCarry(v,'berries',2);S.regrow.push({i,ob:4,t:50})}else if(S.o[i]===19){S.tm[i]=60;addCarry(v,'berries',3)}
         puff(c.x,c.y,'#e0413a',5,60,0,3,.35);sfx('pick',c.x,c.y);v.tgt=-1;if((v.carry.berries||0)>=8)v.mode='deposit'})}
-    else if(v.role==='fisher'){
-      // a walkable shore tile right next to water
-      const shore=i=>{if(S.g[i]===0||solidAt(i%W,i/W|0,'v'))return false;const x=i%W;return (x>0&&S.g[i-1]===0)||(x<W-1&&S.g[i+1]===0)||S.g[i-W]===0||S.g[i+W]===0};
-      if(v.tgt<0||!shore(v.tgt)){v.tgt=vFind(v,shore,28);v.t=rand(5,8);v.bob=null;if(v.tgt<0){vWander(v,dt);continue}}
-      const c=tileXY(v.tgt),d=Math.hypot(c.x-v.x,c.y-v.y);
-      if(d>6){vMove(v,c.x,c.y,dt);v.stuck+=dt;if(v.stuck>14){v.skip=v.tgt;v.tgt=-1;v.stuck=0}continue}
-      v.moving=false;v.stuck=0;v.fishing=true;
-      if(!v.bob){const i=v.tgt,w=[i-1,i+1,i-W,i+W].find(j=>j>=0&&S.g[j]===0),b=tileXY(w);v.bob={x:b.x,y:b.y}}
-      v.face=v.bob.x>=v.x?1:-1;
-      v.t-=dt;if(v.t<=0){v.t=rand(6,10)*(1-.06*v.tier);const big=Math.random()<RODS[v.tier].big;addCarry(v,big?'bigfish':'fish',1);v.n++;
-        puff(v.bob.x,v.bob.y,'#d6eef8',8,60,-30,3,.4);sfx('bite',v.x,v.y);ftext(v.x,v.y-26,big?'big fish!':'+fish','#bfe6ff');if(v.n>=4){v.mode='deposit';v.bob=null;v.tgt=-1}}}
     else if(v.role==='soldier'){
       // fight the nearest monster that is near you or near the soldier
       const pn=nearestPlayer(v.x,v.y)||p;// MP: guard whichever player is closest
@@ -1661,25 +1688,53 @@ function updateVillagers(dt){
         if(d>best.r+v.r+14)vMove(v,best.x,best.y,dt);
         else{v.moving=false;if(v.atk<=0){v.atk=.7;v.swing=.18;hitMonster(best,16+2*S.day,Math.atan2(best.y-v.y,best.x-v.x));sfx('swing',v.x,v.y)}}}
       else if(Math.hypot(pn.x-v.x,pn.y-v.y)>2.5*T)vMove(v,pn.x-T,pn.y,dt);else v.moving=false}
-    else if(v.role==='explorer'){
-      v.revT=(v.revT||0)-dt;if(v.revT<=0){v.revT=.5;const R2=7,tx0=v.x/T|0,ty0=v.y/T|0;
-        for(let dy=-R2;dy<=R2;dy++)for(let dx=-R2;dx<=R2;dx++){if(dx*dx+dy*dy>R2*R2)continue;const tx=tx0+dx,ty=ty0+dy;if(tx<0||ty<0||tx>=W||ty>=H)continue;
-          const i=ty*W+tx;if(!S.ex[i]){S.ex[i]=1;if(S.g[i]!==0)S.exCount++;S.mmDirty=true}
-          if(S.o[i]===6&&dx*dx+dy*dy<=4){S.o[i]=0;S.mmDirty=true;addCarry(v,'wood',5);addCarry(v,'stone',4);addCarry(v,'coal',2);addCarry(v,'iron',2);addCarry(v,'bones',3);
-            if(Math.random()<.5)addCarry(v,'crystal',1);ftext(v.x,v.y-26,'Found a chest!','#ffd34a');sfx('chest',v.x,v.y);v.mode='deposit';v.goal=null}}}
-      if(v.mode==='deposit')continue;
-      if(!v.goal||(v.t-=dt)<=0||Math.hypot(v.goal.x-v.x,v.goal.y-v.y)<10){
-        if(v.goal)v.n++;if(v.n>=4&&carried(v)){v.mode='deposit';v.goal=null;continue}if(v.n>=6)v.n=0;
-        const h=v.home>=0?tileXY(v.home):tileXY(S.fireIdx);v.goal=null;
-        for(let k=0;k<30&&!v.goal;k++){const a=Math.random()*TAU,dd=rand(10,32)*T,gi=tileAtWorld(h.x+Math.cos(a)*dd,h.y+Math.sin(a)*dd);
-          if(gi>=0&&S.g[gi]!==0&&!solidAt(gi%W,gi/W|0,'v'))v.goal={x:(gi%W)*T+16,y:(gi/W|0)*T+16}}
-        v.t=30}
-      if(v.goal)vMove(v,v.goal.x,v.goal.y,dt)}
-  }
-  S.vill=S.vill.filter(v=>!v.dead);
+    else if(v.role==='archer'){// no tower: stand guard where they are
+      if(Math.hypot(p.x-v.x,p.y-v.y)>3*T)vMove(v,p.x-T,p.y,dt);else v.moving=false;archerShoot(v,dt)}
+    else if(v.role==='breeder')breederStep(v,dt);
+  }  S.vill=S.vill.filter(v=>!v.dead);
 }
+const homeName=role=>role==='breeder'?'stable':role==='soldier'?'barracks':role==='archer'?'watch tower':'house';
+// archers fire arrows at the nearest monster in range (9 tiles)
+function archerShoot(v,dt){
+  if(v.atk>0)return;const L=layerOf(v);let best=null,bd=9*T;
+  for(const m of S.mons){if(m.dead||layerOf(m)!==L)continue;const d=Math.hypot(m.x-v.x,m.y-(v.perch?v.y-52:v.y));if(d<bd){bd=d;best=m}}
+  if(!best){v.atk=.25;return}
+  const sy=v.perch?v.y-58:v.y-6,a=Math.atan2(best.y-(best.type==='bat'?12:4)-sy,best.x-v.x);v.face=best.x>v.x?1:-1;v.swing=.18;v.atk=.8;
+  S.proj.push({x:v.x,y:sy,vx:Math.cos(a)*520,vy:Math.sin(a)*520,dmg:12+2*S.day,owner:'t',life:1.1,kind:'arrow',pierce:1,r:4,hit:new Set()});sfx('bow',v.x,v.y)}
+// ---------- the breeder and the stable pen ----------
+const penXY=i=>({x:(i%W)*T+16,y:(i/W|0)*T+16+2.4*T});
+function makeAnimal(t,x,y){const D=ANIMALS[t];
+  return {type:t,x,y,r:D.r,hp:D.hp,max:D.hp,speed:D.speed,dir:Math.random()*TAU,wt:rand(1,3),move:false,flee:0,face:Math.random()<.5?1:-1,flash:0,kx:0,ky:0,walk:0,
+    coat:Math.random()*HORSE_COATS.length|0,need:1+(Math.random()*3|0)}}
+function breederStep(v,dt){
+  if(v.home<0||S.o[v.home]!==49){vWander(v,dt);return}
+  const pen=S.animals.filter(a=>a.pen===v.home&&!a.dead),pc=penXY(v.home);
+  // leading an animal back to the pen
+  if(v.lead){const a=v.lead;if(a.dead||a.leader!==v){v.lead=null;return}
+    if(vMove(v,pc.x,pc.y,dt)<T*1.3){a.leader=null;a.pen=v.home;if(a.type==='horse'){a.tame=true;a.owner=v.owner}v.lead=null;
+      ftext(v.x,v.y-26,'Penned a '+a.type+'!','#bfe6a0');animalSound(a)}return}
+  // every 40 s: a new baby from a pair, or (when the pen is crowded) one animal becomes meat for your stores
+  v.breedT=(v.breedT===undefined?25:v.breedT)-dt;
+  if(v.breedT<=0){v.breedT=40;const adults=pen.filter(a=>!a.baby),by={};for(const a of adults)(by[a.type]=by[a.type]||[]).push(a);
+    if(pen.length>=7){let best=null;for(const k in by)if(k!=='horse'&&by[k].length>=3&&(!best||by[k].length>by[best].length))best=k;
+      if(best){const a=by[best][0];a.dead=true;addCarry(v,MEAT_OF[a.type]||'meat',ANIMALS[a.type].meat+1);puff(a.x,a.y-6,'#8b1e1e',8,80,0,3,.4);ftext(v.x,v.y-26,'+'+(ANIMALS[a.type].meat+1)+' '+(RES_NAME[MEAT_OF[a.type]||'meat']),'#ffc46b');v.mode='deposit';return}}
+    if(pen.length<9){const pairs=Object.keys(by).filter(k=>by[k].length>=2&&(k!=='horse'||pen.filter(a=>a.type==='horse').length<4));
+      if(pairs.length){const k=pairs[Math.random()*pairs.length|0],m=by[k][0],b=makeAnimal(k,m.x+rand(-10,10),m.y+rand(-6,6));
+        b.baby=true;b.grow=120;b.r=Math.round(b.r*.6);b.hp=b.max=Math.round(b.max*.5);b.pen=v.home;if(k==='horse'){b.tame=true;b.owner=v.owner;b.coat=m.coat}
+        S.animals.push(b);puff(b.x,b.y-10,'#ff7a9a',10,50,-50,3,.8);ftext(b.x,b.y-26,'A baby '+(k==='horse'?'foal':k)+'!','#ff9ab0');animalSound(b);sfx('craft',v.x,v.y)}}}
+  // catch more animals while the pen is small (looks for a partner for a lone animal first)
+  if(pen.length<6){v.findT=(v.findT||0)-dt;
+    if(!v.prey||v.prey.dead||v.prey.pen>=0||v.prey.leader||v.prey.rider||v.findT<=0){v.findT=3;v.prey=null;const have={};for(const a of pen)have[a.type]=(have[a.type]||0)+1;let bd=1e9;
+      const hx=(v.home%W)*T+16,hy=(v.home/W|0)*T+16;
+      for(const a of S.animals){if(a.dead||a.tame||a.pen>=0||a.leader||a.rider||a.baby||layerOf(a))continue;const dh=Math.hypot(a.x-hx,a.y-hy);if(dh>24*T)continue;
+        const d=Math.hypot(a.x-v.x,a.y-v.y)*(have[a.type]===1?.4:1);if(d<bd){bd=d;v.prey=a}}}
+    const a=v.prey;if(a){const d=Math.hypot(a.x-v.x,a.y-v.y);if(d>v.r+a.r+10){vMove(v,a.x,a.y,dt);v.stuck+=dt;if(v.stuck>20){v.prey=null;v.stuck=0}}
+      else{v.stuck=0;a.leader=v;a.flee=0;v.lead=a;v.prey=null;v.swing=.18;animalSound(a)}return}}
+  // otherwise tend the pen
+  if(!v.goal||Math.hypot(v.goal.x-v.x,v.goal.y-v.y)<6||(v.t-=dt)<=0){const an=Math.random()*TAU;v.goal={x:pc.x+Math.cos(an)*1.5*T,y:pc.y+Math.sin(an)*T};v.t=4}
+  v.idle=true;vMove(v,v.goal.x,v.goal.y,dt)}
 function drawVillager(c,v){
-  const R=ROLES[v.role],x=v.x,y=v.y,mv=v.moving?Math.sin(v.walk)*1.5:0,fl=v.flash>0,f=v.face||1;
+  const R=ROLES[v.role],x=v.x,y=v.perch?v.y-52:v.y,mv=v.moving?Math.sin(v.walk)*1.5:0,fl=v.flash>0,f=v.face||1;
   c.fillStyle='rgba(0,0,0,.25)';ell(c,x,y+9,7,3);
   c.fillStyle='#3a3a4a';c.fillRect(x-4,y+2+mv,3,6-mv);c.fillRect(x+1,y+2-mv,3,6+mv);
   c.fillStyle=fl?'#fff':R.shirt;c.fillRect(x-6,y-5,12,9);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(x-6,y+2,12,2);
@@ -1687,7 +1742,8 @@ function drawVillager(c,v){
   c.fillStyle='#1a1a1a';c.fillRect(x-2+f,y-11,2,2);c.fillRect(x+2+f,y-11,2,2);
   c.fillStyle=R.hat;
   if(v.role==='logger'){c.fillRect(x-5,y-17,10,4);c.fillRect(x-1,y-19,2,2)}
-  else if(v.role==='fisher'){c.fillRect(x-7,y-15,14,2);c.fillRect(x-5,y-18,10,3)}
+  else if(v.role==='breeder'){c.fillRect(x-8,y-15,16,2);c.fillRect(x-5,y-19,10,4);c.fillStyle='#8a5a2e';c.fillRect(x-5,y-16,10,1)}
+  else if(v.role==='archer'){c.fillRect(x-6,y-17,12,5);c.fillRect(x-6,y-14,2,6);c.fillRect(x+4,y-14,2,6)}
   else if(v.role==='farmer'){c.fillRect(x-8,y-15,16,2);c.fillRect(x-4,y-19,8,4)}
   else if(v.role==='soldier'){c.fillRect(x-6,y-17,12,5);c.fillStyle='#6a717a';c.fillRect(x-6,y-13,12,1);c.fillStyle='#9aa2ad';c.fillRect(x-6,y-5,12,3)}
   else if(v.role==='miner'){c.fillRect(x-6,y-17,12,4);c.fillStyle='#fff3b0';c.fillRect(x-1+f*2,y-16,3,2)}
@@ -1698,7 +1754,8 @@ function drawVillager(c,v){
   else if(v.role==='miner'){c.fillStyle='#6b4428';c.fillRect(0,-9,2,11);c.fillStyle=TIER_COL[v.tier];c.fillRect(-3,-10,8,2)}
   else if(v.role==='soldier'){c.fillStyle='#4a2e18';c.fillRect(-1,0,3,3);c.fillStyle='#dfe3ea';c.fillRect(0,-11,2,11)}
   else if(v.role==='farmer'){c.fillStyle='#8b5a2b';c.fillRect(-1,-1,6,5);c.fillStyle='#e0413a';c.fillRect(0,-2,2,2);c.fillRect(3,-2,2,2)}
-  else if(v.role==='fisher'){c.strokeStyle=RODS[v.tier]?RODS[v.tier].col:'#a06a36';c.lineWidth=2;c.beginPath();c.moveTo(0,2);c.lineTo(8,-12);c.stroke()}
+  else if(v.role==='archer'){c.strokeStyle='#9a6a3a';c.lineWidth=2;c.beginPath();c.arc(1,-3,8,-1.2,1.2);c.stroke();c.strokeStyle='#e8e0c8';c.lineWidth=1;c.beginPath();c.moveTo(1+Math.cos(1.2)*8,-3-Math.sin(1.2)*8);c.lineTo(1+Math.cos(1.2)*8,-3+Math.sin(1.2)*8);c.stroke()}
+  else if(v.role==='breeder'){c.strokeStyle='#c9a46a';c.lineWidth=1.5;c.beginPath();c.arc(3,-2,4,0,TAU);c.stroke();c.fillStyle='#9aa2ad';c.fillRect(-2,1,5,4)}
   else {c.fillStyle='#6b4428';c.fillRect(0,-8,2,12)}
   c.restore();
   if(v.fishing&&v.bob){const bob=Math.sin(now*3+v.seed)*1.2;c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=1;c.beginPath();c.moveTo(x+f*15,y-13);c.lineTo(v.bob.x,v.bob.y+bob);c.stroke();
@@ -1714,7 +1771,7 @@ function nearTile(test,reach){const p=S.player,ptx=p.x/T|0,pty=p.y/T|0;let best=
   for(let y=pty-2;y<=pty+2;y++)for(let x=ptx-2;x<=ptx+2;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(!test(i))continue;
     const d=Math.hypot(x*T+16-p.x,y*T+16-p.y);if(d<bd){bd=d;best=i}}return best}
 // ---------- horses ----------
-function nearHorse(p,R){let b=null,bd=R;for(const a of S.animals){if(a.type!=='horse'||a.dead||a.rider)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<bd){bd=d;b=a}}return b}
+function nearHorse(p,R){let b=null,bd=R;for(const a of S.animals){if(a.type!=='horse'||a.dead||a.rider||a.baby||a.leader)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<bd){bd=d;b=a}}return b}
 function useHorse(){const p=S.player,K=isTouch?'Use':'E';
   if(p.horse){dismount(p);return}
   const a=nearHorse(p,1.8*T);if(!a)return;
@@ -1725,7 +1782,7 @@ function useHorse(){const p=S.player,K=isTouch?'Use':'E';
   if(a.fed>=a.need){a.tame=true;a.owner=p.id;puff(a.x,a.y-18,'#ff7a9a',14,70,-60,3,.9);ftext(a.x,a.y-34,'Tamed!','#ff9ab0');sfx('neigh',a.x,a.y);sfx('craft');
     toast('You tamed a horse! Press '+K+' next to it to ride. Horses run much faster than you walk.',4.5)}
   else ftext(a.x,a.y-34,'Munch! '+a.fed+'/'+a.need+' apples','#ffc46b')}
-function mount(p,a){p.horse=a;a.rider=p.id;p.x=a.x;p.y=a.y;p.horseCoat=a.coat;p.fish=null;sfx('neigh',a.x,a.y);
+function mount(p,a){p.horse=a;a.rider=p.id;a.pen=-1;p.x=a.x;p.y=a.y;p.horseCoat=a.coat;p.fish=null;sfx('neigh',a.x,a.y);
   if(!S.notified.ride){S.notified.ride=1;toast('Riding! Press '+(isTouch?'Use':'E')+' again to get off. Your horse waits where you leave it.',3.5)}}
 function dismount(p){const a=p.horse;if(!a)return;p.horse=null;a.rider=null;a.x=p.x;a.y=p.y;a.move=false;a.wt=4;a.kx=a.ky=0;
   if(hitTile(p.x+18,p.y,p.r,true)===-1)p.x+=18;else if(hitTile(p.x-18,p.y,p.r,true)===-1)p.x-=18;sfx('hoof')}
@@ -2021,7 +2078,12 @@ function updateAnimals(dt){
   const p=S.player;
   for(const a of S.animals){
     if(a.rider){const q=S.players[a.rider];if(q&&!q.dead&&q.horse===a){a.x=q.x;a.y=q.y;a.face=Math.cos(q.aim)>=0?1:-1;continue}a.rider=null;if(q&&q.horse===a)q.horse=null}
+    if(a.baby){a.grow-=dt;if(a.grow<=0){a.baby=false;a.r=ANIMALS[a.type].r;a.max=a.hp=ANIMALS[a.type].hp}}
+    if(a.leader){const v=a.leader;if(v.dead||v.inside||v.lead!==a){a.leader=null}else{const dx=v.x-a.x,dy=v.y-a.y,d=Math.hypot(dx,dy);a.flee=0;a.flash-=dt;
+      if(d>4*T){a.x=v.x-(v.face||1)*16;a.y=v.y}else if(d>24){const s=Math.min(a.speed*2,100);moveEntity(a,dx/d*s*dt,dy/d*s*dt,false);a.face=dx>0?1:-1;a.walk+=dt*10}continue}}
+    if(a.pen>=0&&S.o[a.pen]!==49)a.pen=-1;// the stable is gone: they go wild again
     a.flash-=dt;a.flee-=dt;a.wt-=dt;if(a.tame)a.flee=0;
+    if(a.pen>=0){const c=penXY(a.pen),d=Math.hypot(c.x-a.x,c.y-a.y);a.flee=Math.min(a.flee,.3);if(d>2.4*T){a.dir=Math.atan2(c.y-a.y,c.x-a.x);a.move=true;a.wt=Math.max(a.wt,.6)}}
     const q=nearestPlayer(a.x,a.y)||p,dx=a.x-q.x,dy=a.y-q.y,d=Math.hypot(dx,dy)||1;// MP: shy of the nearest player
     if(a.type==='chicken'&&d<70&&!S.over)a.flee=Math.max(a.flee,.6);
     let vx=0,vy=0;
@@ -2101,7 +2163,7 @@ function updateMonsters(dt){
     let tg=nearestPlayer(m.x,m.y);
     if(!tg){if(m.cave){m.lonely=(m.lonely||0)+dt;if(m.lonely>20){m.dead=true;continue}tg={x:m.x+Math.cos(m.seed)*60,y:m.y+Math.sin(m.seed)*60,r:8,dead:true}}
       else{const f=fireXY();tg={x:f.x,y:f.y+40,r:16,dead:true}}}else m.lonely=0;
-    {let bd=tg.dead?1e9:Math.hypot(tg.x-m.x,tg.y-m.y);for(const v of S.vill){if(v.inside||v.dead)continue;const dv=Math.hypot(v.x-m.x,v.y-m.y);if(dv<bd&&dv<8*T){bd=dv;tg=v}}}
+    {let bd=tg.dead?1e9:Math.hypot(tg.x-m.x,tg.y-m.y);for(const v of S.vill){if(v.inside||v.dead||v.perch)continue;const dv=Math.hypot(v.x-m.x,v.y-m.y);if(dv<bd&&dv<8*T){bd=dv;tg=v}}}
     const dx=tg.x-m.x,dy=tg.y-m.y,d=Math.hypot(dx,dy)||1;let tx=dx/d,ty=dy/d;m.face=dx>0?1:-1;
     // lair guards stay home unless you come close
     const L=m.lair!==undefined?S.lairs[m.lair]:null,home=L&&L.alive;
@@ -2163,7 +2225,7 @@ function updateMonsters(dt){
 
 // ---------- lights ----------
 function rebuildLights(){
-  countTorches();S.lights=[];S.towers=[];S.farms=[];S.shrines=[];S.houses=[];for(let i=0;i<W*H;i++){const o=S.o[i];if(o===42)S.houses.push(i);if(o===17||o===41)S.towers.push(i);else if(o===19)S.farms.push(i);
+  countTorches();S.lights=[];S.towers=[];S.farms=[];S.shrines=[];S.houses=[];for(let i=0;i<W*H;i++){const o=S.o[i];if(HOMES[o])S.houses.push(i);if(o===17||o===41)S.towers.push(i);else if(o===19)S.farms.push(i);
     else if(o===28){S.shrines.push(i);S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+8,r:2.5*T,fire:false})}
     else if(o===44){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+10,r:3.6*T,fire:false})}// daylight down the cave shaft
     else if(o===7||o===12||o===3||o===16||o===18||(o===39&&S.cid[i])){const x=(i%W)*T+16,y=(i/W|0)*T+16;
@@ -2223,9 +2285,9 @@ function stepPlayer(p,dt){
       toast(has?'You are hungry. '+(isTouch?'Tap Eat.':'Press F to eat.'):'You are hungry. Hunt animals or pick berries.',3.5)}}
   // cooking by a fire
   let nearCook=false;for(const l of S.lights)if(l.cook&&Math.hypot(l.x-p.x,l.y-p.y)<2.8*T){nearCook=true;break}
-  if(nearCook&&(S.res.meat>0||S.res.fish>0||S.res.bigfish>0)&&!S.over){S.cookT-=dt;if(S.cookT<=0){S.cookT=1.2;
+  if(nearCook&&(S.res.meat>0||S.res.beef>0||S.res.pork>0||S.res.fish>0||S.res.bigfish>0)&&!S.over){S.cookT-=dt;if(S.cookT<=0){S.cookT=1.2;
     // raw meat, then big fish (makes 3), then fish
-    const k=S.res.meat>0?'meat':S.res.bigfish>0?'bigfish':'fish',n=k==='bigfish'?3:1;S.res[k]--;S.res.cooked+=n;ftext(p.x,p.y-30,'+'+n+' cooked '+(k==='meat'?'meat':'fish'),'#e0a060');sfx('pick');
+    const k=S.res.beef>0?'beef':S.res.pork>0?'pork':S.res.meat>0?'meat':S.res.bigfish>0?'bigfish':'fish',n=k==='bigfish'?3:1;S.res[k]--;S.res.cooked+=n;ftext(p.x,p.y-30,'+'+n+' cooked '+(k==='bigfish'||k==='fish'?'fish':k),'#e0a060');sfx('pick');
     if(!S.notified.cook){S.notified.cook=1;toast('Cooking by the fire. Cooked food fills you up much more.',3.5)}}}else S.cookT=1.2;
 }
 // MP: a player's health hit 0. Solo: game over, exactly as before. Co-op: respawn at the campfire after 5s;
@@ -2264,7 +2326,7 @@ function update(dt){
     if(ph==='dusk')banner('Dusk','Night falls soon. Head home, build walls, light torches.');
     if(ph==='night'){banner('Night '+S.day,S.day===1?'Zombies are coming.':S.day===2?'Bats fly over walls.':S.day===3?'Skeletons shoot from range.':S.day===4?'Brutes smash walls. Stand firm.':'They are stronger every night.');sfx('night');S.spawnT=S.day===1?8:4;
       if(S.day>=3&&S.day%3===0){S.bossT=12;setTimeout(()=>toast('A boss is coming tonight! Get ready.',4),3600)}
-      let near=0;for(const a of S.animals)if(!a.tame&&!a.rider&&Math.random()<.1){a.dead=true;curse(a);if(anyPlayerNear(a.x,a.y,25*T))near++}// MP
+      let near=0;for(const a of S.animals)if(!a.tame&&!a.rider&&!(a.pen>=0)&&!a.leader&&Math.random()<.1){a.dead=true;curse(a);if(anyPlayerNear(a.x,a.y,25*T))near++}// MP
       S.animals=S.animals.filter(a=>!a.dead);
       if(near)setTimeout(()=>toast(near+(near>1?' animals nearby have':' animal nearby has')+' turned into '+(near>1?'monsters!':'a monster!'),3.5),1500)}
     if(ph==='dawn'){banner('Dawn','The sun is up. Every monster dies.');sfx('day')}}
@@ -2365,7 +2427,7 @@ function update(dt){
       "Build a Builder's Bench (B, then 2) to unlock stone walls, towers and more.",
       'Feed your campfire with wood ('+(isTouch?'Fuel button':'E')+'). If it goes out, night never ends.',
       'Hunt cows, pigs, sheep and chickens for meat. Stand by a fire to cook it.',
-      'Build a House (build mode) and '+(isTouch?'tap':'click')+' it to move in villagers: loggers, fishers, farmers, miners, soldiers and explorers.',
+      'Build a House (build mode) and '+(isTouch?'tap':'click')+' it to move in loggers, farmers and miners. Soldiers live in Barracks, archers in a Watch Tower, and a breeder in a Stable.',
       'Other islands lie across the sea. Craft a raft ('+(isTouch?'Craft':'C')+') and launch it at the shore with '+(isTouch?'Raft.':'R.')+' You can fish from it too.',
       'Enemy bases lurk far from camp: Bone Camps, Brute Forts, Bat Roosts and Witch Hollows. Smash the spire to bring the whole base down.',
       'Watch your food bar. Eat with '+(isTouch?'the Eat button.':'F.'),
@@ -2575,11 +2637,11 @@ function buildSnap(){
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
     (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0),m.type==='boss'?m.lvl:m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
   s.K=S.marks.map(k=>[k.x|0,k.y|0,k.r,r2(k.t),r2(k.max),k.col]);
-  s.A=S.animals.filter(a=>!a.dead&&!a.rider&&nearAnyPlayer(a)).map(a=>[eid(a),ATYPES.indexOf(a.type),a.x|0,a.y|0,a.face,a.flash>0?1:0,a.tame?1:0,a.coat||0]);
+  s.A=S.animals.filter(a=>!a.dead&&!a.rider&&nearAnyPlayer(a)).map(a=>[eid(a),ATYPES.indexOf(a.type),a.x|0,a.y|0,a.face,a.flash>0?1:0,a.tame?1:0,a.coat||0,a.baby?1:0]);
   s.J=S.proj.filter(pr=>pr.life>0&&nearAnyPlayer(pr)).map(pr=>[eid(pr),PKINDS.indexOf(pr.kind),pr.x|0,pr.y|0,pr.vx|0,pr.vy|0]);
   s.D=S.drops.filter(d=>!d.got&&nearAnyPlayer(d)).map(d=>[eid(d),DKEYS.indexOf(d.k),d.x|0,d.y|0]);
   s.V=S.vill.filter(v=>!v.dead).map(v=>[eid(v),ROLE_ORDER.indexOf(v.role),v.x|0,v.y|0,Math.ceil(v.hp),v.max,v.face||1,
-    (v.moving?1:0)|(v.flash>0?2:0)|(v.inside?4:0)|(v.fishing?8:0)|(v.swing>0?16:0)|(v.mode==='deposit'?32:0)|(v.idle?64:0),v.tier,v.home,v.bob?[v.bob.x|0,v.bob.y|0]:0,Math.ceil(v.food)]);
+    (v.moving?1:0)|(v.flash>0?2:0)|(v.inside?4:0)|(v.perch?8:0)|(v.swing>0?16:0)|(v.mode==='deposit'?32:0)|(v.idle?64:0),v.tier,v.home,v.bob?[v.bob.x|0,v.bob.y|0]:0,Math.ceil(v.food)]);
   const bs=JSON.stringify(S.bp);if(bs!==NET.lastBp){NET.lastBp=bs;s.bp=S.bp}
   return s}
 // ----- host: tile changes. Compares against what was last sent, so no tile-writing code had to change -----
@@ -2618,7 +2680,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
     else if(k==='place'){const i=a[1]|0,pc=a[2]|0;if(i>=0&&i<W*H&&pc>=0&&pc<BUILDS.length){S.piece=pc;placeAt(i)}}
     else if(k==='remove'){const i=a[1]|0;if(isBuilt(i)&&near(i,7))removeAt(i)}
     else if(k==='craft'){const L=document.createElement('div');renderCraft(L,document.createElement('div'));const b=L.querySelector('button[data-k="'+key(a[1])+'"]');if(b&&!b.disabled)b.onclick()}
-    else if(k==='house'){const i=a[1]|0;if(S.o[i]!==42||!near(i,8))return;const L=document.createElement('div');renderHouse(L,i);const b=L.querySelector('button[data-k="'+key(a[2])+'"]');if(b&&!b.disabled)b.onclick()}
+    else if(k==='house'){const i=a[1]|0;if(!HOMES[S.o[i]]||!near(i,8))return;const L=document.createElement('div');renderHouse(L,i);const b=L.querySelector('button[data-k="'+key(a[2])+'"]');if(b&&!b.disabled)b.onclick()}
   })}
 
 // ----- client: apply what the host sends -----
@@ -2654,10 +2716,10 @@ function interpEnts(dt){
     for(const id of C[K].keys())if(!seen.has(id))C[K].delete(id);return out};
   S.mons=sync('M',S.mons,e=>({id:e[0],x:e[2],y:e[3],seed:(e[0]*7.31)%10,kx:0,ky:0,atk:0,dead:false}),(m,e)=>{m.type=MTYPES[e[1]];m.hp=e[4];m.max=e[5];m.face=e[6];const f=e[7];
     m.flash=f&1?.1:0;m.burning=!!(f&2);m.angry=!!(f&4);m.ringT=f&8?.5:9;if(m.type==='boss')m.lvl=e[8];if(m.type==='cursed')m.kind=ATYPES[e[8]];m.r=e[9];m.air=e[10]||0;m.fade=e[11]===undefined?1:e[11];m.beat=e[12]?1:0});
-  S.animals=sync('A',S.animals,e=>({id:e[0],x:e[2],y:e[3],walk:0,dead:false}),(an,e)=>{an.type=ATYPES[e[1]];an.r=ANIMALS[an.type].r;an.face=e[4];an.flash=e[5]?.1:0;an.tame=!!e[6];an.coat=e[7]||0;if(an.moved)an.walk+=dt*10});
+  S.animals=sync('A',S.animals,e=>({id:e[0],x:e[2],y:e[3],walk:0,dead:false}),(an,e)=>{an.type=ATYPES[e[1]];an.r=ANIMALS[an.type].r;an.face=e[4];an.flash=e[5]?.1:0;an.tame=!!e[6];an.coat=e[7]||0;an.baby=!!e[8];if(an.moved)an.walk+=dt*10});
   S.vill=sync('V',S.vill,e=>({id:e[0],_id:e[0],x:e[2],y:e[3],walk:0,seed:(e[0]*3.7)%99,dead:false}),(v,e)=>{v.role=ROLE_ORDER[e[1]];v.hp=e[4];v.max=e[5];v.face=e[6];const f=e[7];
-    v.moving=!!(f&1);v.flash=f&2?.1:0;v.inside=!!(f&4);v.fishing=!!(f&8);v.swing=f&16?.1:0;v.mode=f&32?'deposit':'work';v.idle=!!(f&64);v.tier=e[8];v.home=e[9];v.bob=e[10]?{x:e[10][0],y:e[10][1]}:null;v.food=e[11];
-    if(v.moving)v.walk+=dt*12;v.gear=v.role==='logger'?TIER_NAME[v.tier]+' Axe':v.role==='miner'?TIER_NAME[v.tier]+' Pickaxe':v.role==='fisher'?(RODS[v.tier]||RODS[1]).name:v.role==='soldier'?'Sword and armor':v.role==='farmer'?'Basket':'Map and boots'});
+    v.moving=!!(f&1);v.flash=f&2?.1:0;v.inside=!!(f&4);v.fishing=false;v.perch=!!(f&8);v.swing=f&16?.1:0;v.mode=f&32?'deposit':'work';v.idle=!!(f&64);v.tier=e[8];v.home=e[9];v.bob=e[10]?{x:e[10][0],y:e[10][1]}:null;v.food=e[11];
+    if(v.moving)v.walk+=dt*12;v.gear=v.role==='logger'?TIER_NAME[v.tier]+' Axe':v.role==='miner'?TIER_NAME[v.tier]+' Pickaxe':v.role==='archer'?'Bow and quiver':v.role==='soldier'?'Sword and armor':v.role==='farmer'?'Basket':'Rope and bucket'});
   // other players
   for(const e of b.P||[]){const id=e[0];if(id===S.meId)continue;const q=S.players[id];if(!q)continue;const o=a._P&&a._P.get(id);
     q.x=o?L(o[1],e[1]):e[1];q.y=o?L(o[2],e[2]):e[2];q.aim=e[3];q.hp=e[4];q.maxHp=e[5];q.food=e[6];const f=e[7];
@@ -2827,7 +2889,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'){if(e.button===2){if(S.build)removeAt(i);else ptr.block=true;return}if(e.button!==0)return}
   else if(S.build&&isBuilt(i)){removeAt(i);return}
   // clicking a house (or its roof) opens the villager menu
-  if(!S.build&&i>=0){const hi=S.o[i]===42?i:(i+W<W*H&&S.o[i+W]===42?i+W:-1);
+  if(!S.build&&i>=0){const hi=HOMES[S.o[i]]?i:(i+W<W*H&&HOMES[S.o[i+W]]?i+W:-1);
     if(hi>=0){const hx=(hi%W)*T+16,hy=(hi/W|0)*T+16;if(Math.hypot(hx-S.player.x,hy-S.player.y)<7*T)openHouse(hi);else toast('Walk closer to the house to open it.',1.5);return}}
   if(S.build)placeAt(i);
   ptr.down=true;ptr.tap=!S.build;ptr.id=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}
