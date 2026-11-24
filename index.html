@@ -30,7 +30,9 @@ body{margin:0;background:var(--night);color:var(--text);font-family:var(--body);
 .ic.wood{background:#b07a43}.ic.stone{background:#9ea3ab}.ic.crystal{background:var(--crystal);transform:rotate(45deg) scale(.85)}.ic.bones{background:#efe9d8;border-radius:3px 3px 0 0}
 .ic.ruby{background:#e0245e;transform:rotate(45deg) scale(.8);box-shadow:0 0 0 1px #7a1030}.ic.coal{background:#2b2b2f;box-shadow:0 0 0 2px #6a6a72}.ic.iron{background:#c98a5a}.ic.gold{background:#ffd34a}
 .ic.apple{background:#e0352b;border-radius:50%}.ic.pear{background:#c8d84a;border-radius:40% 40% 50% 50%}.ic.orange{background:#ff9a2a;border-radius:50%}.ic.cherry{background:#b0123a;border-radius:50%;transform:scale(.8)}
-.ic.berries{background:#e0413a;border-radius:50%}.ic.beef{background:#c0393f;border-radius:3px}.ic.pork{background:#f0909c;border-radius:3px}.ic.meat{background:#d9636b;border-radius:3px}.ic.cooked{background:#9a5a2e;border-radius:3px}.ic.fish{background:#8ac4e0;border-radius:50% 20% 20% 50%}.ic.bigfish{background:#3f86c0;border-radius:50% 20% 20% 50%;box-shadow:0 0 0 1px #1f4a70}
+.ic.berries{background:#e0413a;border-radius:50%}.ic.feast,.ic.stew,.ic.fishsoup,.ic.salad,.ic.mush{border-radius:0 0 50% 50%;box-shadow:0 0 0 2px #5a3a20}
+.ic.feast{background:#ffd34a}.ic.stew{background:#a0522d}.ic.fishsoup{background:#6ab0d8}.ic.salad{background:#e05a7a}.ic.mush{background:#8a8a5a}
+.buffs{display:flex;flex-wrap:wrap;gap:4px}.buffs:empty{display:none}.buffs span{font-size:12px;padding:1px 6px;border:2px solid var(--ink);background:#262d3e;font-variant-numeric:tabular-nums}.ic.beef{background:#c0393f;border-radius:3px}.ic.pork{background:#f0909c;border-radius:3px}.ic.meat{background:#d9636b;border-radius:3px}.ic.cooked{background:#9a5a2e;border-radius:3px}.ic.fish{background:#8ac4e0;border-radius:50% 20% 20% 50%}.ic.bigfish{background:#3f86c0;border-radius:50% 20% 20% 50%;box-shadow:0 0 0 1px #1f4a70}
 .foodbar i{background:linear-gradient(#ffc46b,#d9822b)}
 .firebar{background:#2a1a10}.firebar i{background:linear-gradient(#ffd34a,#ff7a2a)}
 .firebar.low{animation:pulse 1s steps(2) infinite}
@@ -110,10 +112,10 @@ kbd{font-family:var(--display);font-size:11px;background:#262d3e;border:2px soli
 .stats-line{display:flex;gap:18px;flex-wrap:wrap;font-size:16px;color:var(--muted)}
 .stats-line b{color:var(--text);font-size:22px;display:block;font-variant-numeric:tabular-nums}
 #craft .card{max-width:560px;max-height:calc(100% - 20px);overflow:auto}
-#craft header,#inv header{display:flex;justify-content:space-between;align-items:center;gap:10px}
-#craft h2,#inv h2{font-family:var(--display);margin:0;font-size:22px;color:var(--ember)}
+#craft header,#inv header,#pot header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#craft h2,#inv h2,#pot h2{font-family:var(--display);margin:0;font-size:22px;color:var(--ember)}
 /* inventory: a grid of item cells */
-#inv .card{max-width:620px;max-height:calc(100% - 20px);overflow:auto}
+#inv .card,#pot .card{max-width:620px;max-height:calc(100% - 20px);overflow:auto}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
 .cell{background:#1b2130;border:2px solid var(--ink);padding:6px 4px;display:grid;justify-items:center;gap:2px;font-size:12px;line-height:1.2;text-align:center;color:var(--text);font-family:var(--body)}
 .cell canvas{width:32px;height:32px;image-rendering:pixelated}
@@ -164,10 +166,11 @@ body.touch .slot .cost{font-size:9px}
     <div class="row"><span id="dayLbl" class="lbl">Day 1</span><span id="clock">06:00</span></div>
     <div class="hpbar"><i id="hpFill"></i><span id="hpTxt">100 / 100</span></div>
     <div class="sky" title="Time of day"><i id="skyMark"></i></div>
-    <div class="foodrow"><div class="hpbar firebar" id="fireBar" style="flex:1"><i id="fireFill"></i><span id="fireTxt">Campfire 100%</span></div><button class="eat" id="fuelBtn" title="Add wood to the campfire (E)">Fuel</button></div>
+    <div class="foodrow"><div class="hpbar firebar" id="fireBar" style="flex:1"><i id="fireFill"></i><span id="fireTxt">Campfire 100%</span></div><button class="eat" id="fuelBtn" title="Add wood to the campfire (X)">Fuel</button></div>
     <div class="foodrow"><div class="hpbar foodbar" style="flex:1"><i id="foodFill"></i><span id="foodTxt">Food 100</span></div><button class="eat" id="eatBtn" title="Eat (F)">Eat</button></div>
     <div id="res"></div>
     <div class="foodrow" id="foodItems"></div>
+    <div class="buffs" id="buffs"></div>
   </div>
   <div id="miniWrap" class="panel"><canvas id="mini" width="180" height="180"></canvas><span id="explored">Explored 0%</span></div>
   <div id="hotbar" class="panel"></div>
@@ -210,8 +213,8 @@ body.touch .slot .cost{font-size:9px}
       <kbd>1 – 8</kbd><span>Pick a weapon</span>
       <kbd>B</kbd><span>Build mode: click to place, right-click to remove</span>
       <kbd>F</kbd><span>Eat. Stand by a fire to cook raw meat</span>
-      <kbd>I</kbd><span>Inventory: see everything you carry, eat a chosen food, switch weapons</span>
-      <kbd>E</kbd><span>Next to a horse: feed it apples to tame it, then ride it (E again to get off). Next to the campfire: add wood. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>
+      <kbd>E / I</kbd><span>Inventory: see everything you carry, eat a chosen food, switch weapons</span>
+      <kbd>X</kbd><span>Next to a horse: feed it apples to tame it, then ride it (X again to get off). Next to the campfire: add wood. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>
       <kbd>C</kbd><span>Craft (stand next to a Crafting Table)</span>
       <kbd>Q</kbd><span>Next weapon</span>
       <kbd>M</kbd><span>Sound and music on or off</span>
@@ -259,6 +262,18 @@ body.touch .slot .cost{font-size:9px}
     <header><h2 id="houseTitle">House</h2><button class="btn sm ghost" id="houseClose">Close</button></header>
     <div class="res-now" id="houseRes"></div>
     <div id="houseList" style="display:grid;gap:8px"></div>
+  </div>
+</div>
+<div id="pot" class="overlay" hidden>
+  <div class="card panel" role="dialog" aria-label="Cooking Pot">
+    <header><h2>Cooking Pot</h2><button class="btn sm ghost" id="potClose">Close</button></header>
+    <p class="have">Put 4 ingredients in the pot. What you put in decides the meal. Meals go into your inventory: eat them for health and buffs.</p>
+    <div class="cells" id="potSlots"></div>
+    <div id="potResult"></div>
+    <div class="sec">Your ingredients (click to add)</div>
+    <div class="cells" id="potIngr"></div>
+    <div class="sec">Recipes</div>
+    <div id="potBook" style="display:grid;gap:6px"></div>
   </div>
 </div>
 <div id="inv" class="overlay" hidden>
@@ -316,6 +331,7 @@ const BUILDS=[
   {ob:49,name:'Stable',cost:{wood:24,stone:6},hp:300,solid:1},
   {ob:50,name:'Barracks',cost:{wood:18,stone:16},hp:420,solid:1},
   {ob:51,name:'Watch Tower',cost:{wood:16,stone:8},hp:260,solid:1},
+  {ob:52,name:'Cooking Pot',cost:{wood:6,stone:10},hp:110,solid:1},
   // the rest must be unlocked once at a Builder's Bench (bp = blueprint cost)
   {ob:11,name:'Stone Wall',cost:{stone:4},hp:500,solid:1,bp:{stone:10}},
   {ob:13,name:'Spikes',cost:{wood:3,stone:3},hp:90,bp:{wood:8,stone:6}},
@@ -335,7 +351,7 @@ const HOMES={42:{name:'House',cap:2,roles:['logger','farmer','miner'],empty:'Nob
   50:{name:'Barracks',cap:3,roles:['soldier'],empty:'No soldiers yet. Barracks fit 3.'},
   51:{name:'Watch Tower',cap:2,roles:['archer'],empty:'No archers yet. A watch tower fits 2.'}};
 const BUILD_TIPS={42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
-  50:'Click it to move in soldiers. Fits 3.',51:'Click it to move in archers. At night they shoot monsters from the top.',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
+  50:'Click it to move in soldiers. Fits 3.',51:'Click it to move in archers. At night they shoot monsters from the top.',52:'Click it to cook 4 ingredients into a special meal with buffs.',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
 const UPGRADES=[
   {id:'heart',name:'Heart Charm',max:3,cost:{gold:2,bones:8},desc:'+20 max health and a full heal.'},
   {id:'lantern',name:'Lantern',max:1,cost:{wood:6,crystal:2},desc:'You glow much brighter at night.'},
@@ -379,7 +395,7 @@ const BOSSES=[
 ];
 const bossName=lvl=>BOSSES[lvl%4].name+(lvl>=4?' '+['II','III','IV','V','VI'][Math.min(4,(lvl>>2)-1)]:'');
 const ANIMALS={cow:{hp:30,speed:38,r:12,meat:3},pig:{hp:20,speed:48,r:10,meat:2},sheep:{hp:24,speed:40,r:11,meat:2},chicken:{hp:8,speed:66,r:7,meat:1},horse:{hp:45,speed:58,r:13,meat:4}};
-// horses: feed a wild one apples (E) to tame it, then ride it (E). Coat and mane colors:
+// horses: feed a wild one apples (X) to tame it, then ride it (X). Coat and mane colors:
 const HORSE_COATS=[['#8a5a32','#3a2414'],['#4a3020','#1e140c'],['#d8c8a8','#f4efe2'],['#2a2420','#0e0c0a'],['#b8b4ae','#5a5650']];
 const HORSE_SPEED=255;
 const OBJHP={29:2,30:3,1:5,31:8,2:4,3:6,39:12,4:1,6:1,20:4,21:6,22:6,24:1};
@@ -454,14 +470,31 @@ const BASES={
   hollow:{name:'Witch Hollow',guards:['cursed','skeleton'],tower:35,towers:3,hut:38,huts:2,wall:33,gaps:3,gapW:.45,msg:'Hex totems fire cursed orbs.'},
 };
 const RES_COL={wood:'#b07a43',stone:'#9ea3ab',coal:'#3a3a40',iron:'#c98a5a',gold:'#ffd34a',crystal:'#86dcff',ruby:'#e0245e',bones:'#efe9d8',berries:'#e0413a',meat:'#d9636b',cooked:'#9a5a2e',fish:'#8ac4e0',bigfish:'#3f86c0',
-  apple:'#e0352b',pear:'#c8d84a',orange:'#ff9a2a',cherry:'#b0123a',beef:'#c0393f',pork:'#f0909c'};
+  apple:'#e0352b',pear:'#c8d84a',orange:'#ff9a2a',cherry:'#b0123a',beef:'#c0393f',pork:'#f0909c',feast:'#ffd34a',stew:'#a0522d',fishsoup:'#6ab0d8',salad:'#e05a7a',mush:'#8a8a5a'};
 const RES_KEYS=['wood','stone','coal','iron','gold','crystal','ruby','bones'];
-const FOOD_KEYS=['berries','fish','bigfish','meat','cooked','apple','pear','orange','cherry','beef','pork'];
+const FOOD_KEYS=['berries','fish','bigfish','meat','cooked','apple','pear','orange','cherry','beef','pork','feast','stew','fishsoup','salad','mush'];
 // hunting: cows give beef, pigs give pork, the rest give raw meat. Cook any of them by a fire.
 const MEAT_OF={cow:'beef',pig:'pork'};
+// cooking pot meals: put 4 ingredients in a Cooking Pot. What goes in decides the meal. Meals heal and give buffs (seconds).
+const MEALS={
+  feast:   {name:'Camp Feast',  col:'#ffd34a',food:100,hp:60,buffs:{strong:90,swift:90,tough:90,regen:20},recipe:'meat, fish and fruit all in the pot'},
+  stew:    {name:'Hearty Stew', col:'#a0522d',food:70, hp:40,buffs:{strong:150},recipe:'2 or more meats'},
+  fishsoup:{name:'Fish Soup',   col:'#6ab0d8',food:55, hp:35,buffs:{tough:150},recipe:'2 or more fish'},
+  salad:   {name:'Fruit Salad', col:'#e05a7a',food:45, hp:30,buffs:{swift:150},recipe:'2 or more fruits or berries'},
+  mush:    {name:'Mystery Mush',col:'#8a8a5a',food:35, hp:15,buffs:{regen:20},recipe:'anything else'}};
+const BUFFS={strong:{name:'Strong',col:'#ff8a6a',desc:'hit 40% harder'},swift:{name:'Swift',col:'#86d0ff',desc:'move 30% faster'},
+  tough:{name:'Tough',col:'#d0d6e2',desc:'take 35% less damage'},regen:{name:'Regen',col:'#7ce88c',desc:'heal 4 health a second'}};
+const BUFF_KEYS=['strong','swift','tough','regen'];
+const packBuffs=b=>BUFF_KEYS.map(k=>b&&b[k]>0?Math.ceil(b[k]):0);// MP
+const unpackBuffs=a=>{const o={};if(a)BUFF_KEYS.forEach((k,j)=>{if(a[j]>0)o[k]=a[j]});return o};
+const INGREDS=['beef','pork','meat','cooked','fish','bigfish','berries','apple','pear','orange','cherry'];
+const ING_CAT=k=>['beef','pork','meat','cooked'].includes(k)?'meat':k==='fish'||k==='bigfish'?'fish':'fruit';
+function mealFor(items){const n={meat:0,fish:0,fruit:0};for(const k of items)n[ING_CAT(k)]++;
+  if(n.meat&&n.fish&&n.fruit)return 'feast';if(n.meat>=2)return 'stew';if(n.fish>=2)return 'fishsoup';if(n.fruit>=2)return 'salad';return 'mush'}
 // food: [how much it fills you, health it gives]. Eat (F) picks the first one you have, in this order (apples late: horses love them).
-const FOOD_VAL={cooked:[40,15],berries:[12,4],cherry:[10,6],orange:[16,4],pear:[14,3],fish:[10,2],apple:[14,3],meat:[15,0],beef:[18,0],pork:[16,0],bigfish:[25,4]};
-const RES_NAME={beef:'raw beef',pork:'raw pork',meat:'raw meat',cooked:'cooked meat',fish:'fish',bigfish:'big fish'};
+const FOOD_VAL={cooked:[40,15],berries:[12,4],cherry:[10,6],orange:[16,4],pear:[14,3],fish:[10,2],apple:[14,3],meat:[15,0],beef:[18,0],pork:[16,0],bigfish:[25,4],
+  feast:[100,60],stew:[70,40],fishsoup:[55,35],salad:[45,30],mush:[35,15]};// meals last: F eats plain food first
+const RES_NAME={feast:'Camp Feast',stew:'Hearty Stew',fishsoup:'Fish Soup',salad:'Fruit Salad',mush:'Mystery Mush',beef:'raw beef',pork:'raw pork',meat:'raw meat',cooked:'cooked meat',fish:'fish',bigfish:'big fish'};
 const ABBR={wood:'w',stone:'s',coal:'c',iron:'i',gold:'g',crystal:'cr',ruby:'r',bones:'b',berries:'be'};
 
 // ---------- noise ----------
@@ -617,7 +650,7 @@ const MP_COLS=['#e0703a','#3a7ae0','#3aa04a','#9a4ad0'];
 function shade(hex,f){const n=parseInt(hex.slice(1),16),r=(n>>16)*f|0,g=((n>>8)&255)*f|0,b=(n&255)*f|0;return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
 function makePlayer(id,name,col,k){const off=[[0,0],[-1.5,0],[1.5,0],[0,1.4]][k%4];
   return {id,name,col,col2:col==='#e0703a'?'#b85426':shade(col,.8),x:(W/2+.5+off[0])*T,y:(H/2+2.5+off[1])*T,r:9,hp:100,maxHp:100,food:100,aim:Math.PI/2,atk:0,hurt:0,walk:0,moving:false,swing:null,
-    raft:false,fish:null,blocking:false,dead:false,respawnT:0,inMenu:false,in:{mx:0,my:0,aim:Math.PI/2,atk:0,blk:0,place:-1},
+    raft:false,fish:null,buffs:{},blocking:false,dead:false,respawnT:0,inMenu:false,in:{mx:0,my:0,aim:Math.PI/2,atk:0,blk:0,place:-1},
     inv:{res:Object.fromEntries(RES_KEYS.concat(FOOD_KEYS).map(k=>[k,0])),starters:0,owned:WEAPONS.map((_,i)=>i===0),weapon:0,tools:{axe:0,pick:0},shield:0,raft:0,rod:0,build:false,piece:0,up:{heart:0,lantern:0},eatWarn:-99,stepT:0,nearCraft:false,cookT:1.2}}}
 const me=()=>S.players[S.meId];
 function actAs(pl){S.player=pl}
@@ -638,7 +671,7 @@ function newGame(seed,roster,meId,client){
   S={...w,seed,time:.05,day:1,kills:0,spawnT:2,mons:[],proj:[],parts:[],texts:[],drops:[],regrow:[],animals:[],
     visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
     phase:'day',notified:{},shake:0,revealT:0,mmT:0,mmDirty:true,lightsDirty:true,lights:[],towers:[],farms:[],
-    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1},vill:[],houses:[],
+    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1},vill:[],houses:[],
     tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],fruitT:[],
     fireIdx:(H/2)*W+W/2,fireLv:1,fireXp:0,
     cam:{x:0,y:0},over:false,exCount:0,hudT:0,tileHit:{i:-1,t:0},hintStep:0,hintT:3};
@@ -856,7 +889,7 @@ function setHint(){
   if(isTouch)return;
   $('hint').innerHTML=S.build
     ?'<b>Click</b> place · <b>Right-click</b> remove · <b>1–0</b>, <b>Q</b> or wheel pick piece · <b>B</b> back to weapons'
-    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–7</b> weapons · <b>F</b> eat · <b>E</b> fuel fire · <b>B</b> build · <b>C</b> craft · <b>M</b> sound';
+    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–7</b> weapons · <b>F</b> eat · <b>E</b> inventory · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> sound';
 }
 
 // ---------- drawing primitives ----------
@@ -935,6 +968,14 @@ function drawObj(c,ob,x,y,hpr,variant){
       c.fillStyle='#5a3a20';c.fillRect(x+6,y+14,1,6);c.fillRect(x+4,y+16,6,1);c.fillRect(x+24,y+14,1,6);c.fillRect(x+22,y+16,6,1);
       if(S&&S.vill&&variant)for(let k=0;k<2;k++){c.fillStyle=k<vs.length?'#7ce88c':'rgba(255,255,255,.35)';c.fillRect(x+11+k*7,y-17,5,5)}
       break;}
+    case 52: {// cooking pot: a black cauldron bubbling over a small fire
+      const pu=(Math.sin(now*4+(variant||0))+1)/2;c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+28,14,4);
+      c.fillStyle='#ff8a2a';c.fillRect(x+9,y+22,14,5);c.fillStyle='#ffd34a';c.fillRect(x+12,y+21+pu,8,3);
+      c.fillStyle='#6f737b';for(const [sx,sy] of [[4,24],[10,27],[18,27],[24,24]])c.fillRect(x+sx,y+sy,5,4);
+      c.fillStyle='#5d4030';c.fillRect(x+3,y+3,2,10);c.fillRect(x+27,y+3,2,10);c.fillRect(x+3,y+3,26,2);
+      c.fillStyle='#24242a';ell(c,x+16,y+16,12,7);c.fillRect(x+4,y+9,24,7);c.fillStyle='#3d3d45';c.fillRect(x+4,y+8,24,3);
+      c.fillStyle='#a8703a';ell(c,x+16,y+9,10,2.5);c.fillStyle='#d89a5a';circ(c,x+11+pu*3,y+9,1.6);circ(c,x+20,y+9-pu*.5,1.3);
+      c.fillStyle=`rgba(240,240,240,${.22+pu*.25})`;circ(c,x+13,y+1-pu*4,3);circ(c,x+20,y-4-pu*3,2.5);break;}
     case 49: {// stable: a red barn with a white-crossed door and a hay loft
       c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+29,16,4);c.fillStyle='#9a3a2a';c.fillRect(x+1,y+6,30,23);c.fillStyle='#7a2a1e';for(let k=0;k<4;k++)c.fillRect(x+1,y+9+k*6,30,1);
       c.fillStyle='#5a3a24';c.beginPath();c.moveTo(x-3,y+8);c.lineTo(x+6,y-6);c.lineTo(x+26,y-6);c.lineTo(x+35,y+8);c.fill();c.fillStyle='#6e4a2e';c.fillRect(x+6,y-6,20,3);
@@ -1280,6 +1321,9 @@ function resIcon(k,size=32){const c=document.createElement('canvas');c.width=siz
   else if(k==='berries'){x.fillStyle='#3f8a44';x.fillRect(14,5,3,6);x.fillStyle=col;circ(x,12,16,5);circ(x,20,15,5);circ(x,16,22,5);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(10,13,2,2)}
   else if(k==='meat'||k==='cooked'||k==='beef'||k==='pork'){x.fillStyle=col;ell(x,16,16,10,7);x.fillStyle=k==='cooked'?'#c08050':k==='beef'?'#e8707a':'#ffc4cc';ell(x,14,15,6,4);x.fillStyle='#efe9d8';x.fillRect(24,10,5,3)}
   else if(k==='fish'||k==='bigfish'){const s=k==='bigfish'?1.15:.9;x.save();x.translate(16,16);x.scale(s,s);x.fillStyle=col;ell(x,-2,0,10,6);x.beginPath();x.moveTo(6,0);x.lineTo(13,-6);x.lineTo(13,6);x.fill();x.fillStyle='#111';x.fillRect(-9,-2,2,2);x.restore()}
+  else if(MEALS[k]){// a bowl of food
+    x.fillStyle='#7a4a24';x.beginPath();x.moveTo(5,15);x.lineTo(27,15);x.quadraticCurveTo(27,27,16,27);x.quadraticCurveTo(5,27,5,15);x.fill();x.fillStyle='#9a6234';x.fillRect(5,15,22,2);
+    x.fillStyle=MEALS[k].col;ell(x,16,15,10,3);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(11,13,3,2);x.fillStyle='rgba(240,240,240,.5)';circ(x,12,8,2.5);circ(x,19,5,2)}
   else if(FOOD_KEYS.includes(k)){// fruit
     x.fillStyle=col;if(k==='pear'){circ(x,16,20,7);circ(x,16,12,4.5)}else if(k==='cherry'){circ(x,12,20,5);circ(x,21,21,5);x.strokeStyle='#4a6a2a';x.lineWidth=1.5;x.beginPath();x.moveTo(12,15);x.lineTo(17,5);x.lineTo(21,16);x.stroke()}else circ(x,16,17,8);
     if(k!=='cherry'){x.fillStyle='#5a3a20';x.fillRect(15,4,2,5);x.fillStyle='#3f8a44';x.fillRect(17,5,5,3)}x.fillStyle='rgba(255,255,255,.55)';x.fillRect(12,13,2,3)}
@@ -1287,6 +1331,36 @@ function resIcon(k,size=32){const c=document.createElement('canvas');c.width=siz
     x.fillStyle='#7d828b';x.fillRect(6,10,20,15);x.fillRect(9,7,14,3);x.fillStyle='#9ea3ab';x.fillRect(9,9,8,4);
     if(k!=='stone'){x.fillStyle=col;x.fillRect(10,14,4,4);x.fillRect(18,12,4,4);x.fillRect(15,19,4,4)}}
   return c}
+// ---------- cooking pot ----------
+let potOpen=-1,potSel=[];
+function openPot(i){if(!S||S.over)return;potOpen=i;potSel=[];paused=!NET.on;$('pot').hidden=false;renderPot();$('potClose').focus()}// MP: doesn't pause co-op
+function closePot(){potOpen=-1;paused=false;$('pot').hidden=true;last=performance.now()}
+const buffList=m=>Object.keys(m.buffs).map(b=>BUFFS[b].name+' ('+BUFFS[b].desc+', '+m.buffs[b]+'s)').join(', ');
+function renderPot(){
+  const R=me().inv.res,used=k=>potSel.filter(x=>x===k).length,cap=s=>s[0].toUpperCase()+s.slice(1),nm=k=>cap(RES_NAME[k]||k);
+  const mk=(tag,cls,icon,name,extra,click)=>{const el=document.createElement(tag);el.className=cls;if(icon)el.appendChild(icon);const s=document.createElement('span');s.textContent=name;el.appendChild(s);
+    if(extra){const sm=document.createElement('small');sm.textContent=extra;el.appendChild(sm)}if(click){el.onclick=click;noFocus(el)}return el};
+  const S1=$('potSlots');S1.innerHTML='';
+  for(let j=0;j<4;j++){const k=potSel[j];S1.appendChild(k?mk('button','cell on',resIcon(k),nm(k),'click to take out',()=>{potSel.splice(j,1);renderPot()}):mk('div','cell zero',null,'Empty',''))}
+  const out=$('potResult');out.innerHTML='';
+  if(potSel.length===4){const key=mealFor(potSel),m=MEALS[key],row=document.createElement('div');row.className='item';
+    row.innerHTML=`<span></span><div class="meta"><b>${m.name}</b><small>+${m.food} food, +${m.hp} health. ${buffList(m)}.</small></div>`;row.firstChild.appendChild(resIcon(key,40));
+    const b=document.createElement('button');b.className='btn sm';b.textContent='Cook';noFocus(b);
+    b.onclick=()=>{if(NET.client){netAct(['pot',potOpen,potSel.slice()]);potSel=[];renderPot();setTimeout(renderPot,350);return}cookPot(potOpen,potSel);potSel=[];renderPot()};
+    row.appendChild(b);out.appendChild(row)}
+  else{const n=document.createElement('p');n.className='have';n.textContent='Add '+(4-potSel.length)+' more ingredient'+(potSel.length===3?'':'s')+'.';out.appendChild(n)}
+  const I=$('potIngr');I.innerHTML='';
+  for(const k of INGREDS){const left=R[k]-used(k),el=mk(left>0&&potSel.length<4?'button':'div','cell'+(left>0?'':' zero'),resIcon(k),nm(k),'',left>0&&potSel.length<4?()=>{potSel.push(k);renderPot()}:null);
+    const b=document.createElement('b');b.textContent=Math.max(0,left);el.insertBefore(b,el.children[1]);I.appendChild(el)}
+  const B=$('potBook');if(!B.childNodes.length)for(const key in MEALS){const m=MEALS[key],row=document.createElement('div');row.className='item';
+    row.innerHTML=`<span></span><div class="meta"><b>${m.name}</b><small>Needs ${m.recipe}. +${m.food} food, +${m.hp} health. ${buffList(m)}.</small></div><span></span>`;row.firstChild.appendChild(resIcon(key,40));B.appendChild(row)}
+}
+// runs as the cooking player (MP: the host checks a client's ingredients)
+function cookPot(i,items){
+  if(!Array.isArray(items)||items.length!==4||S.o[i]!==52)return;const need={};for(const k of items){if(!INGREDS.includes(k))return;need[k]=(need[k]||0)+1}
+  if(!hasCost(need)){toast("You don't have those ingredients any more.",2);sfx('deny');return}
+  pay(need);const m=mealFor(items);S.res[m]++;const x=(i%W)*T+16,y=(i/W|0)*T+10;puff(x,y-6,'#f4f1ea',14,60,-60,4,.9);puff(x,y,MEALS[m].col,8,70,-40,3,.6);sfx('craft');
+  ftext(x,y-24,MEALS[m].name+'!',MEALS[m].col);toast(MEALS[m].name+' is ready! It is in your inventory ('+(isTouch?'Bag':'E')+').',3)}
 let invOpen=false;
 function openInv(){if(!S||S.over)return;invOpen=true;paused=!NET.on;$('inv').hidden=false;renderInv();$('invClose').focus()}// MP: doesn't pause co-op
 function closeInv(){invOpen=false;paused=false;$('inv').hidden=true;last=performance.now()}
@@ -1300,7 +1374,7 @@ function renderInv(){
   const cap=s=>s[0].toUpperCase()+s.slice(1);
   let g=sec('Materials');for(const k of RES_KEYS)cell(g,resIcon(k),cap(k),R[k]);
   g=sec('Food (click to eat)');for(const k of Object.keys(FOOD_VAL)){const fv=FOOD_VAL[k];
-    cell(g,resIcon(k),cap(RES_NAME[k]||k),R[k],'+'+fv[0]+' food'+(fv[1]?', +'+fv[1]+' hp':''),R[k]>0?()=>{eat(k);setTimeout(renderInv,NET.client?250:0)}:null)}
+    cell(g,resIcon(k),cap(RES_NAME[k]||k),R[k],'+'+fv[0]+' food'+(fv[1]?', +'+fv[1]+' hp':'')+(MEALS[k]?', '+Object.keys(MEALS[k].buffs).map(b=>BUFFS[b].name).join(', '):''),R[k]>0?()=>{eat(k);setTimeout(renderInv,NET.client?250:0)}:null)}
   g=sec('Weapons (click to hold)');WEAPONS.forEach((w,i)=>{if(!v.owned[i])return;cell(g,weaponIcon(w),w.name,null,i===v.weapon?'In hand':'',()=>{S.weapon=i;renderHotbar();renderInv()},i===v.weapon)});
   g=sec('Tools and gear');
   const tl=(kind)=>{const l=v.tools[kind];return l?{icon:toolIcon({kind,lvl:l}),name:toolName({kind,lvl:l})}:{icon:null,name:kind==='axe'?'No axe':'No pickaxe'}};
@@ -1311,7 +1385,7 @@ function renderInv(){
   cell(g,null,'Fire Starters',v.starters,'Relights the campfire');
   cell(g,null,'Heart Charms',v.up.heart,'+20 max health each');
   cell(g,null,v.up.lantern?'Lantern':'No lantern',null,v.up.lantern?'You glow at night':'');
-  cell(g,null,(p.horse||p.riding)?'Riding a horse':'Horse',null,(p.horse||p.riding)?'E to get off':'Feed apples to a wild horse (E) to tame it');
+  cell(g,null,(p.horse||p.riding)?'Riding a horse':'Horse',null,(p.horse||p.riding)?'X to get off':'Feed apples to a wild horse (X) to tame it');
   const tip=document.createElement('p');tip.className='invTip';tip.textContent='Iron, gold, crystal and ruby are only found in caves. Look for dark holes in rocky mounds and walk in.';B.appendChild(tip);
 }
 function closeCraft(){paused=false;// MP
@@ -1384,7 +1458,7 @@ function renderCraft(L0,R0){// MP: L0/R0 = off-screen containers, used by the ho
     row.appendChild(b);L.appendChild(row)});
   const s3=document.createElement('div');s3.className='sec';s3.textContent='Camp';L.appendChild(s3);
   const row=document.createElement('div');row.className='item';
-  row.innerHTML=`<span></span><div class="meta"><b>Fire Starter${S.starters?` (you have ${S.starters})`:''}</b><small>Relights your campfire if it goes out. Hard to make. Keep your fire fed with wood (${isTouch?'Fuel button':'E'}) so you never need it.</small><div class="costs">${costHTML(STARTER_COST)}</div></div>`;
+  row.innerHTML=`<span></span><div class="meta"><b>Fire Starter${S.starters?` (you have ${S.starters})`:''}</b><small>Relights your campfire if it goes out. Hard to make. Keep your fire fed with wood (${isTouch?'Fuel button':'X'}) so you never need it.</small><div class="costs">${costHTML(STARTER_COST)}</div></div>`;
   const ic=document.createElement('canvas');ic.width=40;ic.height=40;const x=ic.getContext('2d');
   x.fillStyle='#4a4a52';x.fillRect(6,18,14,12);x.fillStyle='#6a6a74';x.fillRect(8,18,10,4);x.fillStyle='#9ea3ab';x.fillRect(22,10,6,20);x.fillStyle='#6b4428';x.fillRect(22,26,6,8);
   x.fillStyle='#ffd34a';x.fillRect(18,12,3,3);x.fillRect(15,8,2,2);x.fillStyle='#ff7a2a';x.fillRect(20,6,2,2);
@@ -1425,7 +1499,7 @@ const TUT=[
   {k:'Watch your food bar! Hunt a cow, pig, sheep or chicken to get meat.',t:'Watch your food bar! Hunt a cow, pig, sheep or chicken to get meat.',
     done:s=>s.res.meat+s.res.beef+s.res.pork+s.res.cooked>=1||s.tut.ate,target:'animal'},
   {k:'Stand next to the campfire. Your meat cooks by itself. Then press F to eat it.',t:'Stand next to the campfire. Your meat cooks by itself. Then tap Eat.',done:s=>s.tut.ate,target:'fire'},
-  {k:'The campfire burns wood. Stand next to it and press E to add wood. Lots of wood levels it up, and its glowing area grows. You can only build inside that glow, and every torch makes it bigger. If it ever goes out, the night never ends!',
+  {k:'The campfire burns wood. Stand next to it and press X to add wood. Lots of wood levels it up, and its glowing area grows. You can only build inside that glow, and every torch makes it bigger. If it ever goes out, the night never ends!',
     t:'The campfire burns wood. Stand next to it and tap Fuel to add wood. Lots of wood levels it up, and its glowing area grows. You can only build inside that glow, and every torch makes it bigger. If it ever goes out, the night never ends!',done:s=>s.tut.fueled,target:'fire'},
   {k:'Build 4 Wood Walls around your camp (B, then slot 3). Monsters have to break walls to reach you.',
     t:'Build 4 Wood Walls around your camp (Build, then the wood wall). Monsters have to break walls to reach you.',done:s=>s.tut.walls>=4},
@@ -1523,9 +1597,12 @@ function eat(k0){
   if(typeof k0!=='string'||!Object.prototype.hasOwnProperty.call(FOOD_VAL,k0))k0=null;
   if(NET.client){netAct(k0?['eat',k0]:['eat']);return}// MP: the host does it for me
   if(!S||S.over)return;const p=S.player;
-  if(p.food>=99){toast('You are full.',1.5);return}
+  if(p.food>=99&&!(k0&&MEALS[k0])){toast('You are full.',1.5);return}// a meal can be eaten for its buffs even when full
   for(const k of k0?[k0]:Object.keys(FOOD_VAL))if(S.res[k]>0){const [f,h]=FOOD_VAL[k];
-    S.res[k]--;p.food=Math.min(100,p.food+f);p.hp=Math.min(p.maxHp,p.hp+h);ftext(p.x,p.y-30,'+'+f+' food','#ffc46b');sfx('eat');if(S.tut&&k==='cooked')S.tut.ate=1;return}
+    S.res[k]--;p.food=Math.min(100,p.food+f);p.hp=Math.min(p.maxHp,p.hp+h);ftext(p.x,p.y-30,'+'+f+' food','#ffc46b');sfx('eat');if(S.tut&&k==='cooked')S.tut.ate=1;
+    if(MEALS[k]){const M=MEALS[k];p.buffs=p.buffs||{};for(const b in M.buffs)p.buffs[b]=Math.max(p.buffs[b]||0,M.buffs[b]);puff(p.x,p.y-10,M.col,14,70,-50,3,.8);sfx('craft');
+      toast(M.name+'! '+Object.keys(M.buffs).map(b=>BUFFS[b].name+': '+BUFFS[b].desc).join('. ')+'.',3.5)}
+    return}
   sfx('deny');toast(k0?'You have no '+(RES_NAME[k0]||k0)+' left.':'No food. Hunt animals, pick berries or fruit, or go fishing.',2);
 }
 // ---------- village ----------
@@ -1535,10 +1612,10 @@ const ROLES={
   logger:  {name:'Logger',  shirt:'#3f7a3a',hat:'#c0392b',hp:70, spd:72,desc:'Chops trees and keeps your campfire full of wood. Extra wood goes into your stores.'},
 
   farmer:  {name:'Farmer',  shirt:'#9a7a2a',hat:'#e8c86a',hp:60, spd:70,desc:'Picks berries from bushes and berry patches, and makes your berry patches grow faster.'},
-  soldier: {name:'Soldier', shirt:'#5d646e',hat:'#9aa2ad',hp:150,spd:96,desc:'Sleeps by day. At night they wake up and fight monsters next to you.'},
+  soldier: {name:'Soldier', shirt:'#5d646e',hat:'#9aa2ad',hp:150,spd:96,desc:'Sleeps by day. At night they wake up and fight monsters next to you. Grabs a free tame horse nearby and rides it: faster, and hits harder.'},
   miner:   {name:'Miner',   shirt:'#6a4a2a',hat:'#ffae4a',hp:80, spd:70,desc:'Mines stone and ore with the pickaxe you give them.'},
   breeder: {name:'Breeder', shirt:'#8a5a2e',hat:'#d8b060',hp:70, spd:80,desc:'Lives in the stable. Catches wild animals, keeps them in front of the stable and breeds them, horses too. Extra animals become beef, pork and meat for your stores.'},
-  archer:  {name:'Archer',  shirt:'#3a6a3a',hat:'#2a4a2a',hp:70, spd:80,desc:'Lives in a watch tower. Rests by day; at night they climb up and shoot monsters that come near.'},
+  archer:  {name:'Archer',  shirt:'#3a6a3a',hat:'#2a4a2a',hp:70, spd:80,desc:'Lives in a watch tower. Rests by day; at night they climb up and shoot monsters that come near. If a tame horse is free nearby they ride out with you instead, faster and hitting harder.'},
 };
 const ROLE_ORDER=['logger','farmer','soldier','miner','breeder','archer'];
 // what you pay to move a villager in, and the tool tier they get (a copy of your best tool)
@@ -1601,7 +1678,8 @@ function vEat(v){
 function vMove(v,tx,ty,dt){
   const dx=tx-v.x,dy=ty-v.y,d=Math.hypot(dx,dy);if(d<3){v.moving=false;return d}
   let ax=dx/d,ay=dy/d;if(v.det>0){v.det-=dt;const a=Math.atan2(ay,ax)+v.dd*1.35;ax=Math.cos(a);ay=Math.sin(a)}
-  const spd=ROLES[v.role].spd,res=moveEntity(v,ax*spd*dt,ay*spd*dt,false,'v');
+  // (if something grew or was built right where they stand, let them walk out of it instead of being stuck forever)
+  const spd=ROLES[v.role].spd*(v.horse?1.9:1),res=moveEntity(v,ax*spd*dt,ay*spd*dt,hitTile(v.x,v.y,v.r,'v')!==-1,'v');
   v.moving=true;v.walk+=dt*12;if(Math.abs(ax)>.2)v.face=ax>0?1:-1;
   if(res.blocked&&v.det<=0){v.det=rand(.4,.9);v.dd=Math.random()<.5?-1:1}
   return d;
@@ -1648,14 +1726,17 @@ function updateVillagers(dt){
     // non-soldiers head home a little before dark so they are safe when monsters come
     const bed=v.role==='soldier'||v.role==='archer'?!night:(S.time>=.54&&S.time<.93);
     if(v.role==='archer'&&v.home>=0){// archers go straight up the tower at night and back inside by day
-      if(bed){v.perch=false;v.inside=true;continue}
-      const c=tileXY(v.home);v.inside=false;v.perch=true;v.moving=false;v.x=c.x;v.y=c.y+14;archerShoot(v,dt);continue}
+      if(bed){if(v.horse){const d=doorOf(v.home);v.x=d.x;v.y=d.y;vDismount(v)}v.perch=false;v.inside=true;v.horseTgt=null;continue}
+      v.inside=false;
+      if(!v.horse){const was=v.perch;if(vGrabHorse(v,dt)){if(was){const d=doorOf(v.home);v.x=d.x;v.y=d.y}v.perch=false;continue}}
+      if(v.horse){v.perch=false;const pn=nearestPlayer(v.x,v.y)||p;if(Math.hypot(pn.x-v.x,pn.y-v.y)>3*T)vMove(v,pn.x+T,pn.y,dt);else v.moving=false;archerShoot(v,dt);continue}
+      const c=tileXY(v.home);v.perch=true;v.moving=false;v.x=c.x;v.y=c.y+14;archerShoot(v,dt);continue}
     v.perch=false;
     if(bed){
       if(v.inside)continue;
       if(v.home>=0){const d=doorOf(v.home);v.homeT=(v.homeT||0)+dt;
         // walked up to the door (or got stuck on the way for too long): go inside
-        if(vMove(v,d.x,d.y-6,dt)<T*.9||v.homeT>16){if(carried(v))vDeposit(v);v.inside=true;v.tgt=-1;v.goal=null;v.bob=null;v.homeT=0;v.x=d.x;v.y=d.y}}
+        if(vMove(v,d.x,d.y-6,dt)<T*.9||v.homeT>16){if(carried(v))vDeposit(v);vDismount(v);v.inside=true;v.tgt=-1;v.goal=null;v.bob=null;v.homeT=0;v.x=d.x;v.y=d.y}}
       else vWander(v,dt);
       continue}
     if(v.inside){v.inside=false;const d=doorOf(v.home);v.x=d.x;v.y=d.y;v.mode='work';v.goal=null}
@@ -1680,19 +1761,29 @@ function updateVillagers(dt){
       if(v.tgt<0||!ripe(v.tgt)){v.tgt=vFind(v,ripe,22);v.t=.5;if(v.tgt<0){if(carried(v))v.mode='deposit';else vWander(v,dt);continue}}
       vWorkAt(v,dt,.8,c=>{const i=v.tgt;if(S.o[i]===4){S.o[i]=5;addCarry(v,'berries',2);S.regrow.push({i,ob:4,t:50})}else if(S.o[i]===19){S.tm[i]=60;addCarry(v,'berries',3)}
         puff(c.x,c.y,'#e0413a',5,60,0,3,.35);sfx('pick',c.x,c.y);v.tgt=-1;if((v.carry.berries||0)>=8)v.mode='deposit'})}
-    else if(v.role==='soldier'){
+    else if(v.role==='soldier'){if(vGrabHorse(v,dt))continue;
       // fight the nearest monster that is near you or near the soldier
       const pn=nearestPlayer(v.x,v.y)||p;// MP: guard whichever player is closest
       let best=null,bd=10*T;for(const m of S.mons){if(m.dead)continue;const d=Math.min(Math.hypot(m.x-v.x,m.y-v.y),Math.hypot(m.x-pn.x,m.y-pn.y));if(d<bd){bd=d;best=m}}
       if(best){const d=Math.hypot(best.x-v.x,best.y-v.y);v.face=best.x>v.x?1:-1;
         if(d>best.r+v.r+14)vMove(v,best.x,best.y,dt);
-        else{v.moving=false;if(v.atk<=0){v.atk=.7;v.swing=.18;hitMonster(best,16+2*S.day,Math.atan2(best.y-v.y,best.x-v.x));sfx('swing',v.x,v.y)}}}
+        else{v.moving=false;if(v.atk<=0){v.atk=.7;v.swing=.18;hitMonster(best,(16+2*S.day)*(v.horse?1.5:1),Math.atan2(best.y-v.y,best.x-v.x));sfx('swing',v.x,v.y)}}}
       else if(Math.hypot(pn.x-v.x,pn.y-v.y)>2.5*T)vMove(v,pn.x-T,pn.y,dt);else v.moving=false}
     else if(v.role==='archer'){// no tower: stand guard where they are
       if(Math.hypot(p.x-v.x,p.y-v.y)>3*T)vMove(v,p.x-T,p.y,dt);else v.moving=false;archerShoot(v,dt)}
     else if(v.role==='breeder')breederStep(v,dt);
   }  S.vill=S.vill.filter(v=>!v.dead);
 }
+// soldiers and archers grab a free tame horse (theirs or their player's) within 14 tiles. Returns true while walking to it.
+function vGrabHorse(v,dt){
+  if(v.horse){if(v.horse.dead||v.horse.vrider!==v)v.horse=null;return false}
+  const ok=a=>a&&!a.dead&&a.type==='horse'&&a.tame&&!a.baby&&!a.rider&&!a.vrider&&!a.leader&&(!a.owner||a.owner===v.owner||!S.players[a.owner]);
+  if(!ok(v.horseTgt)){v.horseTgt=null;v.hT=(v.hT||0)-dt;if(v.hT>0)return false;v.hT=3;let bd=14*T;const L=layerOf(v);
+    for(const a of S.animals){if(!ok(a)||layerOf(a)!==L||S.vill.some(o=>o!==v&&o.horseTgt===a))continue;const d=Math.hypot(a.x-v.x,a.y-v.y);if(d<bd){bd=d;v.horseTgt=a}}
+    if(!v.horseTgt)return false}
+  const a=v.horseTgt;if(vMove(v,a.x,a.y,dt)<v.r+a.r+8){v.horse=a;a.vrider=v;v.horseTgt=null;sfx('neigh',a.x,a.y);ftext(v.x,v.y-30,'Mounted up!','#ffd34a')}
+  return true}
+function vDismount(v){const a=v.horse;v.horseTgt=null;if(!a)return;v.horse=null;a.vrider=null;a.x=v.x+18;a.y=v.y;a.move=false;a.wt=4;a.kx=a.ky=0}
 const homeName=role=>role==='breeder'?'stable':role==='soldier'?'barracks':role==='archer'?'watch tower':'house';
 // archers fire arrows at the nearest monster in range (9 tiles)
 function archerShoot(v,dt){
@@ -1700,7 +1791,7 @@ function archerShoot(v,dt){
   for(const m of S.mons){if(m.dead||layerOf(m)!==L)continue;const d=Math.hypot(m.x-v.x,m.y-(v.perch?v.y-52:v.y));if(d<bd){bd=d;best=m}}
   if(!best){v.atk=.25;return}
   const sy=v.perch?v.y-58:v.y-6,a=Math.atan2(best.y-(best.type==='bat'?12:4)-sy,best.x-v.x);v.face=best.x>v.x?1:-1;v.swing=.18;v.atk=.8;
-  S.proj.push({x:v.x,y:sy,vx:Math.cos(a)*520,vy:Math.sin(a)*520,dmg:12+2*S.day,owner:'t',life:1.1,kind:'arrow',pierce:1,r:4,hit:new Set()});sfx('bow',v.x,v.y)}
+  S.proj.push({x:v.x,y:sy,vx:Math.cos(a)*520,vy:Math.sin(a)*520,dmg:(12+2*S.day)*(v.horse?1.5:1),owner:'t',life:1.1,kind:'arrow',pierce:1,r:4,hit:new Set()});sfx('bow',v.x,v.y)}
 // ---------- the breeder and the stable pen ----------
 const penXY=i=>({x:(i%W)*T+16,y:(i/W|0)*T+16+2.4*T});
 function makeAnimal(t,x,y){const D=ANIMALS[t];
@@ -1733,7 +1824,11 @@ function breederStep(v,dt){
   // otherwise tend the pen
   if(!v.goal||Math.hypot(v.goal.x-v.x,v.goal.y-v.y)<6||(v.t-=dt)<=0){const an=Math.random()*TAU;v.goal={x:pc.x+Math.cos(an)*1.5*T,y:pc.y+Math.sin(an)*T};v.t=4}
   v.idle=true;vMove(v,v.goal.x,v.goal.y,dt)}
-function drawVillager(c,v){
+function drawVillager(c,v){// riding soldiers and archers sit on a horse
+  if(!(v.horse||v.mounted)||v.perch||v.inside)return drawVillager0(c,v);
+  drawAnimal(c,{type:'horse',x:v.x,y:v.y+7,face:v.face||1,walk:v.walk,coat:v.horse?v.horse.coat:(v.coat||0),tame:true,flash:0,hp:1,max:1,r:13},false);
+  c.save();c.translate(0,-9);drawVillager0(c,v);c.restore()}
+function drawVillager0(c,v){
   const R=ROLES[v.role],x=v.x,y=v.perch?v.y-52:v.y,mv=v.moving?Math.sin(v.walk)*1.5:0,fl=v.flash>0,f=v.face||1;
   c.fillStyle='rgba(0,0,0,.25)';ell(c,x,y+9,7,3);
   c.fillStyle='#3a3a4a';c.fillRect(x-4,y+2+mv,3,6-mv);c.fillRect(x+1,y+2-mv,3,6+mv);
@@ -1771,8 +1866,8 @@ function nearTile(test,reach){const p=S.player,ptx=p.x/T|0,pty=p.y/T|0;let best=
   for(let y=pty-2;y<=pty+2;y++)for(let x=ptx-2;x<=ptx+2;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(!test(i))continue;
     const d=Math.hypot(x*T+16-p.x,y*T+16-p.y);if(d<bd){bd=d;best=i}}return best}
 // ---------- horses ----------
-function nearHorse(p,R){let b=null,bd=R;for(const a of S.animals){if(a.type!=='horse'||a.dead||a.rider||a.baby||a.leader)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<bd){bd=d;b=a}}return b}
-function useHorse(){const p=S.player,K=isTouch?'Use':'E';
+function nearHorse(p,R){let b=null,bd=R;for(const a of S.animals){if(a.type!=='horse'||a.dead||a.rider||a.vrider||a.baby||a.leader)continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<bd){bd=d;b=a}}return b}
+function useHorse(){const p=S.player,K=isTouch?'Use':'X';
   if(p.horse){dismount(p);return}
   const a=nearHorse(p,1.8*T);if(!a)return;
   if(a.tame){if(a.owner!==p.id&&S.players[a.owner]){toast('That is '+S.players[a.owner].name+"'s horse.",2);sfx('deny');return}
@@ -1783,7 +1878,7 @@ function useHorse(){const p=S.player,K=isTouch?'Use':'E';
     toast('You tamed a horse! Press '+K+' next to it to ride. Horses run much faster than you walk.',4.5)}
   else ftext(a.x,a.y-34,'Munch! '+a.fed+'/'+a.need+' apples','#ffc46b')}
 function mount(p,a){p.horse=a;a.rider=p.id;a.pen=-1;p.x=a.x;p.y=a.y;p.horseCoat=a.coat;p.fish=null;sfx('neigh',a.x,a.y);
-  if(!S.notified.ride){S.notified.ride=1;toast('Riding! Press '+(isTouch?'Use':'E')+' again to get off. Your horse waits where you leave it.',3.5)}}
+  if(!S.notified.ride){S.notified.ride=1;toast('Riding! Press '+(isTouch?'Use':'X')+' again to get off. Your horse waits where you leave it.',3.5)}}
 function dismount(p){const a=p.horse;if(!a)return;p.horse=null;a.rider=null;a.x=p.x;a.y=p.y;a.move=false;a.wt=4;a.kx=a.ky=0;
   if(hitTile(p.x+18,p.y,p.r,true)===-1)p.x+=18;else if(hitTile(p.x-18,p.y,p.r,true)===-1)p.x-=18;sfx('hoof')}
 // E / Use: get off your horse, feed or mount a horse next to you, otherwise feed the campfire
@@ -1800,7 +1895,7 @@ function enterCave(p,ti){const to=S.clinks[ti],down=S.o[ti]===43;p.tpT=1;p.fish=
 function useRaft(){
   if(NET.client){netAct(['raft']);return}// MP
   if(!S||S.over)return;const p=S.player,key=isTouch?'Raft':'R';p.fish=null;
-  if(p.horse){toast('Get off your horse first ('+(isTouch?'Use':'E')+').',2);sfx('deny');return}
+  if(p.horse){toast('Get off your horse first ('+(isTouch?'Use':'X')+').',2);sfx('deny');return}
   if(!p.raft){
     if(!S.raft){toast('You need a raft. Craft one with '+(isTouch?'Craft':'C')+' (a Wood Raft needs 12 wood).',3);sfx('deny');return}
     const t=nearTile(i=>S.g[i]===0,1.7);if(t<0){toast('Walk right up to the water to launch your raft.',2.5);sfx('deny');return}
@@ -1931,6 +2026,7 @@ function hurtPlayer(dmg,ang,pl){
   if(p.blocking&&angDiff(p.aim,ang+Math.PI)<1.15){const sh=SHIELDS[S.shield];dmg*=1-sh.block;
     sfx('block');puff(p.x+Math.cos(p.aim)*10,p.y-4+Math.sin(p.aim)*8,'#fff3b0',6,90,0,2,.25);ftext(p.x,p.y-30,'Blocked!','#fff3b0');
     if(dmg<.5){p.hurt=.2;return}}
+  if(p.buffs&&p.buffs.tough>0)dmg*=.65;// Tough buff
   p.hp-=dmg;p.hurt=.45;if(p===me())S.shake=Math.min(10,S.shake+dmg*.4);// MP: only shake the hurt player's screen
   moveEntity(p,Math.cos(ang)*14,Math.sin(ang)*14,false,true);puff(p.x,p.y-6,'#c0392b',6,90,0,3,.35);sfx('hurt');
   if(p.hp<=0)playerDown(p);// MP: solo still ends the game here
@@ -1947,7 +2043,7 @@ function curse(a){
   S.mons.push(m);puff(a.x,a.y-6,'#7a3fa0',14,100,0,4,.7);sfx('curse',a.x,a.y);
 }
 function attack(){
-  const p=S.player,w=WEAPONS[S.weapon];if(p.atk>0)return;p.atk=w.cd;
+  const p=S.player,w0=WEAPONS[S.weapon],w=p.buffs&&p.buffs.strong>0?Object.assign({},w0,{dmg:w0.dmg*1.4}):w0;// Strong buff: hit 40% harderif(p.atk>0)return;p.atk=w.cd;
   const ca=Math.cos(p.aim),sa=Math.sin(p.aim);
   if(w.kind==='bow'){S.proj.push({x:p.x+ca*14,y:p.y-4+sa*14,vx:ca*w.speed,vy:sa*w.speed,dmg:w.dmg,owner:'p',life:.9,kind:'arrow',pierce:1,r:4,hit:new Set()});sfx('bow');return}
   if(w.kind==='staff'){S.proj.push({x:p.x+ca*18,y:p.y-4+sa*18,vx:ca*w.speed,vy:sa*w.speed,dmg:w.dmg,owner:'p',life:1.1,kind:'bolt',pierce:w.pierce,r:6,hit:new Set()});sfx('magic');return}
@@ -2025,7 +2121,7 @@ function placeAt(i){
     if(canPlace(i)&&S.bp[BUILDS[S.piece].ob]&&hasCost(BUILDS[S.piece].cost))netAct(['place',i,S.piece]);else if(S.o[i]===0)toastPlaceWhy(i);return}
   const b=BUILDS[S.piece];
   if(i>=0&&!inCamp(i)){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');
-    toast('You can only build inside your camp\'s light. Feed the fire lots of wood ('+(isTouch?'Fuel':'E')+') to grow it, or place torches to make it bigger.',3.5)}return}
+    toast('You can only build inside your camp\'s light. Feed the fire lots of wood ('+(isTouch?'Fuel':'X')+') to grow it, or place torches to make it bigger.',3.5)}return}
   if(!canPlace(i))return;
   if(!S.bp[b.ob]){if(!S.notified.poor||now-S.notified.poor>2){S.notified.poor=now;toast(b.name+' is locked. Unlock it at a Builder\'s Bench.',2.5)}return}
   if(!hasCost(b.cost)){if(!S.notified.poor||now-S.notified.poor>2){S.notified.poor=now;toast('Not enough materials for a '+b.name+'.',2)}return}
@@ -2078,6 +2174,7 @@ function updateAnimals(dt){
   const p=S.player;
   for(const a of S.animals){
     if(a.rider){const q=S.players[a.rider];if(q&&!q.dead&&q.horse===a){a.x=q.x;a.y=q.y;a.face=Math.cos(q.aim)>=0?1:-1;continue}a.rider=null;if(q&&q.horse===a)q.horse=null}
+    if(a.vrider){const v=a.vrider;if(!v.dead&&!v.inside&&v.horse===a){a.x=v.x;a.y=v.y;a.face=v.face||1;continue}a.vrider=null;if(v.horse===a)v.horse=null}
     if(a.baby){a.grow-=dt;if(a.grow<=0){a.baby=false;a.r=ANIMALS[a.type].r;a.max=a.hp=ANIMALS[a.type].hp}}
     if(a.leader){const v=a.leader;if(v.dead||v.inside||v.lead!==a){a.leader=null}else{const dx=v.x-a.x,dy=v.y-a.y,d=Math.hypot(dx,dy);a.flee=0;a.flash-=dt;
       if(d>4*T){a.x=v.x-(v.face||1)*16;a.y=v.y}else if(d>24){const s=Math.min(a.speed*2,100);moveEntity(a,dx/d*s*dt,dy/d*s*dt,false);a.face=dx>0?1:-1;a.walk+=dt*10}continue}}
@@ -2227,6 +2324,7 @@ function updateMonsters(dt){
 function rebuildLights(){
   countTorches();S.lights=[];S.towers=[];S.farms=[];S.shrines=[];S.houses=[];for(let i=0;i<W*H;i++){const o=S.o[i];if(HOMES[o])S.houses.push(i);if(o===17||o===41)S.towers.push(i);else if(o===19)S.farms.push(i);
     else if(o===28){S.shrines.push(i);S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+8,r:2.5*T,fire:false})}
+    else if(o===52){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+20,r:2.8*T,fire:true,safe:4*T})}// the pot glows, but doesn't cook what you carry (you need it raw for recipes)
     else if(o===44){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+10,r:3.6*T,fire:false})}// daylight down the cave shaft
     else if(o===7||o===12||o===3||o===16||o===18||(o===39&&S.cid[i])){const x=(i%W)*T+16,y=(i/W|0)*T+16;
     if(o===7)S.lights.push({x,y:y+4,r:campR()+T,fire:true,safe:campR()+3*T,cook:true,camp:true});else if(o===12)S.lights.push({x,y:y-8,r:5*T,fire:true,safe:7*T});
@@ -2249,7 +2347,7 @@ function readLocalInput(p,dt){
   else I.aim=p.aim;
   I.atk=(ptr.down||ptr.tap||keys.has(' ')||touchAtk)?1:0;
   I.place=S.build&&(ptr.down||ptr.tap)?tileAtWorld(wx,wy):-1;
-  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen);
+  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen||potOpen>=0);
   if(!S.over&&dt>0)ptr.tap=false;
 }
 // MP: what used to be the player part of update(), now run once per player (S.player = that player)
@@ -2261,13 +2359,14 @@ function stepPlayer(p,dt){
   p.blocking=wantBlock&&S.shield>0;
   if(wantBlock&&!S.shield&&now-(p.noShieldT||-9)>4){p.noShieldT=now;toast('You have no shield yet. Craft one at a Crafting Table ('+(isTouch?'Craft':'C')+').',3)}
   if(p.slowT>0)p.slowT-=dt;// the Hollow Queen's chill
-  if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):p.horse?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
+  if(p.buffs){for(const b in p.buffs){p.buffs[b]-=dt;if(p.buffs[b]<=0)delete p.buffs[b]}if(p.buffs.regen>0&&!S.over)p.hp=Math.min(p.maxHp,p.hp+4*dt)}
+  if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):p.horse?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
     if(p.moving){p.walk+=dt*(p.horse?11:14);S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:p.horse?.2:.3;sfx(p.raft?'paddle':p.horse?'hoof':'step')}}
     // caves: walk into an entrance to climb down, into the light to climb back up
     // (you have to step off a hole before it can take you again, so holding a key never bounces you up and down)
     p.tpT=(p.tpT||0)-dt;const ti=tileAtWorld(p.x,p.y),hole=ti>=0&&(S.o[ti]===43||S.o[ti]===44);if(!hole)p.tpBlock=false;else if(p.tpT>0)p.tpBlock=true;
     if(hole&&!p.tpBlock&&p.tpT<=0&&S.clinks[ti]!==undefined){enterCave(p,ti);p.tpBlock=true}
-    if(!S.notified.horse&&!p.horse){const a=nearHorse(p,2.5*T);if(a&&!a.tame){S.notified.horse=1;toast('A wild horse! Feed it apples ('+(isTouch?'Use':'E')+' next to it) to tame it, then ride it.',4.5)}}}
+    if(!S.notified.horse&&!p.horse){const a=nearHorse(p,2.5*T);if(a&&!a.tame){S.notified.horse=1;toast('A wild horse! Feed it apples ('+(isTouch?'Use':'X')+' next to it) to tame it, then ride it.',4.5)}}}
   updateFishing(dt);checkIsland(dt);
   p.aim=I.aim;
   p.atk-=dt;p.hurt-=dt;if(p.swing){p.swing.t-=dt;if(p.swing.t<=0)p.swing=null}
@@ -2318,7 +2417,7 @@ function update(dt){
   const prevDay=S.day;if(!S.eternal){S.time+=dt/dayLen();if(S.time>=1){S.time-=1;S.day++}}
   // campfire fuel
   if(S.o[S.fireIdx]===7&&dt>0&&!S.over){S.fuel-=dt*FUEL_DRAIN*MODE.fuel;
-    if(S.fuel<30&&now-S.fuelWarn>30){S.fuelWarn=now;toast('Your campfire is running low! Stand next to it and '+(isTouch?'tap Fuel':'press E')+' to add wood.',4)}
+    if(S.fuel<30&&now-S.fuelWarn>30){S.fuelWarn=now;toast('Your campfire is running low! Stand next to it and '+(isTouch?'tap Fuel':'press X')+' to add wood.',4)}
     if(S.fuel<=0)fireOut()}
   if(S.eternal&&dt>0&&now-S.fuelWarn>40){S.fuelWarn=now;toast('Eternal night. Craft a Fire Starter at a Crafting Table, then relight the campfire.',4.5)}
   const ph=S.time<.55?'day':S.time<.6?'dusk':S.time<.93?'night':'dawn';
@@ -2425,15 +2524,16 @@ function update(dt){
       isTouch?'Tap Build to place walls and torches before night.':'Press B to build walls and torches before night falls.',
       'Build a Crafting Table (B, then 1). You need one to craft weapons.',
       "Build a Builder's Bench (B, then 2) to unlock stone walls, towers and more.",
-      'Feed your campfire with wood ('+(isTouch?'Fuel button':'E')+'). If it goes out, night never ends.',
+      'Feed your campfire with wood ('+(isTouch?'Fuel button':'X')+'). If it goes out, night never ends.',
       'Hunt cows, pigs, sheep and chickens for meat. Stand by a fire to cook it.',
       'Build a House (build mode) and '+(isTouch?'tap':'click')+' it to move in loggers, farmers and miners. Soldiers live in Barracks, archers in a Watch Tower, and a breeder in a Stable.',
       'Other islands lie across the sea. Craft a raft ('+(isTouch?'Craft':'C')+') and launch it at the shore with '+(isTouch?'Raft.':'R.')+' You can fish from it too.',
       'Enemy bases lurk far from camp: Bone Camps, Brute Forts, Bat Roosts and Witch Hollows. Smash the spire to bring the whole base down.',
       'Watch your food bar. Eat with '+(isTouch?'the Eat button.':'F.'),
       'Only stone and coal are found up here. Iron, gold, crystal and ruby are down in caves: look for dark holes in rocky mounds.',
-      'Hit fruit trees for apples, pears, oranges and cherries. Feed apples to a wild horse ('+(isTouch?'Use':'E')+') to tame it and ride it.',
-      'Press '+(isTouch?'Bag':'I')+' to open your inventory.',
+      'Hit fruit trees for apples, pears, oranges and cherries. Feed apples to a wild horse ('+(isTouch?'Use':'X')+') to tame it and ride it.',
+      'Press '+(isTouch?'Bag':'E')+' to open your inventory.',
+      'Build a Cooking Pot and put 4 ingredients in it. You get a special meal that heals you and gives you buffs.',
       'Monsters drop bones. Use them to craft new weapons.'];
     if(S.hintStep<tips.length){toast(tips[S.hintStep],4.5,true);S.hintStep++;S.hintT=9}else S.hintT=1e9}
   for(let i=1;i<WEAPONS.length;i++)if(!S.owned[i]&&!S.notified['w'+i]&&hasCost(WEAPONS[i].cost)){S.notified['w'+i]=1;toast('You can craft the '+WEAPONS[i].name+' at a Crafting Table. '+(isTouch?'Tap Craft.':'Press C.'),4,true)}
@@ -2503,7 +2603,7 @@ function render(){
     ctx.beginPath();ctx.ellipse(k.x,k.y,k.r,k.r*.6,0,0,TAU);ctx.fill();ctx.strokeStyle=`rgba(${k.col},.85)`;ctx.lineWidth=2;ctx.stroke()}
   // entities sorted by y
   const vx0=cam.x-64,vx1=cam.x+view.vw+64,vy0=cam.y-64,vy1=cam.y+view.vh+64;
-  const ents=S.mons.filter(same).concat(S.animals.filter(a=>!a.rider&&a.x>vx0&&a.x<vx1&&a.y>vy0&&a.y<vy1&&same(a)),S.vill.filter(v=>!v.inside&&!v.dead&&same(v)));
+  const ents=S.mons.filter(same).concat(S.animals.filter(a=>!a.rider&&!a.vrider&&a.x>vx0&&a.x<vx1&&a.y>vy0&&a.y<vy1&&same(a)),S.vill.filter(v=>!v.inside&&!v.dead&&same(v)));
   for(const q of plist())if(!q.dead&&q.x>vx0&&q.x<vx1&&q.y>vy0&&q.y<vy1&&same(q))ents.push(q);ents.sort((a,b)=>a.y-b.y);// MP: every player, not just you
   for(const e of ents){if(e.inv){if(!S.over){const q=e;actAs(q);// MP: draw with that player's own weapon/shield/raft
       if(q.raft)drawRaft(ctx,q);const ride=!!(q.horse||q.riding);
@@ -2588,6 +2688,8 @@ function updateHud(dt){
   for(const k of RES_KEYS)$('r_'+k).textContent=S.res[k];
   for(const k of FOOD_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&!['berries','meat','cooked'].includes(k)}// only show the foods you have
   {const L=layerOf(me());if(L!==S.mmLayer){S.mmLayer=L;S.mmDirty=true;S.mmT=0}}// the map switches to the cave you are in
+  {const b=me().buffs||{};$('buffs').innerHTML=BUFF_KEYS.filter(k=>b[k]>0).map(k=>`<span style="color:${BUFFS[k].col}" title="${BUFFS[k].desc}">${BUFFS[k].name} ${Math.ceil(b[k])}s</span>`).join('')}
+  if(potOpen>=0&&NET.on){S.potT=(S.potT||0)-.1;if(S.potT<=0){S.potT=.8;renderPot()}}
   if(invOpen&&NET.on){S.invT=(S.invT||0)-.1;if(S.invT<=0){S.invT=.6;renderInv()}}
   $('foodFill').style.width=p.food+'%';$('foodTxt').textContent=p.food<=0?'Starving!':'Food '+Math.ceil(p.food);
   $('explored').textContent='Explored '+Math.round(S.exCount/S.land*100)+'%';
@@ -2633,15 +2735,15 @@ function buildSnap(){
   const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters]};
   s.P=plist().map(q=>[q.id,q.x|0,q.y|0,r2(q.aim),Math.ceil(q.hp),q.maxHp,Math.ceil(q.food),
     (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
-    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0]);
+    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs)]);
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
     (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0),m.type==='boss'?m.lvl:m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
   s.K=S.marks.map(k=>[k.x|0,k.y|0,k.r,r2(k.t),r2(k.max),k.col]);
-  s.A=S.animals.filter(a=>!a.dead&&!a.rider&&nearAnyPlayer(a)).map(a=>[eid(a),ATYPES.indexOf(a.type),a.x|0,a.y|0,a.face,a.flash>0?1:0,a.tame?1:0,a.coat||0,a.baby?1:0]);
+  s.A=S.animals.filter(a=>!a.dead&&!a.rider&&!a.vrider&&nearAnyPlayer(a)).map(a=>[eid(a),ATYPES.indexOf(a.type),a.x|0,a.y|0,a.face,a.flash>0?1:0,a.tame?1:0,a.coat||0,a.baby?1:0]);
   s.J=S.proj.filter(pr=>pr.life>0&&nearAnyPlayer(pr)).map(pr=>[eid(pr),PKINDS.indexOf(pr.kind),pr.x|0,pr.y|0,pr.vx|0,pr.vy|0]);
   s.D=S.drops.filter(d=>!d.got&&nearAnyPlayer(d)).map(d=>[eid(d),DKEYS.indexOf(d.k),d.x|0,d.y|0]);
   s.V=S.vill.filter(v=>!v.dead).map(v=>[eid(v),ROLE_ORDER.indexOf(v.role),v.x|0,v.y|0,Math.ceil(v.hp),v.max,v.face||1,
-    (v.moving?1:0)|(v.flash>0?2:0)|(v.inside?4:0)|(v.perch?8:0)|(v.swing>0?16:0)|(v.mode==='deposit'?32:0)|(v.idle?64:0),v.tier,v.home,v.bob?[v.bob.x|0,v.bob.y|0]:0,Math.ceil(v.food)]);
+    (v.moving?1:0)|(v.flash>0?2:0)|(v.inside?4:0)|(v.perch?8:0)|(v.horse?128:0)|(v.swing>0?16:0)|(v.mode==='deposit'?32:0)|(v.idle?64:0),v.tier,v.home,v.bob?[v.bob.x|0,v.bob.y|0]:0,Math.ceil(v.food),v.horse?v.horse.coat:0]);
   const bs=JSON.stringify(S.bp);if(bs!==NET.lastBp){NET.lastBp=bs;s.bp=S.bp}
   return s}
 // ----- host: tile changes. Compares against what was last sent, so no tile-writing code had to change -----
@@ -2680,6 +2782,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
     else if(k==='place'){const i=a[1]|0,pc=a[2]|0;if(i>=0&&i<W*H&&pc>=0&&pc<BUILDS.length){S.piece=pc;placeAt(i)}}
     else if(k==='remove'){const i=a[1]|0;if(isBuilt(i)&&near(i,7))removeAt(i)}
     else if(k==='craft'){const L=document.createElement('div');renderCraft(L,document.createElement('div'));const b=L.querySelector('button[data-k="'+key(a[1])+'"]');if(b&&!b.disabled)b.onclick()}
+    else if(k==='pot'){const i=a[1]|0;if(S.o[i]!==52||!near(i,6))return;cookPot(i,(Array.isArray(a[2])?a[2]:[]).slice(0,4).map(String))}
     else if(k==='house'){const i=a[1]|0;if(!HOMES[S.o[i]]||!near(i,8))return;const L=document.createElement('div');renderHouse(L,i);const b=L.querySelector('button[data-k="'+key(a[2])+'"]');if(b&&!b.disabled)b.onclick()}
   })}
 
@@ -2718,12 +2821,12 @@ function interpEnts(dt){
     m.flash=f&1?.1:0;m.burning=!!(f&2);m.angry=!!(f&4);m.ringT=f&8?.5:9;if(m.type==='boss')m.lvl=e[8];if(m.type==='cursed')m.kind=ATYPES[e[8]];m.r=e[9];m.air=e[10]||0;m.fade=e[11]===undefined?1:e[11];m.beat=e[12]?1:0});
   S.animals=sync('A',S.animals,e=>({id:e[0],x:e[2],y:e[3],walk:0,dead:false}),(an,e)=>{an.type=ATYPES[e[1]];an.r=ANIMALS[an.type].r;an.face=e[4];an.flash=e[5]?.1:0;an.tame=!!e[6];an.coat=e[7]||0;an.baby=!!e[8];if(an.moved)an.walk+=dt*10});
   S.vill=sync('V',S.vill,e=>({id:e[0],_id:e[0],x:e[2],y:e[3],walk:0,seed:(e[0]*3.7)%99,dead:false}),(v,e)=>{v.role=ROLE_ORDER[e[1]];v.hp=e[4];v.max=e[5];v.face=e[6];const f=e[7];
-    v.moving=!!(f&1);v.flash=f&2?.1:0;v.inside=!!(f&4);v.fishing=false;v.perch=!!(f&8);v.swing=f&16?.1:0;v.mode=f&32?'deposit':'work';v.idle=!!(f&64);v.tier=e[8];v.home=e[9];v.bob=e[10]?{x:e[10][0],y:e[10][1]}:null;v.food=e[11];
+    v.moving=!!(f&1);v.flash=f&2?.1:0;v.inside=!!(f&4);v.fishing=false;v.perch=!!(f&8);v.swing=f&16?.1:0;v.mode=f&32?'deposit':'work';v.idle=!!(f&64);v.tier=e[8];v.home=e[9];v.bob=e[10]?{x:e[10][0],y:e[10][1]}:null;v.food=e[11];v.mounted=!!(f&128);v.coat=e[12]||0;
     if(v.moving)v.walk+=dt*12;v.gear=v.role==='logger'?TIER_NAME[v.tier]+' Axe':v.role==='miner'?TIER_NAME[v.tier]+' Pickaxe':v.role==='archer'?'Bow and quiver':v.role==='soldier'?'Sword and armor':v.role==='farmer'?'Basket':'Rope and bucket'});
   // other players
   for(const e of b.P||[]){const id=e[0];if(id===S.meId)continue;const q=S.players[id];if(!q)continue;const o=a._P&&a._P.get(id);
     q.x=o?L(o[1],e[1]):e[1];q.y=o?L(o[2],e[2]):e[2];q.aim=e[3];q.hp=e[4];q.maxHp=e[5];q.food=e[6];const f=e[7];
-    q.moving=!!(f&1);q.blocking=!!(f&2);q.raft=!!(f&4);q.dead=!!(f&8);if(f&16&&q.hurt<=0)q.hurt=.3;q.inMenu=!!(f&32);q.riding=!!(f&512);q.horseCoat=e[15]||0;
+    q.moving=!!(f&1);q.blocking=!!(f&2);q.raft=!!(f&4);q.dead=!!(f&8);if(f&16&&q.hurt<=0)q.hurt=.3;q.inMenu=!!(f&32);q.riding=!!(f&512);q.horseCoat=e[15]||0;q.buffs=unpackBuffs(e[16]);
     Object.assign(q.inv,{weapon:e[8],shield:e[9],raft:e[10],rod:e[11]});q.inv.up.lantern=e[12];
     q.fish=e[13]?{x:e[13][0],y:e[13][1],bite:f&128?1:0}:null;
     if(f&64&&!q.swing){const wp=WEAPONS[q.inv.weapon];q.atk=.2;if(wp.arc&&wp.kind!=='bow'&&wp.kind!=='staff')q.swing={t:.16,max:.16,ang:q.aim,range:wp.range}}
@@ -2738,10 +2841,10 @@ function clientUpdate(dt){
   const p=me();if(!p)return;actAs(p);S.ctx=S.meId;
   readLocalInput(p,dt);const I=p.in;if(S.build||p.inMenu)I.atk=0;if(S.build)I.blk=0;if(I.atk)NET.atkLatch=1;
   const A=NET.auth;
-  if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.backWhen=A[14]===1?'dusk':'dawn';p.slowT=f&256?.2:0;p.riding=!!(f&512);p.horseCoat=A[15]||0;
+  if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.backWhen=A[14]===1?'dusk':'dawn';p.slowT=f&256?.2:0;p.riding=!!(f&512);p.horseCoat=A[15]||0;p.buffs=unpackBuffs(A[16]);
     p.fish=A[13]?{x:A[13][0],y:A[13][1],bite:f&128?1:0}:null;if(p.dead||was){p.x=A[1];p.y=A[2]}}
   if(!p.dead&&!S.over){let mx=I.mx,my=I.my;const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}p.moving=ml>.1;p.blocking=!!I.blk&&S.shield>0;
-    const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):p.riding?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
+    const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):p.riding?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
     if(p.moving){p.walk+=dt*(p.riding?11:14);S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:p.riding?.2:.3;sfx(p.raft?'paddle':p.riding?'hoof':'step')}}
     // gently pull toward where the host says I am (snap if way off)
     if(A){const ex=A[1]-p.x,ey=A[2]-p.y,err=Math.hypot(ex,ey);if(err>3*T){p.x=A[1];p.y=A[2]}else if(err>4){const k=p.moving?(err>T?.08:.02):.2;p.x+=ex*k;p.y+=ey*k}}
@@ -2858,8 +2961,9 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();if(!S||!started)return;
   // holding a key must not toggle build mode, open menus or burn wood over and over
   if(e.repeat&&!(k===' '||k.startsWith('arrow')||'wasd'.includes(k)))return;
-  if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(S.build)toggleBuild();return}
-  if(invOpen){if(k==='i'||k==='tab'){e.preventDefault();closeInv()}return}
+  if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(potOpen>=0)closePot();else if(S.build)toggleBuild();return}
+  if(invOpen){if(k==='e'||k==='i'||k==='tab'){e.preventDefault();closeInv()}return}
+  if(potOpen>=0){if(k==='e'){closePot();openInv()}return}
   if(!$('craft').hidden){if(k==='c')closeCraft();return}
   if(!$('house').hidden){if(k==='escape')closeHouse();return}
   if(S.over)return;
@@ -2871,8 +2975,8 @@ addEventListener('keydown',e=>{
   else if(k==='n'){musicOn=!musicOn;toast(musicOn?'Music on':'Music off',1.5)}
   else if(k==='q'&&S.build)selectPiece((S.piece+1)%BUILDS.length);
   else if(k==='q'){const o=S.owned.map((v,i)=>v?i:-1).filter(i=>i>=0);S.weapon=o[(o.indexOf(S.weapon)+1)%o.length];renderHotbar()}
-  else if(k==='e')useKey();
-  else if(k==='i'||k==='tab'){e.preventDefault();openInv()}
+  else if(k==='x')useKey();
+  else if(k==='e'||k==='i'||k==='tab'){e.preventDefault();openInv()}
   else if(k==='r')useRaft();
   else if(k==='g')useRod();
   else if(k==='f')eat();
@@ -2889,6 +2993,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'){if(e.button===2){if(S.build)removeAt(i);else ptr.block=true;return}if(e.button!==0)return}
   else if(S.build&&isBuilt(i)){removeAt(i);return}
   // clicking a house (or its roof) opens the villager menu
+  if(!S.build&&i>=0&&S.o[i]===52){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openPot(i);else toast('Walk closer to the pot to cook.',1.5);return}
   if(!S.build&&i>=0){const hi=HOMES[S.o[i]]?i:(i+W<W*H&&HOMES[S.o[i+W]]?i+W:-1);
     if(hi>=0){const hx=(hi%W)*T+16,hy=(hi/W|0)*T+16;if(Math.hypot(hx-S.player.x,hy-S.player.y)<7*T)openHouse(hi);else toast('Walk closer to the house to open it.',1.5);return}}
   if(S.build)placeAt(i);
@@ -2922,7 +3027,7 @@ noFocus($('tRaft'));noFocus($('tFish'));
 for(const id of ['eatBtn','fuelBtn','tBuild','tCraft','tSwap','tEat','tFuel'])noFocus($(id));
 $('tFuel').addEventListener('click',()=>{if(S&&!paused)useKey()});
 $('tInv').addEventListener('click',()=>{if(S&&!paused)openInv()});noFocus($('tInv'));
-$('invClose').addEventListener('click',closeInv);$('inv').addEventListener('pointerdown',e=>{if(e.target===$('inv'))closeInv()});
+$('invClose').addEventListener('click',closeInv);$('potClose').addEventListener('click',closePot);$('pot').addEventListener('pointerdown',e=>{if(e.target===$('pot'))closePot()});$('inv').addEventListener('pointerdown',e=>{if(e.target===$('inv'))closeInv()});
 $('fuelBtn').addEventListener('click',e=>{e.currentTarget.blur();if(S&&!paused)useFire()});
 $('eatBtn').addEventListener('click',()=>{if(S&&!paused)eat()});
 $('res').innerHTML=RES_KEYS.map(k=>`<span class="r" title="${k}"><b class="ic ${k}"></b><span id="r_${k}">0</span></span>`).join('');

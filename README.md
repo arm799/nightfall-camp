@@ -22,8 +22,8 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | Shift / Right-click | Block with your shield |
 | B | Build mode |
 | C | Craft |
-| E | Next to a horse: feed it apples to tame it, then ride it (E again to get off). Next to the campfire: add wood |
-| I / Tab | Inventory (eat a chosen food, switch weapons, see your gear) |
+| E / I / Tab | Inventory (eat a chosen food or meal, switch weapons, see your gear) |
+| X | Next to a horse: feed it apples to tame it, then ride it (X again to get off). Next to the campfire: add wood |
 | F | Eat |
 | R | Get on or off your raft |
 | G | Fish from your raft |
@@ -36,16 +36,29 @@ Play **solo**, or **online co-op with 2–4 friends**.
   - **Monsters:** bats, zombies and skeletons live in caves day and night. The sun never reaches them.
   - **The surface while you're below:** night monsters and bosses only come for players on the surface. While you're down a cave, surface monsters head for your camp instead.
 - **Fruit trees:** apple, pear, orange and cherry trees. Hit one to shake its fruit down; it grows more later. Fruit is food.
-- **Horses:** wild horses graze on open grass. Feed one 1-3 apples (E next to it) to tame it, then press E to ride. Horses run much faster than you walk. Press E to get off, and your horse waits where you left it. In co-op, a tamed horse belongs to whoever tamed it.
+- **Horses:** wild horses graze on open grass. Feed one 1-3 apples (X next to it) to tame it, then press X to ride. Horses run much faster than you walk. Press X to get off, and your horse waits where you left it. In co-op, a tamed horse belongs to whoever tamed it.
 
 ## Villagers
 
 | Building | Who lives there | What they do |
 |---|---|---|
 | House (fits 2) | Logger, Farmer, Miner | Chop trees and feed the campfire, pick berries, mine stone and ore |
-| Barracks (fits 3) | Soldier | Sleeps by day, fights next to you at night |
-| Watch Tower (fits 2) | Archer | Sleeps by day, shoots monsters from the top of the tower at night |
+| Barracks (fits 3) | Soldier | Sleeps by day, fights next to you at night. Grabs a free tame horse nearby and rides it: faster, and hits 50% harder |
+| Watch Tower (fits 2) | Archer | Sleeps by day, shoots monsters from the top of the tower at night. If a tame horse is free nearby, rides out with you instead (faster, 50% more damage) |
 | Stable (fits 1) | Breeder | Catches wild animals (horses too), keeps them in front of the stable and breeds them. When the pen gets crowded, extra animals become beef, pork and meat for your stores. Foals born in the pen are tame and yours to ride |
+
+## Cooking Pot
+
+Build a **Cooking Pot** and click it. Put in 4 ingredients (meat, fish, fruit or berries), and you get a special meal in your inventory. Eat it (from the inventory) for food, health and buffs:
+
+| Meal | Recipe | Buffs |
+|---|---|---|
+| Camp Feast | meat, fish and fruit all in the pot | Strong, Swift, Tough, Regen |
+| Hearty Stew | 2+ meats | Strong (hit 40% harder) |
+| Fish Soup | 2+ fish | Tough (take 35% less damage) |
+| Fruit Salad | 2+ fruit or berries | Swift (move 30% faster) |
+
+The pot does not cook the food you carry (campfires and cook fires still do), so keep fish and meat raw if you want them for soup or stew.
 
 Hunting: cows give **beef**, pigs give **pork**, other animals give raw meat. Cook any of them by a fire.
 
