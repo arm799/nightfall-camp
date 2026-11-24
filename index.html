@@ -436,6 +436,13 @@ const SHIELDS=[null,
   {lvl:2,name:'Iron Shield',cost:{wood:4,iron:7},block:.7,col:'#9aa2ad',rim:'#5d646e',desc:'Blocks 70% of the damage from the front.'},
   {lvl:3,name:'Gold Shield',cost:{iron:3,gold:6},block:.88,col:'#ffd34a',rim:'#b8862b',desc:'Blocks almost everything from the front.'},
   {lvl:4,name:'Ruby Shield',cost:{ruby:5,gold:2},block:.96,col:'#e0245e',rim:'#7a1030',desc:'Blocks nearly all damage from the front.'}];
+// Armor: always worn once crafted. Takes a share off every hit, from any side (stacks with your shield and the Tough buff).
+const ARMORS=[null,
+  {lvl:1,name:'Bone Armor',cost:{bones:10,wood:6},def:.15,col:'#e8e3d3',rim:'#9a9484',desc:'Takes 15% off every hit.'},
+  {lvl:2,name:'Iron Armor',cost:{iron:10,coal:4},def:.3,col:'#9aa2ad',rim:'#5d646e',desc:'Takes 30% off every hit.'},
+  {lvl:3,name:'Gold Armor',cost:{gold:8,iron:4},def:.42,col:'#ffd34a',rim:'#b8862b',desc:'Takes 42% off every hit.'},
+  {lvl:4,name:'Crystal Armor',cost:{crystal:8,gold:4},def:.52,col:'#86dcff',rim:'#3a7a9a',desc:'Takes 52% off every hit.'},
+  {lvl:5,name:'Ruby Armor',cost:{ruby:6,crystal:3,gold:3},def:.62,col:'#e0245e',rim:'#7a1030',desc:'Takes 62% off every hit.'}];
 // Rafts: press R at the shore to launch, R again near land to get off. Better materials = faster raft.
 const RAFTS=[null,
   {name:'Wood Raft',cost:{wood:12},spd:70,col:'#a06a36'},
@@ -645,13 +652,13 @@ const NET={on:false,host:false,client:false,code:'',name:'',peers:{},lobby:[],se
 // working for right now (each player in turn during update, "me" for camera/HUD/render). Fields that belong
 // to one player (weapons, tools, raft, build mode...) live in player.inv; S.weapon etc. still work because
 // they are getters that read and write the acting player's copy.
-const PERP=['res','starters','owned','weapon','tools','shield','raft','rod','build','piece','up','eatWarn','stepT','nearCraft','cookT'];// MP: res too: players don't share items
+const PERP=['res','starters','owned','weapon','tools','shield','armor','raft','rod','build','piece','up','eatWarn','stepT','nearCraft','cookT'];// MP: res too: players don't share items
 const MP_COLS=['#e0703a','#3a7ae0','#3aa04a','#9a4ad0'];
 function shade(hex,f){const n=parseInt(hex.slice(1),16),r=(n>>16)*f|0,g=((n>>8)&255)*f|0,b=(n&255)*f|0;return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
 function makePlayer(id,name,col,k){const off=[[0,0],[-1.5,0],[1.5,0],[0,1.4]][k%4];
   return {id,name,col,col2:col==='#e0703a'?'#b85426':shade(col,.8),x:(W/2+.5+off[0])*T,y:(H/2+2.5+off[1])*T,r:9,hp:100,maxHp:100,food:100,aim:Math.PI/2,atk:0,hurt:0,walk:0,moving:false,swing:null,
     raft:false,fish:null,buffs:{},blocking:false,dead:false,respawnT:0,inMenu:false,in:{mx:0,my:0,aim:Math.PI/2,atk:0,blk:0,place:-1},
-    inv:{res:Object.fromEntries(RES_KEYS.concat(FOOD_KEYS).map(k=>[k,0])),starters:0,owned:WEAPONS.map((_,i)=>i===0),weapon:0,tools:{axe:0,pick:0},shield:0,raft:0,rod:0,build:false,piece:0,up:{heart:0,lantern:0},eatWarn:-99,stepT:0,nearCraft:false,cookT:1.2}}}
+    inv:{res:Object.fromEntries(RES_KEYS.concat(FOOD_KEYS).map(k=>[k,0])),starters:0,owned:WEAPONS.map((_,i)=>i===0),weapon:0,tools:{axe:0,pick:0},shield:0,armor:0,raft:0,rod:0,build:false,piece:0,up:{heart:0,lantern:0},eatWarn:-99,stepT:0,nearCraft:false,cookT:1.2}}}
 const me=()=>S.players[S.meId];
 function actAs(pl){S.player=pl}
 const plist=()=>Object.values(S.players);
@@ -1094,8 +1101,18 @@ function drawDude(c,p){
   c.fillStyle='#2e3a5c';c.fillRect(x-5,y+3+mv*1.5,4,7-mv*1.5);c.fillRect(x+1,y+3-mv*1.5,4,7+mv*1.5);
   c.fillStyle=blink?'#fff':(p.col||'#e0703a');c.fillRect(x-7,y-6,14,11);c.fillStyle=blink?'#fff':(p.col2||'#b85426');c.fillRect(x-7,y+2,14,3);// MP: each player's shirt color
   c.fillStyle='#5b3a20';c.fillRect(x-7,y+1,14,2);
+  const ar=!blink&&p.inv?ARMORS[p.inv.armor||0]:null;
+  if(ar){// chest plate with shoulder pads and a shine
+    c.fillStyle=ar.rim;c.fillRect(x-8,y-6,16,9);c.fillStyle=ar.col;c.fillRect(x-6,y-5,12,7);c.fillRect(x-9,y-6,3,4);c.fillRect(x+6,y-6,3,4);
+    c.fillStyle=ar.rim;c.fillRect(x-1,y-5,2,7);c.fillStyle='rgba(255,255,255,.4)';c.fillRect(x-5,y-4,2,3);
+    c.fillStyle=p.col||'#e0703a';c.fillRect(x-7,y+1,14,2);// a belt in your own color, so players still tell each other apart
+    c.fillStyle=ar.rim;c.fillRect(x-5,y+3+mv*1.5,4,2);c.fillRect(x+1,y+3-mv*1.5,4,2)}// knee guards
   c.fillStyle=blink?'#fff':'#f2c29b';c.fillRect(x-6,y-17,12,11);
-  c.fillStyle='#4a2e1f';c.fillRect(x-7,y-19,14,5);c.fillRect(x-7,y-17,3,5);
+  if(ar){// helmet instead of hair
+    c.fillStyle=ar.rim;c.fillRect(x-7,y-20,14,6);c.fillRect(x-7,y-17,2,7);c.fillRect(x+5,y-17,2,7);
+    c.fillStyle=ar.col;c.fillRect(x-6,y-20,12,4);c.fillStyle='rgba(255,255,255,.45)';c.fillRect(x-4,y-19,4,1);
+    if(ar.lvl>=3){c.fillStyle=ar.lvl>=5?'#ffd34a':ar.rim;c.fillRect(x-1,y-23,2,4)}}// a crest on the fancy ones
+  else{c.fillStyle='#4a2e1f';c.fillRect(x-7,y-19,14,5);c.fillRect(x-7,y-17,3,5)}
   if(Math.sin(p.aim)>-0.6){c.fillStyle='#1a1a1a';c.fillRect(x-3+fx*2,y-12,2,3);c.fillRect(x+2+fx*2,y-12,2,3)}
   if(S.up.lantern){c.fillStyle='#ffd34a';c.fillRect(x+6,y-2,4,5)}
 }
@@ -1111,6 +1128,11 @@ function shieldIcon(sh,size=40){const c=document.createElement('canvas');c.width
   x.fillStyle=sh.rim;x.beginPath();x.moveTo(6,5);x.lineTo(26,5);x.lineTo(26,16);x.quadraticCurveTo(26,26,16,30);x.quadraticCurveTo(6,26,6,16);x.fill();
   x.fillStyle=sh.col;x.beginPath();x.moveTo(8,7);x.lineTo(24,7);x.lineTo(24,16);x.quadraticCurveTo(24,24,16,27);x.quadraticCurveTo(8,24,8,16);x.fill();
   x.fillStyle=sh.rim;x.fillRect(15,7,2,19);x.fillRect(8,14,16,2);x.fillStyle='rgba(255,255,255,.3)';x.fillRect(9,8,3,6);return c}
+function armorIcon(ar,size=40){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);
+  x.fillStyle=ar.rim;x.fillRect(6,8,20,18);x.fillRect(3,8,6,7);x.fillRect(23,8,6,7);
+  x.fillStyle=ar.col;x.fillRect(8,10,16,14);x.fillRect(4,9,4,5);x.fillRect(24,9,4,5);
+  x.fillStyle='#1b2130';x.fillRect(12,8,8,4);x.fillStyle=ar.rim;x.fillRect(15,12,2,12);x.fillRect(8,20,16,2);
+  x.fillStyle='rgba(255,255,255,.4)';x.fillRect(9,11,3,5);return c}
 function drawPlayerWeapon(c,p){
   const w=WEAPONS[S.weapon];let a=p.aim;
   if(p.swing&&w.arc){const k=1-p.swing.t/p.swing.max;a=p.swing.ang-w.arc/2+w.arc*k}
@@ -1380,6 +1402,7 @@ function renderInv(){
   const tl=(kind)=>{const l=v.tools[kind];return l?{icon:toolIcon({kind,lvl:l}),name:toolName({kind,lvl:l})}:{icon:null,name:kind==='axe'?'No axe':'No pickaxe'}};
   for(const kind of ['axe','pick']){const t=tl(kind);cell(g,t.icon,t.name,null,kind==='axe'?'Chops trees':'Mines rock and ore')}
   cell(g,v.shield?shieldIcon(SHIELDS[v.shield],32):null,v.shield?SHIELDS[v.shield].name:'No shield',null,'Hold Shift to block');
+  cell(g,v.armor?armorIcon(ARMORS[v.armor],32):null,v.armor?ARMORS[v.armor].name:'No armor',null,v.armor?'Takes '+Math.round(ARMORS[v.armor].def*100)+'% off every hit':'Craft it at a Crafting Table');
   cell(g,v.raft?raftIcon(RAFTS[v.raft],32):null,v.raft?RAFTS[v.raft].name:'No raft',null,'R at the shore');
   cell(g,v.rod?rodIcon(RODS[v.rod],32):null,v.rod?RODS[v.rod].name:'No fishing rod',null,'G on your raft');
   cell(g,null,'Fire Starters',v.starters,'Relights the campfire');
@@ -1435,6 +1458,16 @@ function renderCraft(L0,R0){// MP: L0/R0 = off-screen containers, used by the ho
     const b=document.createElement('button');b.className='btn sm'+(own?' ghost':'');b.textContent=own?'Owned':'Craft';
     const can=!own&&prev&&ok&&hasCost(sh.cost);b.disabled=!can;
     b.dataset.k='shield:'+lv;b.onclick=()=>{if(!can)return;pay(sh.cost);S.shield=lv;sfx('craft');toast(sh.name+' crafted! Hold '+(isTouch?'Block':'Shift or right-click')+' to block.',3);renderCraft()};
+    row.appendChild(b);L.appendChild(row)}
+  const sa=document.createElement('div');sa.className='sec';sa.textContent='Armor';L.appendChild(sa);
+  const an=document.createElement('p');an.className='have';an.textContent='You wear your best armor all the time. It takes a share off every hit, from any side, on top of your shield.';L.appendChild(an);
+  for(let lv=1;lv<ARMORS.length;lv++){const ar=ARMORS[lv],own=S.armor>=lv,prev=S.armor>=lv-1;if(own&&S.armor>lv)continue;
+    const row=document.createElement('div');row.className='item';
+    row.innerHTML=`<span></span><div class="meta"><b>${ar.name}</b><small>${ar.desc}${!prev?' Make the '+ARMORS[lv-1].name+' first.':''}</small>${own?'':`<div class="costs">${costHTML(ar.cost)}</div>`}</div>`;
+    row.firstChild.appendChild(armorIcon(ar));
+    const b=document.createElement('button');b.className='btn sm'+(own?' ghost':'');b.textContent=own?'Worn':'Craft';
+    const can=!own&&prev&&ok&&hasCost(ar.cost);b.disabled=!can;
+    b.dataset.k='armor:'+lv;b.onclick=()=>{if(!can)return;pay(ar.cost);S.armor=lv;sfx('craft');toast(ar.name+' crafted! You are wearing it now. '+ar.desc,3);renderCraft()};
     row.appendChild(b);L.appendChild(row)}
   const sw=document.createElement('div');sw.className='sec';sw.textContent='Weapons';L.appendChild(sw);
   WEAPONS.forEach((w,i)=>{const own=S.owned[i],eq=S.weapon===i;const row=document.createElement('div');row.className='item';
@@ -2029,6 +2062,7 @@ function hurtPlayer(dmg,ang,pl){
     sfx('block');puff(p.x+Math.cos(p.aim)*10,p.y-4+Math.sin(p.aim)*8,'#fff3b0',6,90,0,2,.25);ftext(p.x,p.y-30,'Blocked!','#fff3b0');
     if(dmg<.5){p.hurt=.2;return}}
   if(p.buffs&&p.buffs.tough>0)dmg*=.65;// Tough buff
+  {const ar=ARMORS[p.inv.armor||0];if(ar)dmg*=1-ar.def}// armor: works from every side
   p.hp-=dmg;p.hurt=.45;if(p===me())S.shake=Math.min(10,S.shake+dmg*.4);// MP: only shake the hurt player's screen
   moveEntity(p,Math.cos(ang)*14,Math.sin(ang)*14,false,true);puff(p.x,p.y-6,'#c0392b',6,90,0,3,.35);sfx('hurt');
   if(p.hp<=0)playerDown(p);// MP: solo still ends the game here
@@ -2729,7 +2763,7 @@ function toastPlaceWhy(i){const b=BUILDS[S.piece];if(now-(NET.whyT||-9)<2)return
   else if(!S.bp[b.ob])toast(b.name+" is locked. Unlock it at a Builder's Bench.",2.5,true);
   else if(!hasCost(b.cost))toast('Not enough materials for a '+b.name+'.',2,true)}
 function nearAnyPlayer(e,R=26*T){for(const q of plist())if(Math.abs(q.x-e.x)<R&&Math.abs(q.y-e.y)<R*.8)return true;return false}
-const invOf=q=>{const v=q.inv;return {res:v.res,starters:v.starters,owned:v.owned,tools:v.tools,shield:v.shield,raft:v.raft,rod:v.rod,up:v.up}};// MP: each player's own items
+const invOf=q=>{const v=q.inv;return {res:v.res,starters:v.starters,owned:v.owned,tools:v.tools,shield:v.shield,armor:v.armor,raft:v.raft,rod:v.rod,up:v.up}};// MP: each player's own items
 const rosterOf=()=>plist().map(q=>({id:q.id,name:q.name,col:q.col}));
 
 // ----- host: snapshot (about 15 times a second). Format is documented in README.md -----
@@ -2737,7 +2771,7 @@ function buildSnap(){
   const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters]};
   s.P=plist().map(q=>[q.id,q.x|0,q.y|0,r2(q.aim),Math.ceil(q.hp),q.maxHp,Math.ceil(q.food),
     (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
-    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs)]);
+    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0]);
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
     (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0),m.type==='boss'?m.lvl:m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
   s.K=S.marks.map(k=>[k.x|0,k.y|0,k.r,r2(k.t),r2(k.max),k.col]);
@@ -2802,7 +2836,7 @@ function applySnap(s){
   S.phase=S.time<.55?'day':S.time<.6?'dusk':S.time<.93?'night':'dawn';
   if(s.r){S.res=s.r;if(!$('craft').hidden)renderCraft();if(!$('house').hidden)renderHouse()}
   if(s.bp){S.bp=s.bp;renderHotbar()}
-  if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,raft:s.me.raft,rod:s.me.rod,up:s.me.up});if(!$('house').hidden)renderHouse();
+  if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,armor:s.me.armor||0,raft:s.me.raft,rod:s.me.rod,up:s.me.up});if(!$('house').hidden)renderHouse();
     if(!v.owned[v.weapon])v.weapon=0;NET.sentWpn=-1;renderHotbar();if(!$('craft').hidden)renderCraft()}
   if(s.fx)applyFx(s.fx);
   for(const K of ['P','M','A','V']){const m=new Map();for(const e of s[K]||[])m.set(e[0],e);s['_'+K]=m}
@@ -2829,7 +2863,7 @@ function interpEnts(dt){
   for(const e of b.P||[]){const id=e[0];if(id===S.meId)continue;const q=S.players[id];if(!q)continue;const o=a._P&&a._P.get(id);
     q.x=o?L(o[1],e[1]):e[1];q.y=o?L(o[2],e[2]):e[2];q.aim=e[3];q.hp=e[4];q.maxHp=e[5];q.food=e[6];const f=e[7];
     q.moving=!!(f&1);q.blocking=!!(f&2);q.raft=!!(f&4);q.dead=!!(f&8);if(f&16&&q.hurt<=0)q.hurt=.3;q.inMenu=!!(f&32);q.riding=!!(f&512);q.horseCoat=e[15]||0;q.buffs=unpackBuffs(e[16]);
-    Object.assign(q.inv,{weapon:e[8],shield:e[9],raft:e[10],rod:e[11]});q.inv.up.lantern=e[12];
+    Object.assign(q.inv,{weapon:e[8],shield:e[9],raft:e[10],rod:e[11],armor:e[17]||0});q.inv.up.lantern=e[12];
     q.fish=e[13]?{x:e[13][0],y:e[13][1],bite:f&128?1:0}:null;
     if(f&64&&!q.swing){const wp=WEAPONS[q.inv.weapon];q.atk=.2;if(wp.arc&&wp.kind!=='bow'&&wp.kind!=='staff')q.swing={t:.16,max:.16,ang:q.aim,range:wp.range}}
     if(q.moving)q.walk+=dt*14;q.hurt-=dt;q.atk-=dt;if(q.swing){q.swing.t-=dt;if(q.swing.t<=0)q.swing=null}}

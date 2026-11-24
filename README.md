@@ -47,6 +47,20 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | Watch Tower (fits 2) | Archer | Sleeps by day, shoots monsters from the top of the tower at night. If a tame horse is free nearby, rides out with you instead (faster, 50% more damage) |
 | Stable (fits 1) | Breeder | Catches wild animals (horses too), keeps them in front of the stable and breeds them. When the pen gets crowded, extra animals become beef, pork and meat for your stores. Foals born in the pen are tame and yours to ride |
 
+## Armor
+
+Craft armor at a Crafting Table (C). You always wear your best armor once it's made, and it takes a share off every hit from any side, on top of your shield and the Tough buff. Each kind needs the one before it.
+
+| Armor | Cost | Takes off every hit |
+|---|---|---|
+| Bone Armor | 10 bones, 6 wood | 15% |
+| Iron Armor | 10 iron, 4 coal | 30% |
+| Gold Armor | 8 gold, 4 iron | 42% |
+| Crystal Armor | 8 crystal, 4 gold | 52% |
+| Ruby Armor | 6 ruby, 3 crystal, 3 gold | 62% |
+
+In co-op, armor belongs to whoever made it, and a belt in your own color shows over it.
+
 ## Cooking Pot
 
 Build a **Cooking Pot** and click it. Put in 4 ingredients (meat, fish, fruit or berries), and you get a special meal in your inventory. Eat it (from the inventory) for food, health and buffs:
