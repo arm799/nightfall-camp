@@ -96,7 +96,7 @@ Every ore rock you finish mining has a 1 in 4 chance to drop a **shard** (miner 
 | Ruby | Life | Life ... | **Healing Bloom**: heals you, your friends and villagers nearby. Its hits also heal you a little | 16 s |
 | Opal | Void | Void ... | **Shadow Dash**: dash forward through monsters, hurting all of them. Nothing can hit you mid-dash | 6 s |
 
-Abilities hit harder with stronger weapons. Shard weapons glow in their element's color, and the ability's countdown shows under your food bar.
+Abilities hit harder with stronger weapons. Shard weapons glow in their element's color, and the ability's countdown shows under your food bar. Every move has its own animation (rings of fire, cracking ground with lava, jagged lightning, meteors falling from the sky, a spinning whirlpool, blooming petals, void afterimages...), and they glow in the dark.
 
 **Bows and the Crystal Staff** get different moves from the same shards:
 
