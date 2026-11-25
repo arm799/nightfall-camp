@@ -24,6 +24,7 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | C | Craft |
 | E / I / Tab | Inventory (eat a chosen food or meal, switch weapons, see your gear) |
 | V | Ability move of a shard weapon (made at a Forge) |
+| Z | Armor move of shard armor (made at a Forge) |
 | X | Next to a horse: feed it apples to tame it, then ride it (X again to get off). Next to the campfire: add wood |
 | F | Eat |
 | R | Get on or off your raft |
@@ -96,6 +97,28 @@ Every ore rock you finish mining has a 1 in 4 chance to drop a **shard** (miner 
 | Opal | Void | Void ... | **Shadow Dash**: dash forward through monsters, hurting all of them. Nothing can hit you mid-dash | 6 s |
 
 Abilities hit harder with stronger weapons. Shard weapons glow in their element's color, and the ability's countdown shows under your food bar.
+
+**Bows and the Crystal Staff** get different moves from the same shards:
+
+| Shard | Ranged move (V) | Ready again after |
+|---|---|---|
+| Fire | **Meteor Rain**: five fireballs crash down where you aim and burn what they hit | 10 s |
+| Earth | **Boulder Toss**: a huge boulder rolls through monsters and stuns them | 8 s |
+| Storm | **Thunder Volley**: a fan of seven lightning bolts | 7 s |
+| Water | **Whirlpool**: opens where you aim and drags monsters in for 3 seconds | 10 s |
+| Life | **Leech Shot**: three arrows that heal you for part of their damage | 8 s |
+| Void | **Blink**: teleport up to 6 tiles and blast the monsters where you land | 7 s |
+
+**Armor** can be forged too: pick your armor in the Forge instead of a weapon. Shard armor gives an always-on bonus and an armor move on **Z** (or the **Guard** button). The shard stays on your armor when you craft a better one.
+
+| Shard | Always on | Armor move (Z) | Ready again after |
+|---|---|---|---|
+| Fire | Monsters that hit you catch fire | **Inferno Aura**: flames burn every monster near you for 6 s | 20 s |
+| Earth | Another 10% off every hit | **Stone Skin**: 80% less damage and no knockback for 6 s | 22 s |
+| Storm | 10% faster | **Static Burst**: zap and stun monsters around you, then run 40% faster for 5 s | 18 s |
+| Water | 25% slower hunger | **Healing Rain**: heal 8 health a second for 5 s | 24 s |
+| Life | Heal 1 health a second | **Second Wind**: heal half your health at once | 40 s |
+| Void | 15% chance to dodge a hit | **Phase Shift**: nothing can hurt you for 3 s | 25 s |
 
 ## Cooking Pot
 

@@ -198,6 +198,7 @@ body.touch .slot .cost{font-size:9px}
       <button class="tb" id="tFuel">Use</button>
       <button class="tb" id="tInv">Bag</button>
       <button class="tb" id="tSkill">Skill</button>
+      <button class="tb" id="tGuard">Guard</button>
     </div>
   </div>
 </div>
@@ -216,7 +217,8 @@ body.touch .slot .cost{font-size:9px}
       <kbd>B</kbd><span>Build mode: click to place, right-click to remove</span>
       <kbd>F</kbd><span>Eat. Stand by a fire to cook raw meat</span>
       <kbd>E / I</kbd><span>Inventory: see everything you carry, eat a chosen food, switch weapons</span>
-      <kbd>V</kbd><span>Ability move of a shard weapon (made at a Forge): Fire Ring, Quake Slam, Chain Lightning, Tidal Wave, Healing Bloom or Shadow Dash</span>
+      <kbd>V</kbd><span>Ability move of a shard weapon (made at a Forge). Swords, spears and axes: Fire Ring, Quake Slam, Chain Lightning, Tidal Wave, Healing Bloom, Shadow Dash. Bows and staffs: Meteor Rain, Boulder Toss, Thunder Volley, Whirlpool, Leech Shot, Blink</span>
+      <kbd>Z</kbd><span>Armor move of shard armor: Inferno Aura, Stone Skin, Static Burst, Healing Rain, Second Wind or Phase Shift</span>
       <kbd>X</kbd><span>Next to a horse: feed it apples to tame it, then ride it (X again to get off). Next to the campfire: add wood. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>
       <kbd>C</kbd><span>Craft (stand next to a Crafting Table)</span>
       <kbd>Q</kbd><span>Next weapon</span>
@@ -503,6 +505,28 @@ const SHARD_OF={20:'fire',21:'earth',22:'storm',3:'water',39:'life',55:'void'};/
 const SHARD_CHANCE=.25,FORGE_SHARDS=3;
 const elemOf=(inv,i)=>inv&&inv.elem?inv.elem[i]:undefined;
 const wName=(i,inv)=>{const e=elemOf(inv,i);return (e?ELEMS[e].adj+' ':'')+WEAPONS[i].name};
+// bows and staffs get a different move for each shard
+const RANGED_MOVES={
+  fire: {move:'Meteor Rain',   cd:10,desc:'Five fireballs crash down where you aim, burning everything they hit.'},
+  earth:{move:'Boulder Toss',  cd:8, desc:'Hurl a huge boulder that rolls through monsters and stuns them.'},
+  storm:{move:'Thunder Volley',cd:7, desc:'Fire a fan of seven lightning bolts.'},
+  water:{move:'Whirlpool',     cd:10,desc:'A whirlpool opens where you aim and drags monsters into it for 3 seconds.'},
+  life: {move:'Leech Shot',    cd:8, desc:'Three arrows that heal you for part of the damage they do.'},
+  void: {move:'Blink',         cd:7, desc:'Teleport up to 6 tiles where you aim and blast the monsters where you land.'}};
+const isRanged=w=>w.kind==='bow'||w.kind==='staff';
+const wMove=(i,el)=>{const E=ELEMS[el],R=isRanged(WEAPONS[i])?RANGED_MOVES[el]:null;return {move:R?R.move:E.move,cd:R?R.cd:E.cd,desc:R?R.desc:E.desc,col:E.col}};
+// armor with a shard: an always-on bonus, plus an armor move on Z (or the Guard button)
+const ARMOR_MOVES={
+  fire: {move:'Inferno Aura', cd:20,passive:'Monsters that hit you catch fire.',desc:'For 6 seconds, flames around you burn every monster that comes close.'},
+  earth:{move:'Stone Skin',   cd:22,passive:'Takes another 10% off every hit.',desc:'For 6 seconds you take 80% less damage and can\'t be knocked back.'},
+  storm:{move:'Static Burst', cd:18,passive:'You move 10% faster.',desc:'Zap and stun every monster around you, then run 40% faster for 5 seconds.'},
+  water:{move:'Healing Rain', cd:24,passive:'You get hungry 25% slower.',desc:'Rain heals you 8 health a second for 5 seconds.'},
+  life: {move:'Second Wind',  cd:40,passive:'You slowly heal, 1 health a second.',desc:'Instantly heal half your health and shake off any chill.'},
+  void: {move:'Phase Shift',  cd:25,passive:'15% chance to dodge a hit completely.',desc:'Fade out for 3 seconds: nothing can hurt you.'}};
+const unpackFx=a=>{const o={};if(a)FX_KEYS.forEach((k,j)=>{if(a[j]>0)o[k]=a[j]});return o};// MP
+const FX_KEYS=['inferno','stone','haste','rain','phase'],FX_NAME={inferno:'Inferno',stone:'Stone Skin',haste:'Haste',rain:'Healing Rain',phase:'Phased'};// active armor effects (timers in p.fx)
+const armorName=inv=>{const a=ARMORS[inv.armor||0];if(!a)return 'No armor';return (inv.armorElem?ELEMS[inv.armorElem].adj+' ':'')+a.name};
+const armSpd=p=>(p.fx&&p.fx.haste>0?1.4:1)*(p.inv&&p.inv.armorElem==='storm'?1.1:1);
 // Rafts: press R at the shore to launch, R again near land to get off. Better materials = faster raft.
 const RAFTS=[null,
   {name:'Wood Raft',cost:{wood:12},spd:70,col:'#a06a36'},
@@ -735,13 +759,13 @@ const NET={on:false,host:false,client:false,code:'',name:'',peers:{},lobby:[],se
 // working for right now (each player in turn during update, "me" for camera/HUD/render). Fields that belong
 // to one player (weapons, tools, raft, build mode...) live in player.inv; S.weapon etc. still work because
 // they are getters that read and write the acting player's copy.
-const PERP=['res','starters','owned','weapon','tools','shield','armor','elem','raft','rod','build','piece','up','eatWarn','stepT','nearCraft','cookT'];// MP: res too: players don't share items
+const PERP=['res','starters','owned','weapon','tools','shield','armor','elem','armorElem','raft','rod','build','piece','up','eatWarn','stepT','nearCraft','cookT'];// MP: res too: players don't share items
 const MP_COLS=['#e0703a','#3a7ae0','#3aa04a','#9a4ad0'];
 function shade(hex,f){const n=parseInt(hex.slice(1),16),r=(n>>16)*f|0,g=((n>>8)&255)*f|0,b=(n&255)*f|0;return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
 function makePlayer(id,name,col,k){const off=[[0,0],[-1.5,0],[1.5,0],[0,1.4]][k%4];
   return {id,name,col,col2:col==='#e0703a'?'#b85426':shade(col,.8),x:(W/2+.5+off[0])*T,y:(H/2+2.5+off[1])*T,r:9,hp:100,maxHp:100,food:100,aim:Math.PI/2,atk:0,hurt:0,walk:0,moving:false,swing:null,
     raft:false,fish:null,buffs:{},blocking:false,dead:false,respawnT:0,inMenu:false,in:{mx:0,my:0,aim:Math.PI/2,atk:0,blk:0,place:-1},
-    inv:{res:Object.fromEntries(RES_KEYS.concat(FOOD_KEYS,SHARD_KEYS).map(k=>[k,0])),starters:0,owned:WEAPONS.map((_,i)=>i===0),weapon:0,tools:{axe:0,pick:0},shield:0,armor:0,elem:{},raft:0,rod:0,build:false,piece:0,up:{heart:0,lantern:0},eatWarn:-99,stepT:0,nearCraft:false,cookT:1.2}}}
+    inv:{res:Object.fromEntries(RES_KEYS.concat(FOOD_KEYS,SHARD_KEYS).map(k=>[k,0])),starters:0,owned:WEAPONS.map((_,i)=>i===0),weapon:0,tools:{axe:0,pick:0},shield:0,armor:0,elem:{},armorElem:null,raft:0,rod:0,build:false,piece:0,up:{heart:0,lantern:0},eatWarn:-99,stepT:0,nearCraft:false,cookT:1.2}}}
 const me=()=>S.players[S.meId];
 function actAs(pl){S.player=pl}
 const plist=()=>Object.values(S.players);
@@ -979,7 +1003,7 @@ function setHint(){
   if(isTouch)return;
   $('hint').innerHTML=S.build
     ?'<b>Click</b> place · <b>Right-click</b> remove · <b>1–0</b>, <b>Q</b> or wheel pick piece · <b>B</b> back to weapons'
-    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–7</b> weapons · <b>F</b> eat · <b>E</b> inventory · <b>V</b> ability · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> sound';
+    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–7</b> weapons · <b>F</b> eat · <b>E</b> inventory · <b>V</b> / <b>Z</b> abilities · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> sound';
 }
 
 // ---------- drawing primitives ----------
@@ -1264,6 +1288,15 @@ function armorIcon(ar,size=40){const c=document.createElement('canvas');c.width=
   x.fillStyle=ar.col;x.fillRect(8,10,16,14);x.fillRect(4,9,4,5);x.fillRect(24,9,4,5);
   x.fillStyle='#1b2130';x.fillRect(12,8,8,4);x.fillStyle=ar.rim;x.fillRect(15,12,2,12);x.fillRect(8,20,16,2);
   x.fillStyle='rgba(255,255,255,.4)';x.fillRect(9,11,3,5);return c}
+// armor moves you can see: inferno flames, stone skin, healing rain, haste streaks, and a shimmer on shard armor
+function playerFx(c,q){
+  const fx=q.fx||{},x=q.x,y=q.y;
+  if(fx.stone>0){c.fillStyle='rgba(150,140,130,.5)';c.fillRect(x-8,y-20,16,30);c.fillStyle='rgba(90,84,78,.6)';c.fillRect(x-8,y-9,16,2);c.fillRect(x-2,y-20,2,30)}
+  if(fx.inferno>0){for(let k=0;k<10;k++){const a=now*2.5+k/10*TAU,r=1.5*T+Math.sin(now*9+k)*4;c.fillStyle=k%2?'#ff7a2a':'#ffd34a';c.fillRect(x+Math.cos(a)*r-2,y-4+Math.sin(a)*r*.7-3,4,5)}}
+  if(fx.rain>0){c.fillStyle='rgba(74,176,255,.25)';ell(c,x,y-44,16,5);c.fillStyle='#8ad0ff';for(let k=0;k<6;k++){const dx=((k*37+now*90)%28)-14,dy=((now*120+k*23)%38);c.fillRect(x+dx,y-40+dy,1,4)}}
+  if(fx.haste>0&&q.moving){c.fillStyle='rgba(255,225,74,.6)';for(let k=0;k<3;k++)c.fillRect(x-Math.cos(q.aim)*(14+k*7)-4,y-12+k*7,8,1)}
+  const ae=q.inv&&q.inv.armor&&q.inv.armorElem;if(ae&&Math.random()<.06&&S.parts.length<500)S.parts.push({x:x+rand(-8,8),y:y+rand(-16,4),vx:0,vy:-18,t:.6,max:.6,col:ELEMS[ae].col,s:2,g:0});
+}
 function drawPlayerWeapon(c,p){
   const w=WEAPONS[S.weapon];let a=p.aim;
   if(p.swing&&w.arc){const k=1-p.swing.t/p.swing.max;a=p.swing.ang-w.arc/2+w.arc*k}
@@ -1448,7 +1481,7 @@ function renderHotbar(){
       el.innerHTML=`<span class="k">${(i+1)%10}</span><span class="cost">${costStr(b.cost)}</span>`;el.insertBefore(objIcon(b.ob),el.lastChild);
       el.onclick=()=>selectPiece(i);noFocus(el);hb.appendChild(el)})}
   else WEAPONS.forEach((w,i)=>{const el=document.createElement('button');const own=S.owned[i];
-      el.className='slot'+(i===S.weapon?' on':'')+(own?'':' locked');const e=elemOf(S.player.inv,i);el.title=own?wName(i,S.player.inv)+(e?'. '+ELEMS[e].move+' ('+(isTouch?'Skill':'V')+')':''):w.name+' (craft it with C)';
+      el.className='slot'+(i===S.weapon?' on':'')+(own?'':' locked');const e=elemOf(S.player.inv,i);el.title=own?wName(i,S.player.inv)+(e?'. '+wMove(i,e).move+' ('+(isTouch?'Skill':'V')+')':''):w.name+' (craft it with C)';
       if(own&&e)el.style.boxShadow='inset 0 0 0 2px '+ELEMS[e].col;
       el.innerHTML=`<span class="k">${i+1}</span>`;el.appendChild(weaponIcon(w));
       el.onclick=()=>{if(own){S.weapon=i;renderHotbar()}else openCraft()};noFocus(el);hb.appendChild(el)});
@@ -1534,34 +1567,46 @@ function renderForge(){
     const s=document.createElement('span');s.textContent=name;el.appendChild(s);if(small){const sm=document.createElement('small');sm.textContent=small;el.appendChild(sm)}
     el.onclick=click;noFocus(el);sel.appendChild(el);return el};
   const WL=$('forgeW');WL.innerHTML='';
-  WEAPONS.forEach((w,i)=>{if(!v.owned[i])return;const e=elemOf(v,i),c=mk(WL,weaponIcon(w),wName(i,v),e?ELEMS[e].move:'No element',i===forgeW,()=>{forgeW=i;renderForge()});if(e)c.style.boxShadow='inset 0 0 0 2px '+ELEMS[e].col});
+  WEAPONS.forEach((w,i)=>{if(!v.owned[i])return;const e=elemOf(v,i),c=mk(WL,weaponIcon(w),wName(i,v),e?wMove(i,e).move:'No element',i===forgeW,()=>{forgeW=i;renderForge()});if(e)c.style.boxShadow='inset 0 0 0 2px '+ELEMS[e].col});
+  if(v.armor){const ae=v.armorElem,c=mk(WL,armorIcon(ARMORS[v.armor],32),armorName(v),ae?ARMOR_MOVES[ae].move:'No element',forgeW===-1,()=>{forgeW=-1;renderForge()});if(ae)c.style.boxShadow='inset 0 0 0 2px '+ELEMS[ae].col}
+  else{const n=document.createElement('div');n.className='cell zero';n.innerHTML='<span>No armor yet</span><small>Craft armor to forge it</small>';WL.appendChild(n)}
+  if(forgeW===-1&&!v.armor)forgeW=v.weapon;
   const SL=$('forgeS');SL.innerHTML='';
-  for(const e of ELEM_KEYS){const k=e+'shard',E=ELEMS[e],c=mk(SL,resIcon(k),E.name+' Shard',E.move+' (from '+E.ore+')',e===forgeE,()=>{forgeE=e;renderForge()});
+  for(const e of ELEM_KEYS){const k=e+'shard',E=ELEMS[e],c=mk(SL,resIcon(k),E.name+' Shard',(forgeW===-1?ARMOR_MOVES[e].move:wMove(forgeW,e).move)+' (from '+E.ore+')',e===forgeE,()=>{forgeE=e;renderForge()});
     const b=document.createElement('b');b.textContent=R[k];c.insertBefore(b,c.children[1]);if(R[k]<FORGE_SHARDS)c.classList.add('zero')}
   const out=$('forgeResult');out.innerHTML='';
-  if(forgeE===null){const n=document.createElement('p');n.className='have';n.textContent='Mine coal, iron, gold, crystal, ruby or opal: each rock you break has a chance to drop a shard.';out.appendChild(n);return}
-  const E=ELEMS[forgeE],w=WEAPONS[forgeW],have=R[forgeE+'shard'],same=elemOf(v,forgeW)===forgeE,row=document.createElement('div');row.className='item';
-  row.innerHTML=`<span></span><div class="meta"><b style="color:${E.col}">${E.adj} ${w.name}</b><small><b>${E.move}</b> (${K}): ${E.desc} Ready again after ${E.cd}s.</small></div>`;row.firstChild.appendChild(weaponIcon(w));
+  if(forgeE===null){const n=document.createElement('p');n.className='have';n.textContent='Mine coal, iron, gold, crystal, ruby or opal: each rock you break has a chance to drop a shard. Bows and staffs get different moves from swords, and armor gets its own move on '+(isTouch?'Guard':'Z')+'.';out.appendChild(n);return}
+  const E=ELEMS[forgeE],have=R[forgeE+'shard'],arm=forgeW===-1,same=arm?v.armorElem===forgeE:elemOf(v,forgeW)===forgeE,row=document.createElement('div');row.className='item';
+  if(arm){const A=ARMOR_MOVES[forgeE];
+    row.innerHTML=`<span></span><div class="meta"><b style="color:${E.col}">${E.adj} ${ARMORS[v.armor].name}</b><small>Always: ${A.passive} <b>${A.move}</b> (${isTouch?'Guard':'Z'}): ${A.desc} Ready again after ${A.cd}s. Stays on your armor when you craft better armor.</small></div>`;row.firstChild.appendChild(armorIcon(ARMORS[v.armor]))}
+  else{const w=WEAPONS[forgeW],M=wMove(forgeW,forgeE);
+    row.innerHTML=`<span></span><div class="meta"><b style="color:${E.col}">${E.adj} ${w.name}</b><small><b>${M.move}</b> (${K}): ${M.desc} Ready again after ${M.cd}s.</small></div>`;row.firstChild.appendChild(weaponIcon(w))}
   const b=document.createElement('button');b.className='btn sm';b.textContent=same?'Already has it':have<FORGE_SHARDS?'Need '+FORGE_SHARDS+' shards ('+have+')':'Forge';b.disabled=same||have<FORGE_SHARDS;noFocus(b);
   b.onclick=()=>{if(NET.client){netAct(['forge',forgeOpen,forgeW,forgeE]);setTimeout(renderForge,350);return}forgeWeapon(forgeOpen,forgeW,forgeE);renderForge()};
   row.appendChild(b);out.appendChild(row)}
 // runs as the forging player (MP: the host checks)
 function forgeWeapon(i,wi,el){
+  if(wi===-1){// armor
+    if(S.o[i]!==58||!ELEMS[el]||!S.armor)return;const k=el+'shard';if(S.res[k]<FORGE_SHARDS){toast('You need '+FORGE_SHARDS+' '+ELEMS[el].name+' Shards.',2);sfx('deny');return}
+    S.res[k]-=FORGE_SHARDS;S.armorElem=el;const E=ELEMS[el],A=ARMOR_MOVES[el],x=(i%W)*T+16,y=(i/W|0)*T+10;
+    puff(x,y,E.col,18,90,-50,4,.9);puff(x,y+6,'#ffd34a',8,120,0,3,.5);sfx('build');sfx('magic');ftext(x,y-26,E.adj+' '+ARMORS[S.armor].name+'!',E.col);
+    toast('You forged '+E.adj+' '+ARMORS[S.armor].name+'! '+A.passive+' Press '+(isTouch?'Guard':'Z')+' for '+A.move+'.',5);return}
   if(S.o[i]!==58||!ELEMS[el]||!S.owned[wi])return;const k=el+'shard';if(S.res[k]<FORGE_SHARDS){toast('You need '+FORGE_SHARDS+' '+ELEMS[el].name+' Shards.',2);sfx('deny');return}
   S.res[k]-=FORGE_SHARDS;S.elem=Object.assign({},S.elem,{[wi]:el});const E=ELEMS[el],x=(i%W)*T+16,y=(i/W|0)*T+10;
   puff(x,y,E.col,18,90,-50,4,.9);puff(x,y+6,'#ffd34a',8,120,0,3,.5);sfx('build');sfx('magic');ftext(x,y-26,E.adj+' '+WEAPONS[wi].name+'!',E.col);
-  toast('You forged the '+E.adj+' '+WEAPONS[wi].name+'! Hold it and press '+(isTouch?'Skill':'V')+' for '+E.move+'.',4)}
+  toast('You forged the '+E.adj+' '+WEAPONS[wi].name+'! Hold it and press '+(isTouch?'Skill':'V')+' for '+wMove(wi,el).move+'.',4)}
 // ---------- ability moves (V / Skill) ----------
 function useAbility(){
   if(NET.client){netAct(['abil']);return}// MP: the host does it for me
   if(!S||S.over)return;const p=S.player;if(p.dead)return;
   const el=elemOf(p.inv,S.weapon),K=isTouch?'Skill':'V';
   if(!el){if(now-(p.abilWarn||-9)>2){p.abilWarn=now;toast('This weapon has no shard power. Put '+FORGE_SHARDS+' shards into it at a Forge, then press '+K+'.',3.5)}sfx('deny');return}
-  const E=ELEMS[el];if(p.abilT>0){if(now-(p.abilWarn||-9)>1){p.abilWarn=now;toast(E.move+' is ready again in '+Math.ceil(p.abilT)+'s.',1.5)}return}
-  p.abilT=E.cd;const w=WEAPONS[S.weapon],base=Math.max(16,w.dmg)*(p.buffs&&p.buffs.strong>0?1.4:1),L=layerOf(p),ca=Math.cos(p.aim),sa=Math.sin(p.aim);
+  const E=ELEMS[el],M=wMove(S.weapon,el);if(p.abilT>0){if(now-(p.abilWarn||-9)>1){p.abilWarn=now;toast(M.move+' is ready again in '+Math.ceil(p.abilT)+'s.',1.5)}return}
+  p.abilT=M.cd;const w=WEAPONS[S.weapon],base=Math.max(16,w.dmg)*(p.buffs&&p.buffs.strong>0?1.4:1),L=layerOf(p),ca=Math.cos(p.aim),sa=Math.sin(p.aim);
   const near=Rr=>S.mons.filter(m=>!m.dead&&layerOf(m)===L&&Math.hypot(m.x-p.x,m.y-p.y)<Rr);
   const ang=m=>Math.atan2(m.y-p.y,m.x-p.x);
-  ftext(p.x,p.y-42,E.move+'!',E.col);
+  ftext(p.x,p.y-42,M.move+'!',E.col);
+  if(isRanged(w)){rangedMove(p,el,base,ca,sa,L);return}
   if(el==='fire'){const R=3.2*T;addMark(p.x,p.y,R,.4,'255,120,40');for(let k=0;k<14;k++){const a=k/14*TAU;puff(p.x+Math.cos(a)*R*.85,p.y+Math.sin(a)*R*.85,k%2?'#ff7a2a':'#ffd34a',3,60,-80,4,.7)}
     for(const m of near(R+10)){hitMonster(m,base*1.6,ang(m),230);m.fireT=4;m.fireDmg=base*.25}sfx('relight');sfx('crackle')}
   else if(el==='earth'){const R=3.5*T;addMark(p.x,p.y,R,.45,'200,150,80');S.shake=Math.max(S.shake,8);for(let k=0;k<12;k++){const a=k/12*TAU;puff(p.x+Math.cos(a)*R*.7,p.y+Math.sin(a)*R*.7,'#a07a48',3,110,200,4,.6)}
@@ -1581,6 +1626,44 @@ function useAbility(){
       for(const m of near(30))if(!hit.has(m)){hit.add(m);hitMonster(m,base*2,p.aim,200)}if(r.blocked)break}
     sfx('staff');sfx('swing')}
 }
+// bow and staff moves (V)
+function rangedMove(p,el,base,ca,sa,L){
+  const aimAt=d=>({x:p.x+ca*d,y:p.y+sa*d}),shot=(a,o)=>S.proj.push(Object.assign({x:p.x+Math.cos(a)*14,y:p.y-4+Math.sin(a)*14,vx:Math.cos(a)*560,vy:Math.sin(a)*560,owner:'p',life:.9,pierce:1,r:5,hit:new Set()},o));
+  if(el==='fire'){const c=aimAt(5*T);for(let k=0;k<5;k++){const a=Math.random()*TAU,d=k?rand(.4,1.6)*T:0,x=c.x+Math.cos(a)*d,y=c.y+Math.sin(a)*d;
+      S.marks.push({x,y,r:1.3*T,t:.55+k*.18,max:.55+k*.18,col:'255,120,40',dmg:0,kind:'meteor',mdmg:base*1.3,burn:base*.2})}sfx('cast');sfx('relight')}
+  else if(el==='earth'){shot(p.aim,{kind:'rock',dmg:base*1.8,pierce:6,r:14,kb:420,stun:2,life:1.1,vx:ca*380,vy:sa*380});sfx('break')}
+  else if(el==='storm'){for(let k=-3;k<=3;k++)shot(p.aim+k*.16,{kind:'bolt',dmg:base*.8,pierce:2,r:6});sfx('magic');sfx('staff')}
+  else if(el==='water'){const c=aimAt(4*T);S.marks.push({x:c.x,y:c.y,r:2.6*T,t:3,max:3,col:'74,176,255',dmg:0,kind:'whirl',mdmg:base*.25,tick:0,L});sfx('splash');sfx('paddle')}
+  else if(el==='life'){for(let k=-1;k<=1;k++)shot(p.aim+k*.14,{kind:'arrow',dmg:base*1.1,leech:p.id});sfx('bow');sfx('magic')}
+  else if(el==='void'){const sx=p.x,sy=p.y;let bx=p.x,by=p.y;for(let s=1;s<=24;s++){const x=sx+ca*s*8,y=sy+sa*s*8;if(hitTile(x,y,p.r,true)!==-1||layerAt(x,y)!==L)continue;bx=x;by=y}
+    for(let s=0;s<6;s++)puff(sx+(bx-sx)*s/5,sy-6+(by-sy)*s/5,'#b06aff',3,40,0,4,.5);p.x=bx;p.y=by;p.dashT=.4;
+    addMark(bx,by,2*T,.35,'176,106,255');for(const m of S.mons)if(!m.dead&&layerOf(m)===L&&Math.hypot(m.x-bx,m.y-by)<2*T+m.r)hitMonster(m,base*1.8,Math.atan2(m.y-by,m.x-bx),260);sfx('staff');sfx('cave')}
+}
+// armor moves (Z / Guard)
+function useArmorAbility(){
+  if(NET.client){netAct(['armab']);return}// MP: the host does it for me
+  if(!S||S.over)return;const p=S.player;if(p.dead)return;const el=S.armorElem,K=isTouch?'Guard':'Z';
+  if(!el||!S.armor){if(now-(p.abilWarn||-9)>2){p.abilWarn=now;toast(S.armor?'Your armor has no shard power. Put '+FORGE_SHARDS+' shards into it at a Forge, then press '+K+'.':'Craft armor first, then forge shards into it to get an armor move ('+K+').',3.5)}sfx('deny');return}
+  const A=ARMOR_MOVES[el],E=ELEMS[el];if(p.armT>0){if(now-(p.abilWarn||-9)>1){p.abilWarn=now;toast(A.move+' is ready again in '+Math.ceil(p.armT)+'s.',1.5)}return}
+  p.armT=A.cd;p.fx=p.fx||{};const lv=S.armor,L=layerOf(p);ftext(p.x,p.y-42,A.move+'!',E.col);puff(p.x,p.y-8,E.col,14,80,-30,3,.7);
+  if(el==='fire'){p.fx.inferno=6;sfx('relight')}
+  else if(el==='earth'){p.fx.stone=6;sfx('break');sfx('block')}
+  else if(el==='storm'){for(const m of S.mons)if(!m.dead&&layerOf(m)===L&&Math.hypot(m.x-p.x,m.y-p.y)<4*T){hitMonster(m,14+lv*8,Math.atan2(m.y-p.y,m.x-p.x),200);m.stunT=Math.max(m.stunT||0,1.5);
+      for(let s=1;s<=3;s++)puff(p.x+(m.x-p.x)*s/3,p.y-8+(m.y-p.y)*s/3,'#ffe14a',3,25,0,3,.35)}addMark(p.x,p.y,4*T,.3,'255,225,74');p.fx.haste=5;sfx('magic')}
+  else if(el==='water'){p.fx.rain=5;sfx('splash')}
+  else if(el==='life'){p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.5);p.slowT=0;ftext(p.x,p.y-30,'+'+Math.round(p.maxHp*.5),'#7ce88c');puff(p.x,p.y-10,'#7ce88c',16,80,-60,3,.9);sfx('day')}
+  else if(el==='void'){p.fx.phase=3;sfx('cave');sfx('staff')}}
+// armor effects and passives, every frame for each player (host)
+function armorTick(p,dt){
+  p.armT=(p.armT||0)-dt;const fx=p.fx||(p.fx={}),el=p.inv.armorElem,lv=p.inv.armor||0;
+  for(const k of FX_KEYS)if(fx[k]>0)fx[k]-=dt;
+  if(p.dead||S.over)return;
+  if(fx.inferno>0){p.infK=(p.infK||0)-dt;if(p.infK<=0){p.infK=.4;const L=layerOf(p);
+    for(const m of S.mons)if(!m.dead&&layerOf(m)===L&&Math.hypot(m.x-p.x,m.y-p.y)<2*T+m.r){hitMonster(m,6+lv*3,Math.atan2(m.y-p.y,m.x-p.x),60);m.fireT=Math.max(m.fireT||0,2);m.fireDmg=m.fireDmg||4+lv*2}
+    for(let k=0;k<4;k++){const a=Math.random()*TAU;puff(p.x+Math.cos(a)*1.6*T,p.y+Math.sin(a)*1.2*T,k%2?'#ff7a2a':'#ffd34a',3,40,-60,3,.5)}}}
+  if(fx.rain>0)p.hp=Math.min(p.maxHp,p.hp+8*dt);
+  if(el&&lv&&el==='life')p.hp=Math.min(p.maxHp,p.hp+dt);
+}
 let invOpen=false;
 function openInv(){if(!S||S.over)return;invOpen=true;paused=!NET.on;$('inv').hidden=false;renderInv();$('invClose').focus()}// MP: doesn't pause co-op
 function closeInv(){invOpen=false;paused=false;$('inv').hidden=true;last=performance.now()}
@@ -1595,13 +1678,13 @@ function renderInv(){
   let g=sec('Materials');for(const k of RES_KEYS)cell(g,resIcon(k),cap(k),R[k]);
   g=sec('Food (click to eat)');for(const k of Object.keys(FOOD_VAL)){const fv=FOOD_VAL[k];
     cell(g,resIcon(k),cap(RES_NAME[k]||k),R[k],'+'+fv[0]+' food'+(fv[1]?', +'+fv[1]+' hp':'')+(MEALS[k]?', '+Object.keys(MEALS[k].buffs).map(b=>BUFFS[b].name).join(', '):''),R[k]>0?()=>{eat(k);setTimeout(renderInv,NET.client?250:0)}:null)}
-  g=sec('Weapons (click to hold)');WEAPONS.forEach((w,i)=>{if(!v.owned[i])return;const e=elemOf(v,i);const c=cell(g,weaponIcon(w),wName(i,v),null,(i===v.weapon?'In hand. ':'')+(e?ELEMS[e].move+' ('+(isTouch?'Skill':'V')+')':''),()=>{S.weapon=i;renderHotbar();renderInv()},i===v.weapon);if(e)c.style.boxShadow='inset 0 0 0 2px '+ELEMS[e].col});
+  g=sec('Weapons (click to hold)');WEAPONS.forEach((w,i)=>{if(!v.owned[i])return;const e=elemOf(v,i);const c=cell(g,weaponIcon(w),wName(i,v),null,(i===v.weapon?'In hand. ':'')+(e?wMove(i,e).move+' ('+(isTouch?'Skill':'V')+')':''),()=>{S.weapon=i;renderHotbar();renderInv()},i===v.weapon);if(e)c.style.boxShadow='inset 0 0 0 2px '+ELEMS[e].col});
   g=sec('Shards (put 3 into a weapon at a Forge)');for(const k of SHARD_KEYS){const E=ELEMS[k.slice(0,-5)];cell(g,resIcon(k),E.name+' Shard',R[k],E.move+', from '+E.ore)}
   g=sec('Tools and gear');
   const tl=(kind)=>{const l=v.tools[kind];return l?{icon:toolIcon({kind,lvl:l}),name:toolName({kind,lvl:l})}:{icon:null,name:kind==='axe'?'No axe':'No pickaxe'}};
   for(const kind of ['axe','pick']){const t=tl(kind);cell(g,t.icon,t.name,null,kind==='axe'?'Chops trees':'Mines rock and ore')}
   cell(g,v.shield?shieldIcon(SHIELDS[v.shield],32):null,v.shield?SHIELDS[v.shield].name:'No shield',null,'Hold Shift to block');
-  cell(g,v.armor?armorIcon(ARMORS[v.armor],32):null,v.armor?ARMORS[v.armor].name:'No armor',null,v.armor?'Takes '+Math.round(ARMORS[v.armor].def*100)+'% off every hit':'Craft it at a Crafting Table');
+  cell(g,v.armor?armorIcon(ARMORS[v.armor],32):null,armorName(v),null,v.armor?'Takes '+Math.round(ARMORS[v.armor].def*100)+'% off every hit'+(v.armorElem?'. '+ARMOR_MOVES[v.armorElem].passive+' '+ARMOR_MOVES[v.armorElem].move+' ('+(isTouch?'Guard':'Z')+')':''):'Craft it at a Crafting Table');
   cell(g,v.raft?raftIcon(RAFTS[v.raft],32):null,v.raft?RAFTS[v.raft].name:'No raft',null,'R at the shore');
   cell(g,v.rod?rodIcon(RODS[v.rod],32):null,v.rod?RODS[v.rod].name:'No fishing rod',null,'G on your raft');
   cell(g,null,'Fire Starters',v.starters,'Relights the campfire');
@@ -2255,7 +2338,9 @@ function fireOut(){
   banner('The fire went out','Eternal night has fallen. Craft a Fire Starter to relight it.');
 }
 function hurtPlayer(dmg,ang,pl){
-  const p=pl||S.player;if(p.hurt>0||p.dashT>0||S.over||p.dead)return;
+  const p=pl||S.player;if(p.hurt>0||p.dashT>0||S.over||p.dead||(p.fx&&p.fx.phase>0))return;// Phase Shift: nothing can hurt you
+  const ae=p.inv.armorElem&&p.inv.armor?p.inv.armorElem:null;
+  if(ae==='void'&&Math.random()<.15){p.hurt=.3;ftext(p.x,p.y-30,'Dodged!','#d0a0ff');puff(p.x,p.y-6,'#b06aff',6,60,0,3,.4);return}// Void armor: sometimes dodge
   return withPlayer(p,()=>{// MP: run as the hurt player so their toasts/sounds go to them
   // a raised shield soaks up hits coming from the front (ang points from the attacker toward you)
   if(p.blocking&&angDiff(p.aim,ang+Math.PI)<1.15){const sh=SHIELDS[S.shield];dmg*=1-sh.block;
@@ -2263,8 +2348,10 @@ function hurtPlayer(dmg,ang,pl){
     if(dmg<.5){p.hurt=.2;return}}
   if(p.buffs&&p.buffs.tough>0)dmg*=.65;// Tough buff
   {const ar=ARMORS[p.inv.armor||0];if(ar)dmg*=1-ar.def}// armor: works from every side
+  if(ae==='earth')dmg*=.9;const stone=p.fx&&p.fx.stone>0;if(stone)dmg*=.2;// Earth armor, and Stone Skin
+  if(ae==='fire'){const L=layerOf(p);for(const m of S.mons)if(!m.dead&&layerOf(m)===L&&Math.hypot(m.x-p.x,m.y-p.y)<1.6*T+m.r){m.fireT=Math.max(m.fireT||0,3);m.fireDmg=4+p.inv.armor*2}}// Fire armor: attackers catch fire
   p.hp-=dmg;p.hurt=.45;if(p===me())S.shake=Math.min(10,S.shake+dmg*.4);// MP: only shake the hurt player's screen
-  moveEntity(p,Math.cos(ang)*14,Math.sin(ang)*14,false,true);puff(p.x,p.y-6,'#c0392b',6,90,0,3,.35);sfx('hurt');
+  if(!stone)moveEntity(p,Math.cos(ang)*14,Math.sin(ang)*14,false,true);puff(p.x,p.y-6,'#c0392b',6,90,0,3,.35);sfx('hurt');
   if(p.hp<=0)playerDown(p);// MP: solo still ends the game here
   })}
 function damageBuilt(i,dmg){
@@ -2439,6 +2526,11 @@ function updateAnimals(dt){
 // S.marks: glowing warning circles on the ground. When one runs out it can hurt players standing in it.
 function addMark(x,y,r,t,col,dmg,kind){S.marks.push({x,y,r,t,max:t,col,dmg:dmg||0,kind:kind||''})}
 function updateMarks(dt){
+  for(const k of S.marks){if(k.kind==='whirl'&&k.t>0){k.tick-=dt;const tk=k.tick<=0;if(tk)k.tick=.5;// Whirlpool: drag monsters in and hurt them
+      for(const m of S.mons){if(m.dead||layerOf(m)!==k.L)continue;const dx=k.x-m.x,dy=k.y-m.y,d=Math.hypot(dx,dy);if(d>k.r||d<1)continue;m.kx+=dx/d*420*dt;m.ky+=dy/d*420*dt;if(tk)hitMonster(m,k.mdmg,0,0)}
+      if(tk)puff(k.x+rand(-30,30),k.y+rand(-20,20),'#bfe6ff',4,60,0,3,.5)}
+    if(k.kind==='meteor'&&k.t<=0&&!k.done){k.done=true;puff(k.x,k.y,'#ff7a2a',16,140,150,4,.6);puff(k.x,k.y,'#ffd34a',8,80,-40,3,.5);sfx('break',k.x,k.y);// Meteor Rain: a fireball lands
+      for(const m of S.mons)if(!m.dead&&Math.hypot(m.x-k.x,m.y-k.y)<k.r+m.r){hitMonster(m,k.mdmg,Math.atan2(m.y-k.y,m.x-k.x),200);m.fireT=Math.max(m.fireT||0,3);m.fireDmg=k.burn}}}
   for(const k of S.marks){k.t-=dt;if(k.t<=0&&k.dmg&&!k.done){k.done=true;
     for(const q of alive())if(Math.hypot(q.x-k.x,q.y-k.y)<k.r)hurtPlayer(k.dmg,Math.atan2(q.y-k.y,q.x-k.x),q);
     if(k.kind==='spike'){puff(k.x,k.y,'#e8e3d3',14,140,200,4,.5);sfx('break',k.x,k.y)}}}
@@ -2607,8 +2699,9 @@ function stepPlayer(p,dt){
   if(wantBlock&&!S.shield&&now-(p.noShieldT||-9)>4){p.noShieldT=now;toast('You have no shield yet. Craft one at a Crafting Table ('+(isTouch?'Craft':'C')+').',3)}
   if(p.slowT>0)p.slowT-=dt;// the Hollow Queen's chill
   p.abilT=(p.abilT||0)-dt;p.dashT=(p.dashT||0)-dt;// ability cooldown, and Shadow Dash's moment of safety
+  armorTick(p,dt);
   if(p.buffs){for(const b in p.buffs){p.buffs[b]-=dt;if(p.buffs[b]<=0)delete p.buffs[b]}if(p.buffs.regen>0&&!S.over)p.hp=Math.min(p.maxHp,p.hp+4*dt)}
-  if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):p.horse?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
+  if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):p.horse?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*armSpd(p)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
     if(p.moving){p.walk+=dt*(p.horse?11:14);S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:p.horse?.2:.3;sfx(p.raft?'paddle':p.horse?'hoof':'step')}}
     // caves: walk into an entrance to climb down, into the light to climb back up
     // (you have to step off a hole before it can take you again, so holding a key never bounces you up and down)
@@ -2626,7 +2719,7 @@ function stepPlayer(p,dt){
   const nearFire=S.o[S.fireIdx]===7&&Math.hypot(p.x-(W/2+.5)*T,p.y-(H/2+.5)*T)<4*T;
   if(!S.over&&p.hp<p.maxHp&&p.food>30)p.hp=Math.min(p.maxHp,p.hp+dt*(nearFire?4:(isNight()?0:.6)));
   // hunger
-  if(!S.over&&dt>0){const PB=layerOf(p)?null:BIOMES[bioAt(p.x,p.y)],hg=PB&&PB.hunger&&!nearFire?PB.hunger:1;p.food=Math.max(0,p.food-dt*.3*MODE.food*hg);// desert heat and tundra cold make you hungrier (not by the campfire)
+  if(!S.over&&dt>0){const PB=layerOf(p)?null:BIOMES[bioAt(p.x,p.y)],hg=(PB&&PB.hunger&&!nearFire?PB.hunger:1)*(S.armorElem==='water'?.75:1);p.food=Math.max(0,p.food-dt*.3*MODE.food*hg);// desert heat and tundra cold make you hungrier (not by the campfire)
     if(p.food<=0){p.hp-=dt*1.5;if(Math.random()<dt*.15)sfx('stomach');if(p.hp<=0)playerDown(p)}
     if(p.food<25&&now-S.eatWarn>25){S.eatWarn=now;const has=FOOD_KEYS.some(k=>S.res[k]>0);
       toast(has?'You are hungry. '+(isTouch?'Tap Eat.':'Press F to eat.'):'You are hungry. Hunt animals or pick berries.',3.5)}}
@@ -2753,7 +2846,7 @@ function update(dt){
     if(ht!==-1&&pr.owner!=='m'&&EB[hob]){damageEB(ht,pr.dmg);pr.life=0;puff(pr.x,pr.y,'#ccc',3,50,0,2,.25);continue}
     if(ht!==-1&&(pr.owner==='m'?!(EB[hob]||hob===23):(ht===-2||hob===23))){if(pr.owner==='p'&&ht>=0&&S.o[ht]===23){const l=S.lairs.find(l=>l.i===ht);if(l)damageLair(l,pr.dmg)}if(ht>=0&&isBuilt(ht)&&pr.owner==='m')damageBuilt(ht,pr.dmg*.5);pr.life=0;puff(pr.x,pr.y,'#ccc',3,50,0,2,.25);continue}
     if(pr.owner!=='m'){for(const m of S.mons){if(m.dead||pr.hit.has(m))continue;const my_=m.y-(m.type==='bat'?12:4);
-        if(Math.hypot(m.x-pr.x,my_-pr.y)<m.r+pr.r){pr.hit.add(m);hitMonster(m,pr.dmg,Math.atan2(pr.vy,pr.vx),pr.kb||110);if(--pr.pierce<=0){pr.life=0;break}}}
+        if(Math.hypot(m.x-pr.x,my_-pr.y)<m.r+pr.r){pr.hit.add(m);hitMonster(m,pr.dmg,Math.atan2(pr.vy,pr.vx),pr.kb||110);if(pr.stun)m.stunT=Math.max(m.stunT||0,pr.stun);if(pr.leech){const o=S.players[pr.leech];if(o&&!o.dead)o.hp=Math.min(o.maxHp,o.hp+pr.dmg*.3)}if(--pr.pierce<=0){pr.life=0;break}}}
       if(pr.owner==='p'&&pr.life>0)for(const a of S.animals){if(a.dead||pr.hit.has(a))continue;
         if(Math.hypot(a.x-pr.x,a.y-4-pr.y)<a.r+pr.r){pr.hit.add(a);hitAnimal(a,pr.dmg,Math.atan2(pr.vy,pr.vx));if(--pr.pierce<=0){pr.life=0;break}}}}
     else if(!S.over){for(const q of alive())if(Math.hypot(q.x-pr.x,q.y-4-pr.y)<q.r+pr.r){hurtPlayer(pr.dmg,Math.atan2(pr.vy,pr.vx),q);pr.life=0;break}}}// MP: shots hit any player
@@ -2871,7 +2964,9 @@ function render(){
       if(q.raft)drawRaft(ctx,q);const ride=!!(q.horse||q.riding);
       if(ride){drawAnimal(ctx,{type:'horse',x:q.x,y:q.y+7,face:Math.cos(q.aim)>=0?1:-1,walk:q.walk,coat:q.horseCoat||0,tame:true,flash:0,hp:1,max:1,r:13},false);ctx.save();ctx.translate(0,-9)}
       const back=!q.blocking||Math.sin(q.aim)<-.3;if(back)drawShield(ctx,q);
+      const ph=q.fx&&q.fx.phase>0;if(ph)ctx.globalAlpha=.35+.15*Math.sin(now*12);// Phase Shift: see-through
       if(Math.sin(q.aim)<0)drawPlayerWeapon(ctx,q);drawDude(ctx,q);if(Math.sin(q.aim)>=0)drawPlayerWeapon(ctx,q);if(!back)drawShield(ctx,q);drawFishing(ctx,q);
+      if(ph)ctx.globalAlpha=1;playerFx(ctx,q);
       if(ride)ctx.restore();
       if(NET.on){ctx.font='600 9px "Pixelify Sans", monospace';ctx.textAlign='center';const nm=q.name||'';ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(nm,q.x+1,q.y-24);ctx.fillStyle=q.col;ctx.fillText(nm,q.x,q.y-25)}
       actAs(p)}}
@@ -2954,10 +3049,12 @@ function updateHud(dt){
   // biomes: when you've walked a second into a new one, a banner tells you where you are and how dangerous it is
   {const q=me(),b=layerOf(q)||q.dead?0:bioAt(q.x,q.y);if(b!==S.bioCur){S.bioCur=b;S.bioT=0}else S.bioT=(S.bioT||0)+.1;
     if(b&&S.bioT>=1&&b!==S.bioShown){const B=BIOMES[b];if(S.bioShown!==undefined&&started){banner(B.name,'Danger '+stars(B.danger)+'. '+B.tip);sfx(B.danger>=4?'growl':'step')}S.bioShown=b}}
-  {const q=me(),b=q.buffs||{},el=elemOf(q.inv,q.inv.weapon),E=el&&ELEMS[el];
-    $('buffs').innerHTML=(E?`<span style="color:${E.col}" title="${E.desc}">${E.move} ${q.abilT>0?Math.ceil(q.abilT)+'s':'ready ('+(isTouch?'Skill':'V')+')'}</span>`:'')+
+  {const q=me(),b=q.buffs||{},el=elemOf(q.inv,q.inv.weapon),M=el&&wMove(q.inv.weapon,el),ae=q.inv.armor&&q.inv.armorElem,A=ae&&ARMOR_MOVES[ae],fx=q.fx||{};
+    $('buffs').innerHTML=(M?`<span style="color:${M.col}" title="${M.desc}">${M.move} ${q.abilT>0?'recharging '+Math.ceil(q.abilT)+'s':'ready ('+(isTouch?'Skill':'V')+')'}</span>`:'')+
+      (A?`<span style="color:${ELEMS[ae].col}" title="${A.desc}">${A.move} ${q.armT>0?'recharging '+Math.ceil(q.armT)+'s':'ready ('+(isTouch?'Guard':'Z')+')'}</span>`:'')+
+      FX_KEYS.filter(k=>fx[k]>0).map(k=>`<span style="color:#fff3b0">${FX_NAME[k]} active ${Math.ceil(fx[k])}s</span>`).join('')+
       BUFF_KEYS.filter(k=>b[k]>0).map(k=>`<span style="color:${BUFFS[k].col}" title="${BUFFS[k].desc}">${BUFFS[k].name} ${Math.ceil(b[k])}s</span>`).join('');
-    $('tSkill').classList.toggle('on',!!E&&!(q.abilT>0))}
+    $('tSkill').classList.toggle('on',!!M&&!(q.abilT>0));$('tGuard').classList.toggle('on',!!A&&!(q.armT>0))}
   if(potOpen>=0&&NET.on){S.potT=(S.potT||0)-.1;if(S.potT<=0){S.potT=.8;renderPot()}}
   if(forgeOpen>=0&&NET.on){S.forgeT=(S.forgeT||0)-.1;if(S.forgeT<=0){S.forgeT=.8;renderForge()}}
   if(invOpen&&NET.on){S.invT=(S.invT||0)-.1;if(S.invT<=0){S.invT=.6;renderInv()}}
@@ -2998,7 +3095,7 @@ function toastPlaceWhy(i){const b=BUILDS[S.piece];if(now-(NET.whyT||-9)<2)return
   else if(!S.bp[b.ob])toast(b.name+" is locked. Unlock it at a Builder's Bench.",2.5,true);
   else if(!hasCost(b.cost))toast('Not enough materials for a '+b.name+'.',2,true)}
 function nearAnyPlayer(e,R=26*T){for(const q of plist())if(Math.abs(q.x-e.x)<R&&Math.abs(q.y-e.y)<R*.8)return true;return false}
-const invOf=q=>{const v=q.inv;return {res:v.res,starters:v.starters,owned:v.owned,tools:v.tools,shield:v.shield,armor:v.armor,elem:v.elem,raft:v.raft,rod:v.rod,up:v.up}};// MP: each player's own items
+const invOf=q=>{const v=q.inv;return {res:v.res,starters:v.starters,owned:v.owned,tools:v.tools,shield:v.shield,armor:v.armor,elem:v.elem,armorElem:v.armorElem,raft:v.raft,rod:v.rod,up:v.up}};// MP: each player's own items
 const rosterOf=()=>plist().map(q=>({id:q.id,name:q.name,col:q.col}));
 
 // ----- host: snapshot (about 15 times a second). Format is documented in README.md -----
@@ -3006,7 +3103,7 @@ function buildSnap(){
   const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters]};
   s.P=plist().map(q=>[q.id,q.x|0,q.y|0,r2(q.aim),Math.ceil(q.hp),q.maxHp,Math.ceil(q.food),
     (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
-    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0,Math.max(0,Math.ceil((q.abilT||0)*10)/10),ELEM_KEYS.indexOf(elemOf(q.inv,q.inv.weapon))+1]);
+    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0,Math.max(0,Math.ceil((q.abilT||0)*10)/10),ELEM_KEYS.indexOf(elemOf(q.inv,q.inv.weapon))+1,Math.max(0,Math.ceil((q.armT||0)*10)/10),ELEM_KEYS.indexOf(q.inv.armorElem)+1,FX_KEYS.map(k=>q.fx&&q.fx[k]>0?Math.ceil(q.fx[k]*10)/10:0)]);
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
     (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0),m.type==='boss'?m.lvl:m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
   s.K=S.marks.map(k=>[k.x|0,k.y|0,k.r,r2(k.t),r2(k.max),k.col]);
@@ -3054,6 +3151,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
     else if(k==='remove'){const i=a[1]|0;if(isBuilt(i)&&near(i,7))removeAt(i)}
     else if(k==='craft'){const L=document.createElement('div');renderCraft(L,document.createElement('div'));const b=L.querySelector('button[data-k="'+key(a[1])+'"]');if(b&&!b.disabled)b.onclick()}
     else if(k==='abil')useAbility();
+    else if(k==='armab')useArmorAbility();
     else if(k==='forge'){const i=a[1]|0;if(S.o[i]!==58||!near(i,6))return;forgeWeapon(i,a[2]|0,key(a[3]))}
     else if(k==='pot'){const i=a[1]|0;if(S.o[i]!==52||!near(i,6))return;cookPot(i,(Array.isArray(a[2])?a[2]:[]).slice(0,4).map(String))}
     else if(k==='house'){const i=a[1]|0;if(!HOMES[S.o[i]]||!near(i,8))return;const L=document.createElement('div');renderHouse(L,i);const b=L.querySelector('button[data-k="'+key(a[2])+'"]');if(b&&!b.disabled)b.onclick()}
@@ -3073,7 +3171,7 @@ function applySnap(s){
   S.phase=S.time<.55?'day':S.time<.6?'dusk':S.time<.93?'night':'dawn';
   if(s.r){S.res=s.r;if(!$('craft').hidden)renderCraft();if(!$('house').hidden)renderHouse()}
   if(s.bp){S.bp=s.bp;renderHotbar()}
-  if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,armor:s.me.armor||0,elem:s.me.elem||{},raft:s.me.raft,rod:s.me.rod,up:s.me.up});if(!$('house').hidden)renderHouse();
+  if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,armor:s.me.armor||0,elem:s.me.elem||{},armorElem:s.me.armorElem||null,raft:s.me.raft,rod:s.me.rod,up:s.me.up});if(!$('house').hidden)renderHouse();
     if(!v.owned[v.weapon])v.weapon=0;NET.sentWpn=-1;renderHotbar();if(!$('craft').hidden)renderCraft()}
   if(s.fx)applyFx(s.fx);
   for(const K of ['P','M','A','V']){const m=new Map();for(const e of s[K]||[])m.set(e[0],e);s['_'+K]=m}
@@ -3100,7 +3198,7 @@ function interpEnts(dt){
   for(const e of b.P||[]){const id=e[0];if(id===S.meId)continue;const q=S.players[id];if(!q)continue;const o=a._P&&a._P.get(id);
     q.x=o?L(o[1],e[1]):e[1];q.y=o?L(o[2],e[2]):e[2];q.aim=e[3];q.hp=e[4];q.maxHp=e[5];q.food=e[6];const f=e[7];
     q.moving=!!(f&1);q.blocking=!!(f&2);q.raft=!!(f&4);q.dead=!!(f&8);if(f&16&&q.hurt<=0)q.hurt=.3;q.inMenu=!!(f&32);q.riding=!!(f&512);q.horseCoat=e[15]||0;q.buffs=unpackBuffs(e[16]);
-    Object.assign(q.inv,{weapon:e[8],shield:e[9],raft:e[10],rod:e[11],armor:e[17]||0,elem:e[19]?{[e[8]]:ELEM_KEYS[e[19]-1]}:{}});q.inv.up.lantern=e[12];
+    Object.assign(q.inv,{weapon:e[8],shield:e[9],raft:e[10],rod:e[11],armor:e[17]||0,elem:e[19]?{[e[8]]:ELEM_KEYS[e[19]-1]}:{},armorElem:e[21]?ELEM_KEYS[e[21]-1]:null});q.fx=unpackFx(e[22]);q.inv.up.lantern=e[12];
     q.fish=e[13]?{x:e[13][0],y:e[13][1],bite:f&128?1:0}:null;
     if(f&64&&!q.swing){const wp=WEAPONS[q.inv.weapon];q.atk=.2;if(wp.arc&&wp.kind!=='bow'&&wp.kind!=='staff')q.swing={t:.16,max:.16,ang:q.aim,range:wp.range}}
     if(q.moving)q.walk+=dt*14;q.hurt-=dt;q.atk-=dt;if(q.swing){q.swing.t-=dt;if(q.swing.t<=0)q.swing=null}}
@@ -3114,10 +3212,10 @@ function clientUpdate(dt){
   const p=me();if(!p)return;actAs(p);S.ctx=S.meId;
   readLocalInput(p,dt);const I=p.in;if(S.build||p.inMenu)I.atk=0;if(S.build)I.blk=0;if(I.atk)NET.atkLatch=1;
   const A=NET.auth;
-  if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.backWhen=A[14]===1?'dusk':'dawn';p.slowT=f&256?.2:0;p.riding=!!(f&512);p.horseCoat=A[15]||0;p.buffs=unpackBuffs(A[16]);p.abilT=A[18]||0;
+  if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.backWhen=A[14]===1?'dusk':'dawn';p.slowT=f&256?.2:0;p.riding=!!(f&512);p.horseCoat=A[15]||0;p.buffs=unpackBuffs(A[16]);p.abilT=A[18]||0;p.armT=A[20]||0;p.fx=unpackFx(A[22]);
     p.fish=A[13]?{x:A[13][0],y:A[13][1],bite:f&128?1:0}:null;if(p.dead||was){p.x=A[1];p.y=A[2]}}
   if(!p.dead&&!S.over){let mx=I.mx,my=I.my;const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}p.moving=ml>.1;p.blocking=!!I.blk&&S.shield>0;
-    const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):p.riding?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
+    const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):p.riding?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*armSpd(p)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
     if(p.moving){p.walk+=dt*(p.riding?11:14);S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:p.riding?.2:.3;sfx(p.raft?'paddle':p.riding?'hoof':'step')}}
     // gently pull toward where the host says I am (snap if way off)
     if(A){const ex=A[1]-p.x,ey=A[2]-p.y,err=Math.hypot(ex,ey);if(err>3*T){p.x=A[1];p.y=A[2]}else if(err>4){const k=p.moving?(err>T?.08:.02):.2;p.x+=ex*k;p.y+=ey*k}}
@@ -3251,6 +3349,7 @@ addEventListener('keydown',e=>{
   else if(k==='q'){const o=S.owned.map((v,i)=>v?i:-1).filter(i=>i>=0);S.weapon=o[(o.indexOf(S.weapon)+1)%o.length];renderHotbar()}
   else if(k==='x')useKey();
   else if(k==='v')useAbility();
+  else if(k==='z')useArmorAbility();
   else if(k==='e'||k==='i'||k==='tab'){e.preventDefault();openInv()}
   else if(k==='r')useRaft();
   else if(k==='g')useRod();
@@ -3305,6 +3404,7 @@ $('tFuel').addEventListener('click',()=>{if(S&&!paused)useKey()});
 $('tInv').addEventListener('click',()=>{if(S&&!paused)openInv()});noFocus($('tInv'));
 $('forgeClose').addEventListener('click',closeForge);$('forge').addEventListener('pointerdown',e=>{if(e.target===$('forge'))closeForge()});
 $('tSkill').addEventListener('click',()=>{if(S&&!paused)useAbility()});noFocus($('tSkill'));
+$('tGuard').addEventListener('click',()=>{if(S&&!paused)useArmorAbility()});noFocus($('tGuard'));
 $('invClose').addEventListener('click',closeInv);$('potClose').addEventListener('click',closePot);$('pot').addEventListener('pointerdown',e=>{if(e.target===$('pot'))closePot()});$('inv').addEventListener('pointerdown',e=>{if(e.target===$('inv'))closeInv()});
 $('fuelBtn').addEventListener('click',e=>{e.currentTarget.blur();if(S&&!paused)useFire()});
 $('eatBtn').addEventListener('click',()=>{if(S&&!paused)eat()});
