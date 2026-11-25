@@ -40,6 +40,7 @@ body{margin:0;background:var(--night);color:var(--text);font-family:var(--body);
 @keyframes pulse{50%{border-color:var(--blood)}}
 .note{margin:0;padding:8px 10px;background:#3a1a1a;border:2px solid var(--blood);font-size:14px;line-height:1.35}
 .foodrow{display:flex;align-items:center;gap:8px}
+#foodItems{flex-wrap:wrap;row-gap:4px;column-gap:8px;min-width:0}#stats>*{min-width:0}
 .foodrow .r{font-size:14px}
 .eat{font-family:var(--display);font-size:10px;padding:3px 7px;background:#262d3e;color:var(--text);border:2px solid var(--ink);cursor:pointer}
 .eat:focus-visible{outline:2px solid var(--crystal);outline-offset:2px}
@@ -156,6 +157,10 @@ body.touch .slot .cost{font-size:9px}
   #mini{width:96px;height:96px}
   .lbl,#clock{font-size:13px}
   body.touch #hotbar{top:calc(env(safe-area-inset-top,0px) + 228px)}
+  body.touch .slot{width:calc((100vw - 84px) / 9);height:calc((100vw - 84px) / 9);max-width:42px;max-height:42px}
+  body.touch .slot canvas{width:70%;height:70%}
+  #tsmall{gap:6px}
+  #tsmall .tb{width:calc((100vw - 54px) / 6);height:38px;font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){#banner.show{animation-duration:4s}.hpbar i{transition:none}}
 </style>
@@ -213,12 +218,12 @@ body.touch .slot .cost{font-size:9px}
       <kbd>Shift / Right-click</kbd><span>Hold to block with your shield</span>
       <kbd>R</kbd><span>Get on or off your raft (at the shore)</span>
       <kbd>G</kbd><span>Fish from your raft. Press again on "!" to reel in</span>
-      <kbd>1 – 8</kbd><span>Pick a weapon</span>
+      <kbd>1 – 9</kbd><span>Pick a weapon</span>
       <kbd>B</kbd><span>Build mode: click to place, right-click to remove</span>
       <kbd>F</kbd><span>Eat. Stand by a fire to cook raw meat</span>
       <kbd>E / I</kbd><span>Inventory: see everything you carry, eat a chosen food, switch weapons</span>
-      <kbd>V</kbd><span>Ability move of a shard weapon (made at a Forge). Swords, spears and axes: Fire Ring, Quake Slam, Chain Lightning, Tidal Wave, Healing Bloom, Shadow Dash. Bows and staffs: Meteor Rain, Boulder Toss, Thunder Volley, Whirlpool, Leech Shot, Blink</span>
-      <kbd>Z</kbd><span>Armor move of shard armor: Inferno Aura, Stone Skin, Static Burst, Healing Rain, Second Wind or Phase Shift</span>
+      <kbd>V</kbd><span>Weapon ability (forge shards into a weapon at a Forge)</span>
+      <kbd>Z</kbd><span>Armor ability (forge shards into your armor)</span>
       <kbd>X</kbd><span>Next to a horse: feed it apples to tame it, then ride it (X again to get off). Next to the campfire: add wood. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>
       <kbd>C</kbd><span>Craft (stand next to a Crafting Table)</span>
       <kbd>Q</kbd><span>Next weapon</span>
@@ -445,6 +450,7 @@ const BIOMES=[null,
 const bioAt=(x,y)=>{const tx=x/T|0,ty=y/T|0;return tx<0||ty<0||tx>=W||ty>=H?0:S.bio[ty*W+tx]};
 const BIO=e=>BIOMES[bioAt(e.x,e.y)]||BIOMES[1];
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const groundCol=j=>{const g=S.g[j],B=BIOMES[S.bio[j]],gp=B&&B.ground&&B.ground[g];return (gp||GROUND[g])[1]};// a tile's main ground color (for soft edges)
 const BIO_RGB_C={},BIO_RGB=h=>BIO_RGB_C[h]||(BIO_RGB_C[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);// minimap colors
 // fruit trees: hit one to shake its fruit down, and it grows more later. Apples also tame horses.
 const FRUIT={45:{k:'apple',name:'Apple tree',fruit:'#e0352b',leaf:'#3f8a44'},46:{k:'pear',name:'Pear tree',fruit:'#c8d84a',leaf:'#4a8f3a'},
@@ -1093,7 +1099,7 @@ function setHint(){
   if(isTouch)return;
   $('hint').innerHTML=S.build
     ?'<b>Click</b> place · <b>Right-click</b> remove · <b>1–0</b>, <b>Q</b> or wheel pick piece · <b>B</b> back to weapons'
-    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–7</b> weapons · <b>F</b> eat · <b>E</b> inventory · <b>V</b> / <b>Z</b> abilities · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> sound';
+    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–9</b> weapons · <b>F</b> eat · <b>E</b> inventory · <b>V</b> / <b>Z</b> abilities · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> sound';
 }
 
 // ---------- drawing primitives ----------
@@ -1126,9 +1132,13 @@ function drawObj(c,ob,x,y,hpr,variant){
       if(v>.75){c.fillStyle='#ff7aa8';c.fillRect(x+14,y-6,4,3)}break;}
     case 57: {// lava: a bubbling pool that glows
       const v=h2(variant%W,variant/W|0,57),pu=(Math.sin(now*2.2+v*12)+1)/2;
-      c.fillStyle='#5a1a0a';c.fillRect(x,y,T,T);c.fillStyle=`rgb(${220+pu*35|0},${70+pu*50|0},20)`;c.fillRect(x+1,y+1,T-2,T-2);
-      c.fillStyle=`rgb(255,${170+pu*60|0},60)`;c.fillRect(x+4+v*14,y+6+pu*3,8,3);c.fillRect(x+16-v*8,y+18,6,3);
-      if(pu>.8){c.fillStyle='#ffe08a';circ(c,x+10+v*12,y+12,2)}break;}
+      const lv=j=>S&&S.o&&S.o[j]===57,tx_=variant%W,ty_=variant/W|0,L_=tx_>0&&lv(variant-1),R_=tx_<W-1&&lv(variant+1),U_=ty_>0&&lv(variant-W),D_=ty_<H-1&&lv(variant+W);
+      const ix=L_?0:4,iy=U_?0:4,iw=T-ix-(R_?0:4),ih=T-iy-(D_?0:4);
+      c.fillStyle=`rgb(${220+pu*35|0},${70+pu*50|0},20)`;c.fillRect(x+ix,y+iy,iw,ih);// the molten pool, rounded off where it meets the ground
+      c.fillStyle='#2a1612';if(!L_)c.fillRect(x,y+2,4,T-4);if(!R_)c.fillRect(x+T-4,y+2,4,T-4);if(!U_)c.fillRect(x+2,y,T-4,4);if(!D_)c.fillRect(x+2,y+T-4,T-4,4);// dark cooled crust
+      c.fillStyle='#ff4a10';if(!L_)c.fillRect(x+4,y+4,2,T-8);if(!R_)c.fillRect(x+T-6,y+4,2,T-8);if(!U_)c.fillRect(x+4,y+4,T-8,2);if(!D_)c.fillRect(x+4,y+T-6,T-8,2);// hot rim
+      c.fillStyle=`rgb(255,${170+pu*60|0},60)`;c.fillRect(x+6+v*12,y+8+pu*3,8,3);c.fillRect(x+16-v*6,y+18,6,3);
+      if(pu>.8){c.fillStyle='#ffe08a';circ(c,x+10+v*12,y+13,2)}break;}
     case 2: c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+27,13,5);c.fillStyle='#868b94';c.fillRect(x+5,y+12,22,14);c.fillRect(x+8,y+8,16,4);c.fillStyle='#a8adb6';c.fillRect(x+8,y+10,9,4);c.fillRect(x+11,y+8,6,2);c.fillStyle='#696d76';c.fillRect(x+5,y+23,22,3);c.fillRect(x+20,y+14,3,6);break;
     case 3: c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+27,12,5);c.fillStyle='#62666f';c.fillRect(x+7,y+20,18,7);
       c.fillStyle='#4fb8e6';c.beginPath();c.moveTo(x+10,y+22);c.lineTo(x+13,y+6);c.lineTo(x+17,y+22);c.fill();
@@ -1784,7 +1794,9 @@ function renderInv(){
     if(onclick){el.onclick=onclick;noFocus(el)}g.appendChild(el);return el};
   const cap=s=>s[0].toUpperCase()+s.slice(1);
   let g=sec('Materials');for(const k of RES_KEYS)cell(g,resIcon(k),cap(k),R[k]);
-  g=sec('Food (click to eat)');for(const k of Object.keys(FOOD_VAL)){const fv=FOOD_VAL[k];
+  g=sec('Food (click to eat)');const foods=Object.keys(FOOD_VAL).filter(k=>R[k]>0);// only the foods you're carrying
+  if(!foods.length){const n=document.createElement('p');n.className='invTip';n.textContent='No food. Hunt animals, pick berries, fruit and mushrooms, or go fishing.';g.replaceWith(n)}
+  for(const k of foods){const fv=FOOD_VAL[k];
     cell(g,resIcon(k),cap(RES_NAME[k]||k),R[k],'+'+fv[0]+' food'+(fv[1]?', +'+fv[1]+' hp':'')+(MEALS[k]?', '+Object.keys(MEALS[k].buffs).map(b=>BUFFS[b].name).join(', '):''),R[k]>0?()=>{eat(k);setTimeout(renderInv,NET.client?250:0)}:null)}
   g=sec('Weapons (click to hold)');WEAPONS.forEach((w,i)=>{if(!v.owned[i])return;const e=elemOf(v,i);const c=cell(g,weaponIcon(w),wName(i,v),null,(i===v.weapon?'In hand. ':'')+(e?wMove(i,e).move+' ('+(isTouch?'Skill':'V')+')':''),()=>{S.weapon=i;renderHotbar();renderInv()},i===v.weapon);if(e)c.style.boxShadow='inset 0 0 0 2px '+ELEMS[e].col});
   g=sec('Shards (put 3 into a weapon at a Forge)');for(const k of SHARD_KEYS){const E=ELEMS[k.slice(0,-5)];cell(g,resIcon(k),E.name+' Shard',R[k],E.move+', from '+E.ore)}
@@ -2638,7 +2650,7 @@ function updateMarks(dt){
       for(const m of S.mons){if(m.dead||layerOf(m)!==k.L)continue;const dx=k.x-m.x,dy=k.y-m.y,d=Math.hypot(dx,dy);if(d>k.r||d<1)continue;m.kx+=dx/d*420*dt;m.ky+=dy/d*420*dt;if(tk)hitMonster(m,k.mdmg,0,0)}
       if(tk)puff(k.x+rand(-30,30),k.y+rand(-20,20),'#bfe6ff',4,60,0,3,.5)}
     if(k.kind==='meteor'&&k.t<=0&&!k.done){k.done=true;puff(k.x,k.y,'#ff7a2a',16,140,150,4,.6);puff(k.x,k.y,'#ffd34a',8,80,-40,3,.5);sfx('break',k.x,k.y);// Meteor Rain: a fireball lands
-      for(const m of S.mons)if(!m.dead&&Math.hypot(m.x-k.x,m.y-k.y)<k.r+m.r){hitMonster(m,k.mdmg,Math.atan2(m.y-k.y,m.x-k.x),200);m.fireT=Math.max(m.fireT||0,3);m.fireDmg=k.burn}}}
+      for(const m of S.mons)if(!m.dead&&layerOf(m)===layerAt(k.x,k.y)&&Math.hypot(m.x-k.x,m.y-k.y)<k.r+m.r){hitMonster(m,k.mdmg,Math.atan2(m.y-k.y,m.x-k.x),200);m.fireT=Math.max(m.fireT||0,3);m.fireDmg=k.burn}}}
   for(const k of S.marks){k.t-=dt;if(k.t<=0&&k.dmg&&!k.done){k.done=true;
     for(const q of alive())if(Math.hypot(q.x-k.x,q.y-k.y)<k.r)hurtPlayer(k.dmg,Math.atan2(q.y-k.y,q.x-k.x),q);
     if(k.kind==='spike'){puff(k.x,k.y,'#e8e3d3',14,140,200,4,.5);sfx('break',k.x,k.y)}}}
@@ -3023,6 +3035,11 @@ function render(){
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,x=tx*T,y=ty*T,v=h2(tx,ty,7);let g=S.g[i];
     if(S.cid[i]!==VL){if(VL){ctx.fillStyle='#120f16';ctx.fillRect(x,y,T,T);continue}g=0}// from a cave you only see rock; from above, caves are just sea
     const BI=BIOMES[S.bio[i]],gp=BI&&BI.ground&&BI.ground[g];ctx.fillStyle=(gp||GROUND[g])[v*3|0];ctx.fillRect(x,y,T,T);
+    // soft edges: where the ground changes (another biome, grass to forest, sand to rock), ragged bits of the neighbour's color creep in
+    if(g>=1&&g<=5){const mc=groundCol(i);for(let d=0;d<4;d++){const dx=d===0?-1:d===1?1:0,dy=d===2?-1:d===3?1:0,nx=tx+dx,ny=ty+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;
+      const j=ny*W+nx,gj=S.g[j];if(gj<1||gj>5||S.cid[j]!==S.cid[i])continue;const nc=groundCol(j);if(nc===mc)continue;ctx.fillStyle=nc;
+      for(let s=0;s<5;s++){const r1=h2(tx*7+s*3+d,ty*13+s,91),r2=h2(tx+s*5,ty*3+d*7,92),al=2+(r1*26|0),dp=2+(r2*7|0),ln=3+(h2(tx+d,ty+s,93)*5|0);
+        if(dx===-1)ctx.fillRect(x,y+al,dp,ln);else if(dx===1)ctx.fillRect(x+T-dp,y+al,dp,ln);else if(dy===-1)ctx.fillRect(x+al,y,ln,dp);else ctx.fillRect(x+al,y+T-dp,ln,dp)}}}
     if(g===6){// cave rock: a lit face where it meets the floor below
       if(ty<H-1&&S.g[i+W]===7&&S.cid[i+W]===VL){ctx.fillStyle='#3a3341';ctx.fillRect(x,y+T-11,T,11);ctx.fillStyle='#4a4252';ctx.fillRect(x,y+T-11,T,2);ctx.fillStyle='#2c2632';ctx.fillRect(x+(v*90%24),y+T-8,3,8)}
       else if(v<.3){ctx.fillStyle='#2c2633';ctx.fillRect(x+v*70%22+4,y+v*120%22+4,5,3)}continue}
@@ -3170,10 +3187,13 @@ function updateHud(dt){
   $('hpFill').style.width=(p.hp/p.maxHp*100)+'%';$('hpTxt').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
   $('dayLbl').textContent=S.eternal?'Eternal night':(isNight()?'Night ':'Day ')+S.day;
   const lit=S.o[S.fireIdx]===7;$('fireFill').style.width=(lit?S.fuel:0)+'%';
-  $('fireTxt').textContent=lit?'Campfire Lv'+S.fireLv+' · '+Math.ceil(S.fuel)+'%':'Campfire out!';$('fireBar').classList.toggle('low',!lit||S.fuel<30);
+  $('fireTxt').textContent=lit?(innerWidth<640?'Fire ':'Campfire ')+'Lv'+S.fireLv+' · '+Math.ceil(S.fuel)+'%':'Campfire out!';$('fireBar').classList.toggle('low',!lit||S.fuel<30);
   const hr=(6+S.time*24)%24;$('clock').textContent=String(hr|0).padStart(2,'0')+':'+String((hr%1*60)|0).padStart(2,'0');
   $('skyMark').style.left=(S.time*100)+'%';
-  for(const k of RES_KEYS)$('r_'+k).textContent=S.res[k];
+  for(const k of RES_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&k!=='wood'&&k!=='stone'}// rarer materials show up once you have some
+  {const st=$('stats').getBoundingClientRect();// keep the panels from overlapping as the stats panel grows
+    if(isTouch){$('hotbar').style.top=Math.round(st.bottom+22)+'px';const ts=$('tsmall').getBoundingClientRect();$('tutor').style.bottom=Math.round(innerHeight-ts.top+8)+'px'}
+    else $('tutor').style.top=Math.round(st.bottom+10)+'px'}
   for(const k of FOOD_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&!['berries','meat','cooked'].includes(k)}// only show the foods you have
   {const L=layerOf(me());if(L!==S.mmLayer){S.mmLayer=L;S.mmDirty=true;S.mmT=0}}// the map switches to the cave you are in
   // biomes: when you've walked a second into a new one, a banner tells you where you are and how dangerous it is
