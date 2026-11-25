@@ -416,7 +416,28 @@ const MT={
   boss:{hp:500,speed:44,dmg:22,r:24,wall:90,drop:[20,25]},
   // wreckers go straight for your buildings and only fight you once you hit them
   wrecker:{hp:48,speed:60,dmg:9,r:10,wall:30,drop:[2,3]},
+  // ---- biome monsters (bio = home biome). ai: charge (wind up, then dash), leap (pounce), shoot (keeps its distance and fires),
+  // burrow (travels underground, can't be hit, bursts out next to you), explode (runs up and bursts), blink (teleports around you).
+  // split: breaks into two small ones when killed. hit:'slow' = its bite/shot slows you. pack: comes in a group. trail: leaves burning ground.
+  thornboar:   {bio:1,name:'Thorn Boar',  hp:40, speed:58,dmg:12,r:11,wall:14,drop:[1,2],ai:'charge'},
+  spider:      {bio:2,name:'Forest Spider',hp:26,speed:76,dmg:9, r:10,wall:6, drop:[1,2],ai:'leap',hit:'slow'},
+  thornling:   {bio:2,name:'Thornling',   hp:24, speed:46,dmg:8, r:9, wall:6, drop:[1,2],ai:'shoot',proj:'thorn',pspd:300,prate:1.8},
+  scorpion:    {bio:3,name:'Sand Scorpion',hp:34,speed:60,dmg:11,r:10,wall:8, drop:[1,2],ai:'burrow',hit:'slow'},
+  mummy:       {bio:3,name:'Mummy',       hp:90, speed:34,dmg:14,r:11,wall:16,drop:[2,4],hit:'slow'},
+  bogslime:    {bio:4,name:'Bog Slime',   hp:44, speed:40,dmg:9, r:12,wall:8, drop:[1,2],split:true},
+  toad:        {bio:4,name:'Toxic Toad',  hp:28, speed:44,dmg:8, r:10,wall:6, drop:[1,2],ai:'shoot',proj:'venom',pspd:220,prate:2.2,pslow:true},
+  icewolf:     {bio:5,name:'Ice Wolf',    hp:32, speed:84,dmg:10,r:10,wall:8, drop:[1,2],ai:'charge',pack:3},
+  yeti:        {bio:5,name:'Yeti',        hp:120,speed:40,dmg:18,r:15,wall:30,drop:[4,6],ai:'shoot',proj:'snowball',pspd:230,prate:2.8,pslow:true},
+  sporeling:   {bio:6,name:'Sporeling',   hp:18, speed:70,dmg:10,r:8, wall:4, drop:[1,1],ai:'explode'},
+  myconid:     {bio:6,name:'Myconid',     hp:40, speed:40,dmg:9, r:11,wall:8, drop:[1,3],ai:'shoot',proj:'spore',pspd:200,prate:2.4,spread:3},
+  magmaslime:  {bio:7,name:'Magma Slime', hp:50, speed:42,dmg:12,r:12,wall:12,drop:[1,3],split:true,trail:true},
+  imp:         {bio:7,name:'Fire Imp',    hp:26, speed:80,dmg:9, r:9, wall:0, drop:[1,2],fly:true,ai:'shoot',proj:'fireball',pspd:280,prate:1.6},
+  ghost:       {bio:8,name:'Ghost',       hp:34, speed:60,dmg:11,r:10,wall:0, drop:[1,2],fly:true,ai:'blink'},
+  wraithknight:{bio:8,name:'Wraith Knight',hp:110,speed:50,dmg:18,r:13,wall:30,drop:[3,5],ai:'charge'},
 };
+// which monsters live in which biome
+const BIOME_MOBS={};for(const k in MT)if(MT[k].bio)(BIOME_MOBS[MT[k].bio]=BIOME_MOBS[MT[k].bio]||[]).push(k);
+const MOB_TIP={thornboar:'It paws the ground, then charges: step aside!',spider:'It pounces from range, and its bite slows you.',thornling:'It keeps its distance and shoots thorns.',scorpion:'It burrows underground (you can not hit it there) and bursts out next to you. Its sting slows you.',mummy:'Slow and tough. Its wraps slow you down.',bogslime:'Kill it and it splits into two smaller slimes.',toad:'It spits poison that slows you.',icewolf:'Ice wolves hunt in packs and charge.',yeti:'Huge and tough. It throws snowballs that chill you.',sporeling:'It runs at you and bursts. Kill it from range or get away when it swells up!',myconid:'It shoots clouds of spores.',magmaslime:'It leaves burning ground behind and splits when killed.',imp:'It flies over walls and throws fireballs.',ghost:'It flies through walls and blinks around you.',wraithknight:'A heavy armored knight that charges at you.'};
 // a boss comes on night 3 and every third night after; each one is tougher than the last
 // each boss looks and fights differently: the Night Lord (as before), a skeleton king, a giant gorilla and an ice ghost queen
 const BOSSES=[
@@ -1569,6 +1590,82 @@ function drawBossAura(c,m){const B=bossDef(m),x=m.x,y=m.y+m.r*.8,col=m.rage?'#ff
   if(m.rage){c.globalAlpha=.9;for(let i=0;i<12;i++){const a=i/12*TAU+now,fx=x+Math.cos(a)*r*.9,fy=y+Math.sin(a)*r*.36,h=14+8*Math.sin(now*16+i*1.7);
     for(const [w,hh,cc] of [[5,1,'#c81e0a'],[3.5,.7,'#ff6a1a'],[2,.4,'#ffe066']]){c.fillStyle=cc;c.beginPath();c.moveTo(fx-w,fy);c.quadraticCurveTo(fx+Math.sin(now*20+i)*3,fy-h*hh,fx+w,fy);c.fill()}}}
   c.restore()}
+// ---------- biome monsters ----------
+// drawn facing right around their feet, then flipped/scaled (small = a split slime). st=1: winding up, under: burrowed, hop: pouncing, cs=2: charging
+function drawMob(c,m,col){
+  const D=MT[m.type],sc=m.r/D.r,f=m.face||1,hop=m.hop||0,wind=m.st===1,sh=wind?Math.sin(now*60)*1.6:0,t=now+m.seed,mv=Math.sin(t*9),x=m.x,y=m.y,R=(X,Y,w,h,cl)=>{c.fillStyle=col(cl);c.fillRect(X,Y,w,h)};
+  const fly=D.fly,lift=fly?16+Math.sin(t*3)*3:0;
+  c.fillStyle='rgba(0,0,0,.28)';ell(c,x,y+D.r*.85*sc,D.r*(fly?.6:.95)*sc,D.r*(fly?.22:.35)*sc);
+  if(m.under){// a moving mound of sand
+    c.fillStyle='#b89860';ell(c,x,y+6,13,6);c.fillStyle='#d8c08a';ell(c,x,y+4,10,4);c.fillStyle='#8a7048';c.fillRect(x-6+Math.sin(t*12)*3,y+2,3,2);c.fillRect(x+3,y+5+Math.cos(t*10)*2,3,2);return}
+  c.save();c.translate(x+sh,y-hop-lift);c.scale(f*sc,sc);if(m.cs===2)c.rotate(.12);
+  const eye=(X,Y,cl,s=2)=>{c.fillStyle=cl;c.fillRect(X,Y,s,s)};
+  switch(m.type){
+    case 'thornboar':// a bristly boar with tusks and a ridge of thorns
+      R(-11,6+mv,3,5,'#4a3220');R(-4,6-mv,3,5,'#4a3220');R(4,6+mv,3,5,'#4a3220');R(9,6-mv,3,5,'#4a3220');
+      c.fillStyle=col('#6a4a30');ell(c,-1,0,13,8);c.fillStyle=col('#7a5838');ell(c,-2,-2,10,5);R(8,-5,8,9,'#6a4a30');R(15,-1,3,4,'#4a3220');R(14,-6,2,3,'#4a3220');
+      c.fillStyle=col('#f0e8d0');c.beginPath();c.moveTo(14,3);c.lineTo(19,-1);c.lineTo(16,3);c.fill();
+      c.fillStyle=col('#4a8a2a');for(let i=0;i<5;i++){const sx=-10+i*4;c.beginPath();c.moveTo(sx,-6);c.lineTo(sx+2,-12-(i%2)*2);c.lineTo(sx+4,-6);c.fill()}
+      eye(11,-3,'#ff3b30');if(wind){c.fillStyle='rgba(255,60,40,.6)';ell(c,-1,0,15,10)}break;
+    case 'spider':// a hairy forest spider with green markings
+      c.strokeStyle=col('#1a1420');c.lineWidth=2;for(let i=0;i<4;i++){const a=Math.sin(t*14+i)*2;c.beginPath();c.moveTo(0,0);c.lineTo(-6+i*4,-7+a);c.lineTo(-10+i*6,8);c.moveTo(0,0);c.lineTo(-4+i*4,-5-a);c.lineTo(-8+i*7,9);c.stroke()}
+      c.fillStyle=col('#2a2230');circ(c,-6,-2,8);circ(c,5,0,5);c.fillStyle=col('#5aa04a');c.fillRect(-9,-6,6,2);c.fillRect(-8,-2,4,2);
+      eye(6,-2,'#ff3b30');eye(9,-1,'#ff3b30');eye(7,1,'#ff6a5a',1.5);break;
+    case 'thornling':// a walking bramble with a snapping red flower for a head
+      R(-3,0,6,10+mv,'#3a6a2a');R(-6,4,3,2,'#4a8a3a');R(3,2,4,2,'#4a8a3a');
+      c.fillStyle=col('#4a8a3a');circ(c,0,-6,7);c.fillStyle=col('#d8322a');for(let i=0;i<5;i++){const a=i/5*TAU+t;circ(c,Math.cos(a)*5,-6+Math.sin(a)*5,3)}
+      c.fillStyle=col(m.cast>0?'#ffd34a':'#5a1a10');circ(c,1,-6,3);c.fillStyle=col('#d8e8a0');for(const [a,b] of [[-7,-2],[7,-3],[-5,-12],[5,-12]])c.fillRect(a,b,2,2);break;
+    case 'scorpion':// sand scorpion: claws forward, tail curled over with a stinger
+      for(let i=0;i<3;i++){R(-6+i*4,4,2,5+((i%2)?mv:-mv),'#8a6a3a')}
+      c.fillStyle=col('#c8a060');ell(c,-1,1,10,5);R(6,-1,6,5,'#b89050');c.fillStyle=col('#a8803a');ell(c,13,-2,4,3);ell(c,13,4,4,3);
+      c.strokeStyle=col('#b89050');c.lineWidth=4;c.beginPath();c.moveTo(-9,0);c.quadraticCurveTo(-18,-14,-6,-16+Math.sin(t*6)*2);c.stroke();
+      c.fillStyle=col('#5a2a10');c.beginPath();c.moveTo(-6,-18);c.lineTo(-1,-14);c.lineTo(-6,-12);c.fill();eye(8,-1,'#1a1a1a');break;
+    case 'mummy':// a shambling mummy in old bandages, green eyes glowing
+      R(-5,4,4,7+mv,'#c8bca0');R(1,4,4,7-mv,'#c8bca0');R(-6,-8,12,13,'#e8dcc0');R(-5,-18,10,10,'#e8dcc0');
+      c.fillStyle=col('#a89c80');for(let i=0;i<6;i++)c.fillRect(-6,-16+i*4,12,1);R(5,-6,10,3,'#e8dcc0');R(5,-1,9,3,'#d8ccb0');R(-1,-6,2,8,'#a89c80');
+      eye(-2,-14,'#7cff6a');eye(2,-14,'#7cff6a');R(14,-6,2,2,'#a89c80');break;
+    case 'bogslime': case 'magmaslime':{// a wobbling blob (magma: dark crust with glowing cracks)
+      const mg=m.type==='magmaslime',sq=1+Math.sin(t*6)*.08;c.save();c.scale(1/sq,sq);
+      c.fillStyle=col(mg?'#3a2018':'rgba(90,140,60,.88)');c.beginPath();c.moveTo(-13,8);c.quadraticCurveTo(-14,-14,0,-14);c.quadraticCurveTo(14,-14,13,8);c.closePath();c.fill();
+      if(mg){c.strokeStyle=col('#ff6a1a');c.lineWidth=1.5;c.beginPath();c.moveTo(-8,4);c.lineTo(-3,-4);c.lineTo(2,0);c.lineTo(7,-8);c.moveTo(-2,6);c.lineTo(4,2);c.stroke();c.fillStyle='rgba(255,150,40,.5)';circ(c,0,-4,4+Math.sin(t*5))}
+      else{c.fillStyle='rgba(180,230,140,.6)';circ(c,-5,-8,3);circ(c,4,-2,2);c.fillStyle='rgba(40,70,20,.5)';circ(c,2+Math.sin(t*2)*3,2,2)}
+      c.fillStyle=col('#fff');circ(c,4,-6,3);c.fillStyle='#111';circ(c,5,-6,1.5);c.restore();break}
+    case 'toad':{// a fat poison toad with a puffing throat
+      const puffT=m.cast>0?4:0;R(-9,5,5,4,'#4a6a2a');R(5,5,5,4,'#4a6a2a');c.fillStyle=col('#6a8a3a');ell(c,0,0,11,8);c.fillStyle=col('#d8c040');ell(c,4,4,5+puffT,3+puffT*.6);
+      c.fillStyle=col('#e0d050');for(const [a,b] of [[-6,-3],[-2,-6],[-7,2]])c.fillRect(a,b,2,2);c.fillStyle=col('#6a8a3a');circ(c,4,-7,4);circ(c,-3,-7,3.5);c.fillStyle=col('#ffd34a');circ(c,5,-8,2);c.fillStyle='#111';c.fillRect(5,-9,1,2);break}
+    case 'icewolf':// a pale wolf with icy blue eyes and frosted fur
+      R(-10,4,3,6+mv,'#a8c0d4');R(-5,4,3,6-mv,'#a8c0d4');R(4,4,3,6+mv,'#a8c0d4');R(8,4,3,6-mv,'#a8c0d4');
+      c.fillStyle=col('#d8e8f4');ell(c,-1,0,12,6);R(7,-8,8,8,'#e8f2fa');R(14,-4,4,3,'#c8d8e8');c.fillStyle=col('#e8f2fa');c.beginPath();c.moveTo(8,-8);c.lineTo(9,-13);c.lineTo(11,-8);c.moveTo(11,-8);c.lineTo(13,-12);c.lineTo(14,-8);c.fill();
+      c.strokeStyle=col('#c8d8e8');c.lineWidth=3;c.beginPath();c.moveTo(-12,-1);c.quadraticCurveTo(-18,-6+mv,-17,-10);c.stroke();eye(11,-6,'#5ad8ff');
+      c.fillStyle='rgba(255,255,255,.7)';c.fillRect(-6+Math.sin(t*3)*4,-6,1,1);c.fillRect(2,-7+Math.cos(t*4)*2,1,1);if(wind){c.fillStyle='rgba(120,200,255,.5)';ell(c,0,0,14,8)}break;
+    case 'yeti':// a hulking yeti: shaggy white fur, blue face, big arms
+      R(-8,6,6,8+mv,'#c8d4e0');R(2,6,6,8-mv,'#c8d4e0');c.fillStyle=col('#e8eef4');ell(c,0,-4,13,13);R(9,-8,6,14,'#dfe7ef');R(-15,-8,6,14,'#dfe7ef');
+      c.fillStyle=col('#f6f9fc');for(let i=0;i<5;i++)c.fillRect(-10+i*5,-16+(i%2)*2,3,4);R(-5,-14,12,9,'#7a9ab8');eye(-2,-12,'#1a2a4a',3);eye(3,-12,'#1a2a4a',3);R(-2,-8,6,2,'#4a6a88');
+      if(m.cast>0){c.fillStyle='#fff';circ(c,14,-14,6)}break;
+    case 'sporeling':{// a little red-capped mushroom that swells up before it bursts
+      const sw=wind?1+.25*Math.abs(Math.sin(now*20)):1;c.save();c.scale(sw,sw);R(-4,4,3,5+mv,'#e8dcc8');R(1,4,3,5-mv,'#e8dcc8');R(-4,-3,8,8,'#f0e6d2');
+      c.fillStyle=col(wind?'#ff6a4a':'#c8322a');ell(c,0,-5,9,6);c.fillStyle=col('#fff4e8');for(const [a,b] of [[-5,-7],[2,-9],[4,-5]])c.fillRect(a,b,2,2);eye(-1,0,'#1a1a1a');eye(2,0,'#1a1a1a');c.restore();break}
+    case 'myconid':// a tall purple mushroom-folk that coughs spores
+      R(-4,4,3,7+mv,'#d8ccb8');R(1,4,3,7-mv,'#d8ccb8');R(-5,-10,10,15,'#e8dcc8');R(5,-6,6,2,'#d8ccb8');R(-11,-6,6,2,'#d8ccb8');
+      c.fillStyle=col('#8a5ab0');ell(c,0,-13,12,7);c.fillStyle=col('#6a3a90');c.fillRect(-12,-13,24,2);c.fillStyle=col('#e0c8ff');for(const [a,b] of [[-6,-16],[1,-18],[6,-14]])c.fillRect(a,b,2,2);
+      eye(-2,-6,'#c060ff');eye(2,-6,'#c060ff');if(m.cast>0){c.fillStyle='rgba(200,160,255,.6)';circ(c,8,-3,5)}break;
+    case 'imp':{// a little fire imp flapping its bat wings
+      const fw=Math.sin(t*22)*5;c.fillStyle=col('#5a1410');c.beginPath();c.moveTo(-2,-6);c.lineTo(-12,-12-fw);c.lineTo(-10,-2);c.fill();c.beginPath();c.moveTo(2,-6);c.lineTo(12,-12-fw);c.lineTo(10,-2);c.fill();
+      c.fillStyle=col('#c8321a');ell(c,0,-2,6,7);R(-4,-14,8,7,'#d8402a');c.fillStyle=col('#3a0a08');c.beginPath();c.moveTo(-4,-14);c.lineTo(-5,-19);c.lineTo(-2,-14);c.moveTo(2,-14);c.lineTo(5,-19);c.lineTo(4,-14);c.fill();
+      c.strokeStyle=col('#8a1a10');c.lineWidth=1.5;c.beginPath();c.moveTo(-3,4);c.quadraticCurveTo(-8,10,-4,12);c.stroke();eye(-2,-11,'#ffe14a');eye(1,-11,'#ffe14a');
+      if(m.cast>0){c.fillStyle='#ffd34a';circ(c,7,-4,3)}break}
+    case 'ghost':{// a drifting sheet ghost, see-through, with a wavy hem
+      c.globalAlpha=.62+.2*Math.sin(t*4);c.fillStyle=col('#eef0ff');c.beginPath();c.moveTo(-9,6);c.lineTo(-9,-6);c.quadraticCurveTo(-9,-16,0,-16);c.quadraticCurveTo(9,-16,9,-6);c.lineTo(9,6);
+      for(let i=0;i<4;i++){const wx=9-i*4.5;c.lineTo(wx-2.2,6+Math.sin(t*8+i)*3);c.lineTo(wx-4.5,6)}c.closePath();c.fill();c.fillStyle='#1a1428';ell(c,-3,-8,2,3);ell(c,3,-8,2,3);ell(c,0,-2,2.5,2+Math.abs(Math.sin(t*3)));c.globalAlpha=1;break}
+    case 'wraithknight':// a dark armored knight with a tattered cape, glowing visor and a long blade
+      c.fillStyle=col('#2a1a3a');c.beginPath();c.moveTo(-6,-14);c.lineTo(-12,10+mv);c.lineTo(4,10);c.lineTo(2,-14);c.fill();
+      R(-5,4,4,8+mv,'#3a3a4a');R(1,4,4,8-mv,'#3a3a4a');R(-7,-10,14,15,'#4a4a5a');R(-7,-10,14,2,'#6a6a7a');R(-6,-21,12,11,'#4a4a5a');R(-6,-21,12,2,'#6a6a7a');
+      R(-4,-16,10,2,wind||m.cs===2?'#ff6aff':'#b06aff');R(7,-8,3,9,'#4a4a5a');c.fillStyle=col('#c8ccd8');c.fillRect(9,-26,3,22);c.fillStyle=col('#8a6a2a');c.fillRect(7,-5,7,2);
+      if(m.cs===2){c.fillStyle='rgba(176,106,255,.4)';ell(c,-8,0,12,10)}break;
+  }
+  c.restore();
+  if(m.cast>0)m.cast-=1/60;
+}
 function drawMonster(c,m){
   const x=m.x,y=m.y,fl=m.flash>0,W_='#ffffff',col=v=>fl?W_:v,d=m.face,bob=Math.sin(now*8+m.seed)*1.2;
   if(m.type==='boss')drawBossAura(c,m);
@@ -1586,6 +1683,7 @@ function drawMonster(c,m){
     c.fillStyle=col('#ffd34a');c.fillRect(x-13,y-50,26,5);for(let k=0;k<4;k++)c.fillRect(x-13+k*8,y-56,4,6);
     c.fillStyle=col('#e8dcc0');c.fillRect(x-18,y-48,5,10);c.fillRect(x+13,y-48,5,10);
     c.fillStyle=B.eye;c.fillRect(x-8,y-36,5,4);c.fillRect(x+3,y-36,5,4);c.fillStyle='#1a0a0a';c.fillRect(x-6,y-27,12,3);}
+  else if(MT[m.type]&&MT[m.type].bio)drawMob(c,m,col);
   else if(m.type==='wrecker'){const an=m.angry;ell(c,x,y+9,12,4);
     c.fillStyle=col('#2a160e');for(let k=-1;k<=1;k++){const lg=Math.sin(now*16+k*2)*2;c.fillRect(x-13,y-1+k*4+lg*.5,5,2);c.fillRect(x+8,y-1+k*4-lg*.5,5,2)}
     c.fillStyle=col(an?'#a8321e':'#7a4a22');ell(c,x,y-1,10,8);
@@ -2072,7 +2170,7 @@ function drawBot(c){
 
 // ---------- combat ----------
 function hitMonster(m,dmg,ang,kb=160){
-  if(m.dead)return;if(m.type==='boss'){kb*=.15;m.hitT=now}// bosses barely budge
+  if(m.dead||m.under)return;if(m.type==='boss'){kb*=.15;m.hitT=now}// bosses barely budge (and burrowed monsters can't be hit)
   m.hp-=dmg;m.flash=.12;m.kx+=Math.cos(ang)*kb;m.ky+=Math.sin(ang)*kb;
   puff(m.x,m.y-6,m.type==='skeleton'?'#e8e3d3':m.type==='bat'?'#7a4aa0':'#8b1e1e',5,90,0,3,.35);ftext(m.x,m.y-m.r*2-6,String(Math.round(dmg)),'#ffe9a8');sfx('hit',m.x,m.y);
   if(now-(m.voiceT||-9)>1.5&&now-(S.hitVoiceT||-9)>.5){m.voiceT=now;S.hitVoiceT=now;monsterSound(m)}
@@ -2084,6 +2182,8 @@ function killMonster(m){
   m.dead=true;S.kills++;const d=MT[m.type].drop;drop(m.x,m.y,'bones',d[0]+(Math.random()*(d[1]-d[0]+1)|0));
   if(m.type==='brute')drop(m.x,m.y,'crystal',1+(Math.random()*2|0));else if(Math.random()<.06)drop(m.x,m.y,'crystal',1);
   if(m.type==='cursed')drop(m.x,m.y,'meat',1);
+  {const D=MT[m.type];if(D.split&&!m.small)for(let k=0;k<2;k++){const s=makeMonster(m.type,m.x+(k?12:-12),m.y+rand(-6,6));s.small=true;s.r=Math.round(s.r*.65);s.hp=s.max=s.max*.4;s.speed*=1.25;s.dmg*=.6;s.kx=(k?1:-1)*160;S.mons.push(s);puff(s.x,s.y-6,m.type==='magmaslime'?'#ff7a2a':'#7a9a3a',8,80,0,3,.4)}// slimes split in two
+    if(D.bio&&Math.random()<.05)drop(m.x,m.y,ELEM_KEYS[[0,4,1,0,3,2,4,0,5][D.bio]]+'shard',1)}// biome monsters sometimes drop a shard
   {const dg=m.cave?0:BIO(m).danger;if(dg>=3)drop(m.x,m.y,'bones',dg-2);if(dg>=4&&Math.random()<.2*(dg-3))drop(m.x,m.y,Math.random()<.5?'gold':'iron',1)}// more loot in dangerous biomes
   if(m.type==='boss'){vfx('bossdeath',m.x,m.y,m.r*2.5);S.bossKills++;drop(m.x,m.y,'gold',5+m.lvl);drop(m.x,m.y,'crystal',4+m.lvl);drop(m.x,m.y,'iron',6);
     S.player.maxHp+=10;S.player.hp=S.player.maxHp;S.shake=12;sfx('lairdie');sfx('day');puff(m.x,m.y-20,'#d68aff',40,200,0,5,1.2);
@@ -2515,7 +2615,8 @@ function rodIcon(it,size=40){const c=document.createElement('canvas');c.width=si
   x.strokeStyle=it.col;x.lineWidth=3;x.beginPath();x.moveTo(5,28);x.lineTo(24,5);x.stroke();x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=1;
   x.beginPath();x.moveTo(24,5);x.lineTo(26,22);x.stroke();x.fillStyle='#e0413a';x.fillRect(24,21,4,4);x.fillStyle='#fff';x.fillRect(24,24,4,2);return c}
 function animalSound(a){sfx({cow:'moo',pig:'oink',sheep:'baa',chicken:'cluck',horse:'neigh'}[a.type],a.x,a.y)}
-const MON_VOICE={zombie:'groan',skeleton:'rattle',bat:'shriek',brute:'roar',boss:'bossroar',cursed:'cursedcall',wrecker:'chitter'};
+const MON_VOICE={zombie:'groan',skeleton:'rattle',bat:'shriek',brute:'roar',boss:'bossroar',cursed:'cursedcall',wrecker:'chitter',
+  thornboar:'oink',spider:'chitter',thornling:'rattle',scorpion:'chitter',mummy:'groan',bogslime:'groan',toad:'growl',icewolf:'growl',yeti:'roar',sporeling:'chitter',myconid:'groan',magmaslime:'growl',imp:'shriek',ghost:'cursedcall',wraithknight:'groan'};
 function monsterSound(m){sfx(MON_VOICE[m.type]||'growl',m.x,m.y)}
 function damageLair(l,dmg){
   if(!l.alive)return;S.hp[l.i]-=dmg;puff(l.x,l.y-6,'#7a3fa0',6,90,0,3,.4);sfx('hit',l.x,l.y);ftext(l.x,l.y-36,String(Math.round(dmg)),'#d6a8ff');
@@ -2704,18 +2805,21 @@ function removeAt(i){
 }
 
 // ---------- monsters ----------
-function pickType(){
+function pickType(b,prefer){// b: the biome to spawn in; its own monsters show up often (even more in the dangerous-biome spawns)
+  if(b&&BIOME_MOBS[b]&&Math.random()<(prefer?.8:b===1&&S.day<2?.25:.55)){const L=BIOME_MOBS[b];return L[Math.random()*L.length|0]}
   const d=S.day,o=[['zombie',10]];if(d>=2)o.push(['bat',3+d]);if(d>=2)o.push(['wrecker',2+d*.5]);if(d>=3)o.push(['skeleton',2+d]);if(d>=4)o.push(['brute',.6+d*.25]);
   let tot=0;for(const x of o)tot+=x[1];let r=Math.random()*tot;for(const x of o){r-=x[1];if(r<=0)return x[0]}return 'zombie';
 }
 function spawnMonster(type){
   const up=alive().filter(q=>!layerOf(q));if(!up.length)return;// night monsters only come for players on the surface
-  const p=up[Math.random()*up.length|0];type=type||pickType();// MP: spawn around a random living player
+  const p=up[Math.random()*up.length|0];type=type||pickType(bioAt(p.x,p.y));// MP: spawn around a random living player
   for(let k=0;k<40;k++){const a=Math.random()*TAU,d=rand(12,17)*T,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
     const tx=x/T|0,ty=y/T|0;if(solidAt(tx,ty))continue;
     let lit=false;for(const L of S.lights)if(L.fire&&Math.hypot(L.x-x,L.y-y)<L.safe){lit=true;break}if(lit)continue;
     const D=MT[type],e=makeMonster(type,tx*T+16,ty*T+16);
     if(hitTile(e.x,e.y,e.r)!==-1&&!D.fly)continue;S.mons.push(e);
+    if(D.pack)for(let j=1;j<D.pack;j++){const f=makeMonster(type,e.x+rand(-28,28),e.y+rand(-28,28));if(hitTile(f.x,f.y,f.r)===-1)S.mons.push(f)}// pack hunters come in groups
+    if(D.bio&&!S.notified['mob_'+type]){S.notified['mob_'+type]=1;toast('A '+D.name+' appeared! '+MOB_TIP[type],4)}
     if(type==='wrecker'&&!S.notified.wrecker){S.notified.wrecker=1;toast('Wreckers are coming! They go for your buildings, not you. Hit one and it turns on you.',4.5)}
     return;
   }
@@ -2823,6 +2927,41 @@ function nearestBuilding(m){
     if(!BY_OB[S.o[i]])continue;const d=(x-mx)**2+(y-my)**2;if(d<bd){bd=d;best=i}}
   return best;
 }
+// biome monster behaviours. Returns the direction to move in, and sets m.spdMul (speed) and m.st (1 = winding up / about to burst)
+function mobAI(m,D,dt,tg,d,dx,dy,tx,ty){
+  m.spdMul=1;m.st=0;const ang=Math.atan2(dy,dx);
+  if(D.trail){m.trailT=(m.trailT||0)-dt;if(m.trailT<=0){m.trailT=.9;addMark(m.x,m.y+6,.55*T,1.3,'255,110,30',m.dmg*.35)}}// magma: the ground it crossed bursts into flame
+  if(D.ai==='charge'){// paw the ground, then a straight-line dash
+    m.chT=(m.chT===undefined?rand(1,3):m.chT)-dt;
+    if(m.cs===1){m.st=1;m.spdMul=0;m.wind-=dt;m.face=dx>0?1:-1;if(Math.random()<.35)puff(m.x-m.face*8,m.y+8,'#a08868',3,40,-20,2,.3);if(m.wind<=0){m.cs=2;m.dash=.55;m.lock=ang}return [tx,ty]}
+    if(m.cs===2){m.spdMul=3.3;m.dash-=dt;if(Math.random()<.7)puff(m.x,m.y+6,'#c9b38a',3,30,0,3,.3);if(m.dash<=0){m.cs=0;m.chT=rand(2.5,4)}return [Math.cos(m.lock),Math.sin(m.lock)]}
+    if(d<6*T&&d>1.5*T&&m.chT<=0&&!tg.dead){m.cs=1;m.wind=.6;sfx(MON_VOICE[m.type]||'growl',m.x,m.y)}
+    return [tx,ty]}
+  if(D.ai==='leap'){// pounce
+    m.lpT=(m.lpT===undefined?rand(1,2.5):m.lpT)-dt;
+    if(m.lpD>0){m.lpD-=dt;m.spdMul=3.6;m.hop=Math.sin((1-m.lpD/.35)*Math.PI)*16;return [Math.cos(m.lock),Math.sin(m.lock)]}m.hop=0;
+    if(d<5*T&&d>1.2*T&&m.lpT<=0&&!tg.dead){m.lpD=.35;m.lpT=rand(2,3.2);m.lock=ang;sfx('chitter',m.x,m.y)}return [tx,ty]}
+  if(D.ai==='shoot'){// keep some distance, circle around, and fire
+    if(d<140){tx=-tx;ty=-ty}else if(d<280){const s=Math.sin(m.seed+now*.7)>0?1:-1,nx=-ty*s,ny=tx*s;tx=nx*.6;ty=ny*.6}
+    m.shoot-=dt;if(m.shoot<=0&&d<320&&!tg.dead){m.shoot=D.prate*rand(.85,1.15);const n=D.spread||1;m.cast=.3;
+      for(let k=0;k<n;k++){const a=ang+(k-(n-1)/2)*.22+rand(-.06,.06);S.proj.push({x:m.x,y:m.y-8,vx:Math.cos(a)*D.pspd,vy:Math.sin(a)*D.pspd,dmg:m.dmg*(n>1?.7:1),owner:'m',life:1.6,kind:D.proj,pierce:1,r:D.proj==='snowball'?7:5,hit:new Set(),slow:D.pslow})}
+      sfx(D.proj==='fireball'?'magic':D.proj==='snowball'?'swing':'bow',m.x,m.y)}
+    return [tx,ty]}
+  if(D.ai==='burrow'){// dig in, sneak up underground (can't be hit), burst out right next to you
+    m.bT=(m.bT===undefined?2:m.bT)-dt;
+    if(m.under){m.spdMul=1.7;if(Math.random()<.45)puff(m.x,m.y+8,'#d8c08a',2,40,-20,3,.4);
+      if(d<1.4*T||m.bT<=0){m.under=false;m.bT=rand(3,5);vfx('quake',m.x,m.y,1.2*T);m.atk=0;sfx('break',m.x,m.y)}return [tx,ty]}
+    if(d>3.5*T&&m.bT<=0){m.under=true;m.bT=4.5;puff(m.x,m.y+6,'#d8c08a',10,80,-40,3,.5);sfx('break',m.x,m.y)}return [tx,ty]}
+  if(D.ai==='explode'){// run up, swell, burst into a cloud of spores
+    if(m.fuse!==undefined){m.st=1;m.spdMul=0;m.fuse-=dt;if(m.fuse<=0){m.dead=true;S.kills++;vfx('boom',m.x,m.y,1.8*T);puff(m.x,m.y-6,'#a0e070',24,140,-20,5,1.2);puff(m.x,m.y-6,'#d8f0a0',12,60,-40,6,1.4);sfx('break',m.x,m.y);
+        for(const q of alive())if(layerOf(q)===layerOf(m)&&Math.hypot(q.x-m.x,q.y-m.y)<1.8*T){hurtPlayer(m.dmg*2.2,Math.atan2(q.y-m.y,q.x-m.x),q);q.slowT=Math.max(q.slowT||0,2)}
+        for(const v of S.vill)if(!v.dead&&Math.hypot(v.x-m.x,v.y-m.y)<1.8*T)hurtVillager(v,m.dmg*2)}return [tx,ty]}
+    m.spdMul=1.15;if(d<m.r+30&&!tg.dead){m.fuse=.75;sfx('chitter',m.x,m.y)}return [tx,ty]}
+  if(D.ai==='blink'){// drift in waves, and every few seconds vanish and reappear right next to you
+    m.bkT=(m.bkT===undefined?rand(2,4):m.bkT)-dt;const wv=Math.sin(now*3+m.seed)*.7,ox=-ty*wv,oy=tx*wv;tx+=ox;ty+=oy;
+    if(m.bkT<=0&&d<9*T&&!tg.dead){m.bkT=rand(2.5,4);vfx('blink',m.x,m.y);const a=Math.random()*TAU;m.x=tg.x+Math.cos(a)*1.8*T;m.y=tg.y+Math.sin(a)*1.8*T;vfx('blink',m.x,m.y);m.atk=Math.max(m.atk,.35);sfx('shriek',m.x,m.y)}
+    return [tx,ty]}
+  return [tx,ty]}
 function updateMonsters(dt){
   const p=S.player,night=isNight();
   for(const m of S.mons){
@@ -2861,9 +3000,10 @@ function updateMonsters(dt){
       if(d<160){tx=-tx;ty=-ty}else if(d<300){const s=Math.sin(m.seed+now*.7)>0?1:-1;const nx=-ty*s,ny=tx*s;tx=nx*.6;ty=ny*.6}
       m.shoot-=dt;if(m.shoot<=0&&d<330&&!S.over){m.shoot=rand(1.6,2.4);const a=Math.atan2(dy,dx)+rand(-.08,.08);
         S.proj.push({x:m.x,y:m.y-6,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:m.dmg,owner:'m',life:1.6,kind:'bone',pierce:1,r:4,hit:new Set()})}}
+    if(D.ai&&!idle&&!S.over&&!calm){const r=mobAI(m,D,dt,tg,d,dx,dy,tx,ty);tx=r[0];ty=r[1];if(m.dead)continue}else if(D.trail&&!S.over)mobAI(m,D,dt,tg,d,dx,dy,tx,ty);
     if(m.detour>0){m.detour-=dt;const a=Math.atan2(ty,tx)+m.dd*1.35;tx=Math.cos(a);ty=Math.sin(a)}
     const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
-    const sp=m.speed*(S.over?.4:idle?.25:1)*(m.stunT>0?0:1);
+    const sp=m.speed*(S.over?.4:idle?.25:1)*(m.stunT>0?0:1)*(m.spdMul===undefined?1:m.spdMul);
     if(d<5*T&&Math.random()<dt*.06&&now-(S.growlT||-9)>2.2&&(S.growlT=now))monsterSound(m);
     const res=m.leap?{blocked:false,wall:-1,hit:-1}:moveEntity(m,(tx*sp+m.kx)*dt,(ty*sp+m.ky)*dt,D.fly||m.fly);
     const decay=Math.max(0,1-dt*9);m.kx*=decay;m.ky*=decay;
@@ -2873,7 +3013,7 @@ function updateMonsters(dt){
       if(m.type==='boss'){damageNature(res.hit,99);res.blocked=false}
       else{chewing=true;if(m.atk<=0){damageNature(res.hit,Math.max(1,D.wall/10*MODE.dmg));m.atk=.8}}}
     if(res.blocked&&!chewing){if(res.wall>=0){if(m.atk<=0){damageBuilt(res.wall,D.wall*diff().dmg);m.atk=.8}}else if(m.detour<=0){m.detour=rand(.5,1.1);m.dd=Math.random()<.5?-1:1}}
-    if(!S.over&&!calm&&!tg.dead&&!(m.air>8)&&d<m.r+tg.r+4&&m.atk<=0){if(!tg.role)hurtPlayer(m.dmg,Math.atan2(dy,dx),tg);else hurtVillager(tg,m.dmg);m.atk=.9}// MP: hurt whichever player it reached
+    if(!S.over&&!calm&&!tg.dead&&!(m.air>8)&&!m.under&&m.st!==1&&d<m.r+tg.r+4&&m.atk<=0){const md=m.dmg*(m.cs===2?1.5:1);if(!tg.role){hurtPlayer(md,Math.atan2(dy,dx),tg);if(D.hit==='slow')tg.slowT=Math.max(tg.slowT||0,1.5)}else hurtVillager(tg,md);m.atk=.9;if(m.cs===2){m.cs=0;m.chT=rand(2.5,4)}}// MP: hurt whichever player it reached
     if(m.type==='boss'&&!S.over&&m.kind&&m.kind!=='lord')bossAI(m,dt,tg,d);
     else if(m.type==='boss'&&!S.over){m.ringT-=dt;m.sumT-=dt;m.slamT-=dt;
       if(m.ringT<=0){m.ringT=Math.max(2.4,4.6-m.lvl*.4);const n=8+m.lvl*2,o=Math.random()*TAU;
@@ -3073,7 +3213,7 @@ function update(dt){
     q.bioSpawnT=(q.bioSpawnT===undefined?4:q.bioSpawnT)-dt;if(q.bioSpawnT>0)continue;q.bioSpawnT=rand(5,8)/(1+.25*(B.danger-2))*MODE.every;
     let n=0;for(const m of S.mons)if(!m.cave&&m.lair===undefined&&Math.hypot(m.x-q.x,m.y-q.y)<20*T)n++;
     if(n>=Math.round((B.danger*(night?2:1.2)+Math.min(6,S.day>>1))*MODE.cap))continue;
-    const r=Math.random(),type=bi===8?(r<.35?'skeleton':r<.65?'zombie':r<.9?'bat':'brute'):bi===7?(r<.3?'brute':r<.6?'zombie':'skeleton'):bi===5?(r<.6?'skeleton':'zombie'):bi===4?(r<.6?'zombie':'bat'):pickType();
+    const type=pickType(bi,true);// mostly the biome's own monsters
     for(let k=0;k<30;k++){const a=Math.random()*TAU,dd=rand(10,15)*T,x=q.x+Math.cos(a)*dd,y=q.y+Math.sin(a)*dd,tx=x/T|0,ty=y/T|0;
       if(tx<0||ty<0||tx>=W||ty>=H||S.cid[ty*W+tx]||S.bio[ty*W+tx]!==bi||solidAt(tx,ty))continue;
       let lit=false;for(const Lt of S.lights)if(Lt.fire&&Math.hypot(Lt.x-x,Lt.y-y)<Lt.safe){lit=true;break}if(lit)continue;
@@ -3101,7 +3241,7 @@ function update(dt){
         if(Math.hypot(m.x-pr.x,my_-pr.y)<m.r+pr.r){pr.hit.add(m);hitMonster(m,pr.dmg,Math.atan2(pr.vy,pr.vx),pr.kb||110);if(pr.stun)m.stunT=Math.max(m.stunT||0,pr.stun);if(pr.leech){const o=S.players[pr.leech];if(o&&!o.dead)o.hp=Math.min(o.maxHp,o.hp+pr.dmg*.3)}if(--pr.pierce<=0){pr.life=0;break}}}
       if(pr.owner==='p'&&pr.life>0)for(const a of S.animals){if(a.dead||pr.hit.has(a))continue;
         if(Math.hypot(a.x-pr.x,a.y-4-pr.y)<a.r+pr.r){pr.hit.add(a);hitAnimal(a,pr.dmg,Math.atan2(pr.vy,pr.vx));if(--pr.pierce<=0){pr.life=0;break}}}}
-    else if(!S.over){for(const q of alive())if(Math.hypot(q.x-pr.x,q.y-4-pr.y)<q.r+pr.r){hurtPlayer(pr.dmg,Math.atan2(pr.vy,pr.vx),q);pr.life=0;break}}}// MP: shots hit any player
+    else if(!S.over){for(const q of alive())if(Math.hypot(q.x-pr.x,q.y-4-pr.y)<q.r+pr.r){hurtPlayer(pr.dmg,Math.atan2(pr.vy,pr.vx),q);if(pr.slow)q.slowT=Math.max(q.slowT||0,1.6);pr.life=0;break}}}// MP: shots hit any player
   S.proj=S.proj.filter(pr=>pr.life>0);
   // drops
   for(const d of S.drops){d.t+=dt;const q=nearestPlayer(d.x,d.y)||p,dx=q.x-d.x,dy=q.y-d.y,dist=Math.hypot(dx,dy);// MP: drops fly to the nearest player
@@ -3256,6 +3396,16 @@ function render(){
       ctx.fillStyle='rgba(134,220,255,.5)';circ(ctx,0,0,8);ctx.fillStyle='#ffffff';circ(ctx,0,0,3.5);
       ctx.strokeStyle='rgba(230,250,255,.9)';ctx.lineWidth=1.2;ctx.beginPath();for(let i=0;i<3;i++){const a=now*40+i*2.1;ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*7,Math.sin(a)*7);ctx.lineTo(Math.cos(a+.5)*11,Math.sin(a+.5)*11)}ctx.stroke();ctx.globalCompositeOperation='source-over'}
     else if(pr.kind==='ruby'){ctx.fillStyle='rgba(224,36,94,.45)';circ(ctx,0,0,8);ctx.fillStyle='#ffc4d2';ctx.fillRect(-6,-2,10,4)}
+    // biome monster shots
+    else if(pr.kind==='thorn'){ctx.fillStyle='#4a7a2a';ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-6,-3);ctx.lineTo(-4,0);ctx.lineTo(-6,3);ctx.fill();ctx.fillStyle='#8ac45a';ctx.fillRect(-2,-1,8,1)}
+    else if(pr.kind==='venom'){ctx.fillStyle='rgba(120,200,60,.35)';ctx.beginPath();ctx.ellipse(-4,0,10,5,0,0,TAU);ctx.fill();ctx.fillStyle='#8ad83a';circ(ctx,0,0,5);ctx.fillStyle='#d8ff9a';circ(ctx,1,-2,2);
+      if(Math.random()<.4)S.parts.push({x:pr.x,y:pr.y,vx:0,vy:20,t:.4,max:.4,col:'#7ac83a',s:2,g:0})}
+    else if(pr.kind==='snowball'){ctx.rotate(now*8);ctx.fillStyle='#c8d8e8';circ(ctx,0,0,7);ctx.fillStyle='#ffffff';circ(ctx,-1,-1,5.5);ctx.fillStyle='#a8c0d8';ctx.fillRect(1,1,3,2);
+      if(Math.random()<.5)S.parts.push({x:pr.x,y:pr.y,vx:rand(-20,20),vy:rand(-20,20),t:.35,max:.35,col:'#ffffff',s:2,g:0})}
+    else if(pr.kind==='spore'){ctx.globalAlpha=.85;ctx.fillStyle='#b08ad8';circ(ctx,0,0,6);ctx.fillStyle='#e8d0ff';circ(ctx,-2,-2,2.5);ctx.fillStyle='#c8a8e8';circ(ctx,3,2,2);ctx.globalAlpha=1;
+      if(Math.random()<.5)S.parts.push({x:pr.x,y:pr.y,vx:rand(-15,15),vy:-15,t:.5,max:.5,col:'#d0b0ff',s:2,g:0})}
+    else if(pr.kind==='fireball'){ctx.fillStyle='rgba(255,90,20,.4)';ctx.beginPath();ctx.ellipse(-6,0,13,6,0,0,TAU);ctx.fill();ctx.fillStyle='#ff7a1a';circ(ctx,0,0,6);ctx.fillStyle='#ffe066';circ(ctx,1,0,3);
+      if(Math.random()<.7)S.parts.push({x:pr.x,y:pr.y,vx:-pr.vx*.1+rand(-15,15),vy:rand(-25,5),t:.35,max:.35,col:Math.random()<.5?'#ff9a2a':'#ffd34a',s:3,g:0})}
     else{ctx.fillStyle='rgba(134,220,255,.4)';circ(ctx,0,0,8);ctx.fillStyle='#d6f5ff';circ(ctx,0,0,4)}
     ctx.restore()}
 
@@ -3372,7 +3522,7 @@ function gameOver(){
 // Host-authoritative co-op: the host runs the real game. Clients send their input and show what the host sends.
 // Transport (PeerJS, room codes, CONFIG) lives in net.js. Solo never touches anything below.
 // =====================================================================================
-const MTYPES=Object.keys(MT),ATYPES=Object.keys(ANIMALS),PKINDS=['arrow','bone','orb','ruby','bolt','rock','ice','wave','boulder','leech'],DKEYS=RES_KEYS.concat(FOOD_KEYS,SHARD_KEYS);
+const MTYPES=Object.keys(MT),ATYPES=Object.keys(ANIMALS),PKINDS=['arrow','bone','orb','ruby','bolt','rock','ice','wave','boulder','leech','thorn','venom','snowball','spore','fireball'],DKEYS=RES_KEYS.concat(FOOD_KEYS,SHARD_KEYS);
 const eid=e=>e._id||(e._id=++S.nid);// MP: ids are handed out the first time something is sent
 const r2=v=>Math.round(v*100)/100;
 // MP: queue an effect for the other players (personal = only the acting player)
@@ -3396,7 +3546,7 @@ function buildSnap(){
     (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
     q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0,Math.max(0,Math.ceil((q.abilT||0)*10)/10),ELEM_KEYS.indexOf(elemOf(q.inv,q.inv.weapon))+1,Math.max(0,Math.ceil((q.armT||0)*10)/10),ELEM_KEYS.indexOf(q.inv.armorElem)+1,FX_KEYS.map(k=>q.fx&&q.fx[k]>0?Math.ceil(q.fx[k]*10)/10:0)]);
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
-    (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0)|(m.rage?16:0),m.type==='boss'?(m.gi!==undefined?100+m.gi*4+(m.lvl%4):m.lvl):m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
+    (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0)|(m.rage?16:0)|(m.st===1?32:0)|(m.under?64:0)|(m.hop>2?128:0)|(m.cs===2?256:0),m.type==='boss'?(m.gi!==undefined?100+m.gi*4+(m.lvl%4):m.lvl):m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
   s.K=S.marks.map(k=>[k.x|0,k.y|0,k.r,r2(k.t),r2(k.max),k.col]);
   s.A=S.animals.filter(a=>!a.dead&&!a.rider&&!a.vrider&&nearAnyPlayer(a)).map(a=>[eid(a),ATYPES.indexOf(a.type),a.x|0,a.y|0,a.face,a.flash>0?1:0,a.tame?1:0,a.coat||0,a.baby?1:0]);
   s.J=S.proj.filter(pr=>pr.life>0&&nearAnyPlayer(pr)).map(pr=>[eid(pr),PKINDS.indexOf(pr.kind),pr.x|0,pr.y|0,pr.vx|0,pr.vy|0]);
@@ -3480,7 +3630,7 @@ function interpEnts(dt){
       if(!ob){ob=make(e);C[K].set(e[0],ob)}const nx=o?L(o[xi],e[xi]):e[xi],ny=o?L(o[xi+1],e[xi+1]):e[xi+1];ob.moved=Math.hypot(nx-ob.x,ny-ob.y)>.05;ob.x=nx;ob.y=ny;fill(ob,e);out.push(ob);seen.add(e[0])}
     for(const id of C[K].keys())if(!seen.has(id))C[K].delete(id);return out};
   S.mons=sync('M',S.mons,e=>({id:e[0],x:e[2],y:e[3],seed:(e[0]*7.31)%10,kx:0,ky:0,atk:0,dead:false}),(m,e)=>{m.type=MTYPES[e[1]];m.hp=e[4];m.max=e[5];m.face=e[6];const f=e[7];
-    m.flash=f&1?.1:0;m.burning=!!(f&2);m.angry=!!(f&4);m.rage=!!(f&16);m.ringT=f&8?.5:9;if(m.type==='boss')m.lvl=e[8];if(m.type==='cursed')m.kind=ATYPES[e[8]];m.r=e[9];m.air=e[10]||0;m.fade=e[11]===undefined?1:e[11];m.beat=e[12]?1:0});
+    m.flash=f&1?.1:0;m.burning=!!(f&2);m.angry=!!(f&4);m.rage=!!(f&16);m.st=f&32?1:0;m.under=!!(f&64);m.hop=f&128?12:0;m.cs=f&256?2:0;m.ringT=f&8?.5:9;if(m.type==='boss')m.lvl=e[8];if(m.type==='cursed')m.kind=ATYPES[e[8]];m.r=e[9];m.air=e[10]||0;m.fade=e[11]===undefined?1:e[11];m.beat=e[12]?1:0});
   S.animals=sync('A',S.animals,e=>({id:e[0],x:e[2],y:e[3],walk:0,dead:false}),(an,e)=>{an.type=ATYPES[e[1]];an.r=ANIMALS[an.type].r;an.face=e[4];an.flash=e[5]?.1:0;an.tame=!!e[6];an.coat=e[7]||0;an.baby=!!e[8];if(an.moved)an.walk+=dt*10});
   S.vill=sync('V',S.vill,e=>({id:e[0],_id:e[0],x:e[2],y:e[3],walk:0,seed:(e[0]*3.7)%99,dead:false}),(v,e)=>{v.role=ROLE_ORDER[e[1]];v.hp=e[4];v.max=e[5];v.face=e[6];const f=e[7];
     v.moving=!!(f&1);v.flash=f&2?.1:0;v.inside=!!(f&4);v.fishing=false;v.perch=!!(f&8);v.swing=f&16?.1:0;v.mode=f&32?'deposit':'work';v.idle=!!(f&64);v.tier=e[8];v.home=e[9];v.bob=e[10]?{x:e[10][0],y:e[10][1]}:null;v.food=e[11];v.mounted=!!(f&128);v.coat=e[12]||0;

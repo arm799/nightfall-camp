@@ -46,6 +46,23 @@ The world has 8 biomes. You find them by exploring: each one looks different, an
 | Volcanic Wastes | Outer island | ★★★★★ | Ash hides the sun: monsters roam and don't burn by day. Lava pools |
 | Haunted Isle | Outer island | ★★★★★ | Fog hides the sun: monsters roam by day. Dead trees and bones |
 
+### Biome monsters
+
+Every biome has its own monsters (they show up often there, alongside the usual night monsters):
+
+| Biome | Monsters |
+|---|---|
+| Meadow | Thorn Boar: paws the ground, then charges |
+| Whispering Forest | Forest Spider: pounces, its bite slows you. Thornling: shoots thorns |
+| Scorched Desert | Sand Scorpion: burrows (can't be hit) and bursts out next to you, its sting slows. Mummy: slow and tough, its wraps slow you |
+| Murky Swamp | Bog Slime: splits in two when killed. Toxic Toad: spits poison that slows |
+| Frozen Tundra | Ice Wolf: hunts in packs and charges. Yeti: huge, throws chilling snowballs |
+| Mushroom Isle | Sporeling: runs up, swells and bursts. Myconid: shoots spore clouds |
+| Volcanic Wastes | Magma Slime: leaves burning ground, splits. Fire Imp: flies over walls, throws fireballs |
+| Haunted Isle | Ghost: flies through walls and blinks around you. Wraith Knight: armored charger |
+
+They sometimes drop a shard of their biome's element.
+
 ### Guardians: free the island to win
 
 Every biome has a **guardian** sleeping at a stone altar, marked by a tall beam of light in the biome's color. When you're in a biome, a small arrow around you points to its altar, and altars you've seen show on the minimap (purple diamonds). Getting close gives you a warning; step right up to the altar and its guardian wakes, day or night. If everyone runs far away, it goes back to sleep and heals.
