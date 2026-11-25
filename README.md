@@ -46,6 +46,23 @@ The world has 8 biomes. You find them by exploring: each one looks different, an
 | Volcanic Wastes | Outer island | ★★★★★ | Ash hides the sun: monsters roam and don't burn by day. Lava pools |
 | Haunted Isle | Outer island | ★★★★★ | Fog hides the sun: monsters roam by day. Dead trees and bones |
 
+### Guardians: free the island to win
+
+Every biome has a **guardian** sleeping at a stone altar, marked by a tall beam of light in the biome's color. When you're in a biome, a small arrow around you points to its altar, and altars you've seen show on the minimap (purple diamonds). Walk up to an altar and its guardian wakes, day or night. If everyone runs far away, it goes back to sleep and heals.
+
+| Biome | Guardian | Health |
+|---|---|---|
+| Meadow | Bramblejaw (a great ape) | 700 |
+| Whispering Forest | The Hollow Druid | 1000 |
+| Scorched Desert | The Sand Pharaoh | 1000 |
+| Murky Swamp | The Mire Witch | 1500 |
+| Frozen Tundra | The Frost Queen | 1500 |
+| Mushroom Isle | The Sporeback Titan | 2100 |
+| Volcanic Wastes | The Ember Tyrant | 2900 |
+| Haunted Isle | The Lich King | 2900 |
+
+Beat a guardian and its biome is **freed**: its monsters are no tougher than the Meadow's, the extra monsters, hunger, mud and gloom go away, and the altar becomes a golden beacon that lights the area and keeps monsters from spawning near it. Guardians drop shards, gold and gems, and give +10 max health. The HUD shows how many biomes you've freed. **Free all 8 to beat the game!** You can keep playing afterwards.
+
 **Opal** is the rarest ore. It's only deep in caves, mostly the ones under the outer islands, and needs the Crystal Pickaxe. Use it for **Opal Armor** (takes 70% off every hit) and the **Opal Blade** (85 damage).
 
 **Mushrooms** grow on the ground in forests, swamps and on Mushroom Isle, and glowing ones on cave floors. Hit them to pick them; they grow back. Eat them, or put 2+ in a Cooking Pot for **Mushroom Soup** (Regen and Tough).
