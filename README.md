@@ -23,6 +23,7 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | B | Build mode |
 | C | Craft |
 | E / I / Tab | Inventory (eat a chosen food or meal, switch weapons, see your gear) |
+| V | Ability move of a shard weapon (made at a Forge) |
 | X | Next to a horse: feed it apples to tame it, then ride it (X again to get off). Next to the campfire: add wood |
 | F | Eat |
 | R | Get on or off your raft |
@@ -80,6 +81,21 @@ Craft armor at a Crafting Table (C). You always wear your best armor once it's m
 | Opal Armor | 6 opal, 3 ruby, 3 crystal | 70% |
 
 In co-op, armor belongs to whoever made it, and a belt in your own color shows over it.
+
+## Shards, the Forge and ability moves
+
+Every ore rock you finish mining has a 1 in 4 chance to drop a **shard** (miner villagers find them too). Build a **Forge** (20 stone, 6 iron, 6 coal), click it, pick a weapon and a shard, and put in **3 shards**: the weapon takes that element (for example a *Water Iron Sword*). Hold it and press **V** (or the **Skill** button) for its ability move. Forging again with a different shard swaps the element.
+
+| Ore | Shard | Weapon | Ability move (V) | Ready again after |
+|---|---|---|---|---|
+| Coal | Fire | Flame ... | **Fire Ring**: fire bursts out around you and sets every monster nearby burning | 8 s |
+| Iron | Earth | Earth ... | **Quake Slam**: hurts monsters around you and stuns them for 3 seconds | 9 s |
+| Gold | Storm | Storm ... | **Chain Lightning**: jumps between up to 6 monsters | 8 s |
+| Crystal | Water | Water ... | **Tidal Wave**: a wave rolls forward through monsters and washes them away | 7 s |
+| Ruby | Life | Life ... | **Healing Bloom**: heals you, your friends and villagers nearby. Its hits also heal you a little | 16 s |
+| Opal | Void | Void ... | **Shadow Dash**: dash forward through monsters, hurting all of them. Nothing can hit you mid-dash | 6 s |
+
+Abilities hit harder with stronger weapons. Shard weapons glow in their element's color, and the ability's countdown shows under your food bar.
 
 ## Cooking Pot
 

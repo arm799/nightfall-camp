@@ -113,10 +113,10 @@ kbd{font-family:var(--display);font-size:11px;background:#262d3e;border:2px soli
 .stats-line{display:flex;gap:18px;flex-wrap:wrap;font-size:16px;color:var(--muted)}
 .stats-line b{color:var(--text);font-size:22px;display:block;font-variant-numeric:tabular-nums}
 #craft .card{max-width:560px;max-height:calc(100% - 20px);overflow:auto}
-#craft header,#inv header,#pot header{display:flex;justify-content:space-between;align-items:center;gap:10px}
-#craft h2,#inv h2,#pot h2{font-family:var(--display);margin:0;font-size:22px;color:var(--ember)}
+#craft header,#inv header,#pot header,#forge header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#craft h2,#inv h2,#pot h2,#forge h2{font-family:var(--display);margin:0;font-size:22px;color:var(--ember)}
 /* inventory: a grid of item cells */
-#inv .card,#pot .card{max-width:620px;max-height:calc(100% - 20px);overflow:auto}
+#inv .card,#pot .card,#forge .card{max-width:620px;max-height:calc(100% - 20px);overflow:auto}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
 .cell{background:#1b2130;border:2px solid var(--ink);padding:6px 4px;display:grid;justify-items:center;gap:2px;font-size:12px;line-height:1.2;text-align:center;color:var(--text);font-family:var(--body)}
 .cell canvas{width:32px;height:32px;image-rendering:pixelated}
@@ -197,6 +197,7 @@ body.touch .slot .cost{font-size:9px}
       <button class="tb" id="tEat">Eat</button>
       <button class="tb" id="tFuel">Use</button>
       <button class="tb" id="tInv">Bag</button>
+      <button class="tb" id="tSkill">Skill</button>
     </div>
   </div>
 </div>
@@ -215,6 +216,7 @@ body.touch .slot .cost{font-size:9px}
       <kbd>B</kbd><span>Build mode: click to place, right-click to remove</span>
       <kbd>F</kbd><span>Eat. Stand by a fire to cook raw meat</span>
       <kbd>E / I</kbd><span>Inventory: see everything you carry, eat a chosen food, switch weapons</span>
+      <kbd>V</kbd><span>Ability move of a shard weapon (made at a Forge): Fire Ring, Quake Slam, Chain Lightning, Tidal Wave, Healing Bloom or Shadow Dash</span>
       <kbd>X</kbd><span>Next to a horse: feed it apples to tame it, then ride it (X again to get off). Next to the campfire: add wood. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>
       <kbd>C</kbd><span>Craft (stand next to a Crafting Table)</span>
       <kbd>Q</kbd><span>Next weapon</span>
@@ -277,6 +279,17 @@ body.touch .slot .cost{font-size:9px}
     <div id="potBook" style="display:grid;gap:6px"></div>
   </div>
 </div>
+<div id="forge" class="overlay" hidden>
+  <div class="card panel" role="dialog" aria-label="Forge">
+    <header><h2>Forge</h2><button class="btn sm ghost" id="forgeClose">Close</button></header>
+    <p class="have">Pick a weapon and a kind of shard. 3 shards give the weapon that element and an <b>ability move</b>: hold it and press <kbd>V</kbd> (or the Skill button). Forging again with another shard swaps the element.</p>
+    <div class="sec">1. Weapon</div>
+    <div class="cells" id="forgeW"></div>
+    <div class="sec">2. Shard</div>
+    <div class="cells" id="forgeS"></div>
+    <div id="forgeResult" style="margin-top:8px"></div>
+  </div>
+</div>
 <div id="inv" class="overlay" hidden>
   <div class="card panel" role="dialog" aria-label="Inventory">
     <header><h2>Inventory</h2><button class="btn sm ghost" id="invClose">Close</button></header>
@@ -334,6 +347,7 @@ const BUILDS=[
   {ob:50,name:'Barracks',cost:{wood:18,stone:16},hp:420,solid:1},
   {ob:51,name:'Watch Tower',cost:{wood:16,stone:8},hp:260,solid:1},
   {ob:52,name:'Cooking Pot',cost:{wood:6,stone:10},hp:110,solid:1},
+  {ob:58,name:'Forge',cost:{stone:20,iron:6,coal:6},hp:320,solid:1},
   // the rest must be unlocked once at a Builder's Bench (bp = blueprint cost)
   {ob:11,name:'Stone Wall',cost:{stone:4},hp:500,solid:1,bp:{stone:10}},
   {ob:13,name:'Spikes',cost:{wood:3,stone:3},hp:90,bp:{wood:8,stone:6}},
@@ -353,7 +367,7 @@ const HOMES={42:{name:'House',cap:2,roles:['logger','farmer','miner'],empty:'Nob
   50:{name:'Barracks',cap:3,roles:['soldier'],empty:'No soldiers yet. Barracks fit 3.'},
   51:{name:'Watch Tower',cap:2,roles:['archer'],empty:'No archers yet. A watch tower fits 2.'}};
 const BUILD_TIPS={42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
-  50:'Click it to move in soldiers. Fits 3.',51:'Click it to move in archers. At night they shoot monsters from the top.',52:'Click it to cook 4 ingredients into a special meal with buffs.',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
+  50:'Click it to move in soldiers. Fits 3.',51:'Click it to move in archers. At night they shoot monsters from the top.',52:'Click it to cook 4 ingredients into a special meal with buffs.',58:'Click it to put shards into a weapon and give it an ability move (V).',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
 const UPGRADES=[
   {id:'heart',name:'Heart Charm',max:3,cost:{gold:2,bones:8},desc:'+20 max health and a full heal.'},
   {id:'lantern',name:'Lantern',max:1,cost:{wood:6,crystal:2},desc:'You glow much brighter at night.'},
@@ -474,6 +488,21 @@ const ARMORS=[null,
   {lvl:4,name:'Crystal Armor',cost:{crystal:8,gold:4},def:.52,col:'#86dcff',rim:'#3a7a9a',desc:'Takes 52% off every hit.'},
   {lvl:5,name:'Ruby Armor',cost:{ruby:6,crystal:3,gold:3},def:.62,col:'#e0245e',rim:'#7a1030',desc:'Takes 62% off every hit.'},
   {lvl:6,name:'Opal Armor',cost:{opal:6,ruby:3,crystal:3},def:.7,col:'#c8f0ea',rim:'#6a9aa8',desc:'Takes 70% off every hit. Made from rare cave opal.'}];
+// ---------- shards, the Forge and elemental weapons ----------
+// Breaking an ore rock sometimes drops a shard of its element. At a Forge, 3 shards + a weapon make an elemental weapon
+// (a Water Iron Sword, say). Holding it, press V (or the Skill button) for its ability move.
+const ELEMS={
+  fire: {name:'Fire', adj:'Flame',col:'#ff7a2a',ore:'coal',   move:'Fire Ring',      cd:8, desc:'A ring of fire bursts out around you and sets every monster nearby burning.'},
+  earth:{name:'Earth',adj:'Earth',col:'#c89a5a',ore:'iron',   move:'Quake Slam',     cd:9, desc:'Slam the ground: hurts monsters around you and stuns them for 3 seconds.'},
+  storm:{name:'Storm',adj:'Storm',col:'#ffe14a',ore:'gold',   move:'Chain Lightning',cd:8, desc:'Lightning leaps from monster to monster, up to 6 of them.'},
+  water:{name:'Water',adj:'Water',col:'#4ab0ff',ore:'crystal',move:'Tidal Wave',     cd:7, desc:'A big wave rolls forward, smashing through monsters and washing them far away.'},
+  life: {name:'Life', adj:'Life', col:'#7ce88c',ore:'ruby',   move:'Healing Bloom',  cd:16,desc:'Heals you, your friends and villagers around you. Its hits also heal you a little.'},
+  void: {name:'Void', adj:'Void', col:'#b06aff',ore:'opal',   move:'Shadow Dash',    cd:6, desc:'Dash forward through monsters, hurting every one you pass. Nothing can hit you mid-dash.'}};
+const ELEM_KEYS=Object.keys(ELEMS),SHARD_KEYS=ELEM_KEYS.map(k=>k+'shard');
+const SHARD_OF={20:'fire',21:'earth',22:'storm',3:'water',39:'life',55:'void'};// which ore rock drops which shard
+const SHARD_CHANCE=.25,FORGE_SHARDS=3;
+const elemOf=(inv,i)=>inv&&inv.elem?inv.elem[i]:undefined;
+const wName=(i,inv)=>{const e=elemOf(inv,i);return (e?ELEMS[e].adj+' ':'')+WEAPONS[i].name};
 // Rafts: press R at the shore to launch, R again near land to get off. Better materials = faster raft.
 const RAFTS=[null,
   {name:'Wood Raft',cost:{wood:12},spd:70,col:'#a06a36'},
@@ -534,6 +563,7 @@ function mealFor(items){const n={meat:0,fish:0,fruit:0,shroom:0};for(const k of 
 const FOOD_VAL={cooked:[40,15],berries:[12,4],cherry:[10,6],orange:[16,4],pear:[14,3],fish:[10,2],mushroom:[9,5],apple:[14,3],meat:[15,0],beef:[18,0],pork:[16,0],bigfish:[25,4],
   feast:[100,60],stew:[70,40],fishsoup:[55,35],shroomsoup:[50,45],salad:[45,30],mush:[35,15]};// meals last: F eats plain food first
 const RES_NAME={feast:'Camp Feast',stew:'Hearty Stew',fishsoup:'Fish Soup',shroomsoup:'Mushroom Soup',mushroom:'mushrooms',salad:'Fruit Salad',mush:'Mystery Mush',beef:'raw beef',pork:'raw pork',meat:'raw meat',cooked:'cooked meat',fish:'fish',bigfish:'big fish'};
+ELEM_KEYS.forEach(k=>{RES_NAME[k+'shard']=ELEMS[k].name+' Shard';RES_COL[k+'shard']=ELEMS[k].col});
 const ABBR={wood:'w',stone:'s',coal:'c',iron:'i',gold:'g',crystal:'cr',ruby:'r',opal:'o',bones:'b',berries:'be'};
 
 // ---------- noise ----------
@@ -705,13 +735,13 @@ const NET={on:false,host:false,client:false,code:'',name:'',peers:{},lobby:[],se
 // working for right now (each player in turn during update, "me" for camera/HUD/render). Fields that belong
 // to one player (weapons, tools, raft, build mode...) live in player.inv; S.weapon etc. still work because
 // they are getters that read and write the acting player's copy.
-const PERP=['res','starters','owned','weapon','tools','shield','armor','raft','rod','build','piece','up','eatWarn','stepT','nearCraft','cookT'];// MP: res too: players don't share items
+const PERP=['res','starters','owned','weapon','tools','shield','armor','elem','raft','rod','build','piece','up','eatWarn','stepT','nearCraft','cookT'];// MP: res too: players don't share items
 const MP_COLS=['#e0703a','#3a7ae0','#3aa04a','#9a4ad0'];
 function shade(hex,f){const n=parseInt(hex.slice(1),16),r=(n>>16)*f|0,g=((n>>8)&255)*f|0,b=(n&255)*f|0;return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
 function makePlayer(id,name,col,k){const off=[[0,0],[-1.5,0],[1.5,0],[0,1.4]][k%4];
   return {id,name,col,col2:col==='#e0703a'?'#b85426':shade(col,.8),x:(W/2+.5+off[0])*T,y:(H/2+2.5+off[1])*T,r:9,hp:100,maxHp:100,food:100,aim:Math.PI/2,atk:0,hurt:0,walk:0,moving:false,swing:null,
     raft:false,fish:null,buffs:{},blocking:false,dead:false,respawnT:0,inMenu:false,in:{mx:0,my:0,aim:Math.PI/2,atk:0,blk:0,place:-1},
-    inv:{res:Object.fromEntries(RES_KEYS.concat(FOOD_KEYS).map(k=>[k,0])),starters:0,owned:WEAPONS.map((_,i)=>i===0),weapon:0,tools:{axe:0,pick:0},shield:0,armor:0,raft:0,rod:0,build:false,piece:0,up:{heart:0,lantern:0},eatWarn:-99,stepT:0,nearCraft:false,cookT:1.2}}}
+    inv:{res:Object.fromEntries(RES_KEYS.concat(FOOD_KEYS,SHARD_KEYS).map(k=>[k,0])),starters:0,owned:WEAPONS.map((_,i)=>i===0),weapon:0,tools:{axe:0,pick:0},shield:0,armor:0,elem:{},raft:0,rod:0,build:false,piece:0,up:{heart:0,lantern:0},eatWarn:-99,stepT:0,nearCraft:false,cookT:1.2}}}
 const me=()=>S.players[S.meId];
 function actAs(pl){S.player=pl}
 const plist=()=>Object.values(S.players);
@@ -731,7 +761,7 @@ function newGame(seed,roster,meId,client){
   S={...w,seed,time:.05,day:1,kills:0,spawnT:2,mons:[],proj:[],parts:[],texts:[],drops:[],regrow:[],animals:[],
     visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
     phase:'day',notified:{},shake:0,revealT:0,mmT:0,mmDirty:true,lightsDirty:true,lights:[],towers:[],farms:[],
-    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1},vill:[],houses:[],
+    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1},vill:[],houses:[],
     tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],fruitT:[],
     fireIdx:(H/2)*W+W/2,fireLv:1,fireXp:0,
     cam:{x:0,y:0},over:false,exCount:0,hudT:0,tileHit:{i:-1,t:0},hintStep:0,hintT:3};
@@ -949,7 +979,7 @@ function setHint(){
   if(isTouch)return;
   $('hint').innerHTML=S.build
     ?'<b>Click</b> place · <b>Right-click</b> remove · <b>1–0</b>, <b>Q</b> or wheel pick piece · <b>B</b> back to weapons'
-    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–7</b> weapons · <b>F</b> eat · <b>E</b> inventory · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> sound';
+    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–7</b> weapons · <b>F</b> eat · <b>E</b> inventory · <b>V</b> ability · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> sound';
 }
 
 // ---------- drawing primitives ----------
@@ -1048,6 +1078,13 @@ function drawObj(c,ob,x,y,hpr,variant){
       c.fillStyle='#24242a';ell(c,x+16,y+16,12,7);c.fillRect(x+4,y+9,24,7);c.fillStyle='#3d3d45';c.fillRect(x+4,y+8,24,3);
       c.fillStyle='#a8703a';ell(c,x+16,y+9,10,2.5);c.fillStyle='#d89a5a';circ(c,x+11+pu*3,y+9,1.6);circ(c,x+20,y+9-pu*.5,1.3);
       c.fillStyle=`rgba(240,240,240,${.22+pu*.25})`;circ(c,x+13,y+1-pu*4,3);circ(c,x+20,y-4-pu*3,2.5);break;}
+    case 58: {// forge: a stone furnace with a glowing mouth, and an anvil in front
+      const pu=(Math.sin(now*5+(variant||0))+1)/2;c.fillStyle='rgba(0,0,0,.28)';ell(c,x+16,y+29,16,4);
+      c.fillStyle='#5d6068';c.fillRect(x+3,y-2,22,30);c.fillStyle='#6f737b';for(let k=0;k<5;k++)c.fillRect(x+3+(k%2)*5,y+k*6,22-(k%2)*5,2);
+      c.fillStyle='#4a4d54';c.fillRect(x+7,y-10,8,9);c.fillStyle='rgba(200,200,210,.35)';circ(c,x+11,y-14-pu*3,3);
+      c.fillStyle='#2a1810';c.fillRect(x+7,y+10,14,12);c.fillStyle=`rgb(255,${120+pu*70|0},40)`;c.fillRect(x+8,y+13,12,9);c.fillStyle='#ffe08a';c.fillRect(x+10,y+17+pu*2,8,3);
+      c.fillStyle='#3a3d44';c.fillRect(x+19,y+20,13,4);c.fillRect(x+22,y+24,6,5);c.fillStyle='#5a5e66';c.fillRect(x+18,y+19,15,2);
+      if(pu>.7){c.fillStyle='#ffd34a';c.fillRect(x+24+pu*4,y+15,2,2)}break;}
     case 49: {// stable: a red barn with a white-crossed door and a hay loft
       c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+29,16,4);c.fillStyle='#9a3a2a';c.fillRect(x+1,y+6,30,23);c.fillStyle='#7a2a1e';for(let k=0;k<4;k++)c.fillRect(x+1,y+9+k*6,30,1);
       c.fillStyle='#5a3a24';c.beginPath();c.moveTo(x-3,y+8);c.lineTo(x+6,y-6);c.lineTo(x+26,y-6);c.lineTo(x+35,y+8);c.fill();c.fillStyle='#6e4a2e';c.fillRect(x+6,y-6,20,3);
@@ -1230,7 +1267,9 @@ function armorIcon(ar,size=40){const c=document.createElement('canvas');c.width=
 function drawPlayerWeapon(c,p){
   const w=WEAPONS[S.weapon];let a=p.aim;
   if(p.swing&&w.arc){const k=1-p.swing.t/p.swing.max;a=p.swing.ang-w.arc/2+w.arc*k}
-  c.save();c.translate(p.x+Math.cos(a)*5,p.y-3+Math.sin(a)*3);c.rotate(a);drawWeapon(c,w,p.atk);c.restore();
+  const el=p.inv?elemOf(p.inv,p.inv.weapon):null;// shard weapons glow in their element's color
+  c.save();c.translate(p.x+Math.cos(a)*5,p.y-3+Math.sin(a)*3);c.rotate(a);if(el){c.shadowColor=ELEMS[el].col;c.shadowBlur=10}drawWeapon(c,w,p.atk);c.restore();
+  if(el&&Math.random()<.12&&S.parts.length<500)S.parts.push({x:p.x+Math.cos(a)*rand(10,24),y:p.y-3+Math.sin(a)*rand(6,16),vx:rand(-10,10),vy:-25,t:.5,max:.5,col:ELEMS[el].col,s:2,g:0});
   if(p.swing&&w.arc){const s=p.swing,k=s.t/s.max;c.strokeStyle=`rgba(255,255,240,${k*.7})`;c.lineWidth=5;c.beginPath();c.arc(p.x,p.y-3,s.range*.85,s.ang-w.arc/2,s.ang-w.arc/2+w.arc*(1-k)+.01);c.stroke()}
 }
 function drawAnimal(c,a,cursed){
@@ -1394,7 +1433,7 @@ function toolIcon(t,size=32){const c=document.createElement('canvas');c.width=si
   if(t.kind==='axe'){x.fillStyle=hc;x.fillRect(2,-12,8,10);x.fillRect(8,-14,3,14);x.fillStyle=dk;x.fillRect(2,-12,2,10)}
   else{x.fillStyle=hc;x.beginPath();x.moveTo(-13,-6);x.quadraticCurveTo(0,-15,13,-6);x.lineTo(11,-4);x.quadraticCurveTo(0,-10,-11,-4);x.fill();x.fillStyle=dk;x.fillRect(-3,-11,6,5)}
   return c}
-function objIcon(ob,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);if(ob===17||ob===18||ob===41||ob===42||ob===49||ob===50||ob===51){x.translate(5,ob===42||ob===49||ob===50?9:ob===51?24:14);x.scale(.68,.68)}drawObj(x,ob,0,ob===12?2:0,1,0);return c}
+function objIcon(ob,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);if(ob===17||ob===18||ob===41||ob===42||ob===49||ob===50||ob===51||ob===58){x.translate(5,ob===42||ob===49||ob===50||ob===58?9:ob===51?24:14);x.scale(.68,.68)}drawObj(x,ob,0,ob===12?2:0,1,0);return c}
 function costStr(c){return Object.entries(c).map(([k,v])=>v+ABBR[k]).join(' ')}
 function costLong(c){return Object.entries(c).map(([k,v])=>v+' '+k).join(', ')}
 // in-game buttons must not keep keyboard focus, or Space would click them again
@@ -1409,7 +1448,8 @@ function renderHotbar(){
       el.innerHTML=`<span class="k">${(i+1)%10}</span><span class="cost">${costStr(b.cost)}</span>`;el.insertBefore(objIcon(b.ob),el.lastChild);
       el.onclick=()=>selectPiece(i);noFocus(el);hb.appendChild(el)})}
   else WEAPONS.forEach((w,i)=>{const el=document.createElement('button');const own=S.owned[i];
-      el.className='slot'+(i===S.weapon?' on':'')+(own?'':' locked');el.title=own?w.name:w.name+' (craft it with C)';
+      el.className='slot'+(i===S.weapon?' on':'')+(own?'':' locked');const e=elemOf(S.player.inv,i);el.title=own?wName(i,S.player.inv)+(e?'. '+ELEMS[e].move+' ('+(isTouch?'Skill':'V')+')':''):w.name+' (craft it with C)';
+      if(own&&e)el.style.boxShadow='inset 0 0 0 2px '+ELEMS[e].col;
       el.innerHTML=`<span class="k">${i+1}</span>`;el.appendChild(weaponIcon(w));
       el.onclick=()=>{if(own){S.weapon=i;renderHotbar()}else openCraft()};noFocus(el);hb.appendChild(el)});
   updateHotbarAfford();
@@ -1439,6 +1479,9 @@ function resIcon(k,size=32){const c=document.createElement('canvas');c.width=siz
   else if(k==='fish'||k==='bigfish'){const s=k==='bigfish'?1.15:.9;x.save();x.translate(16,16);x.scale(s,s);x.fillStyle=col;ell(x,-2,0,10,6);x.beginPath();x.moveTo(6,0);x.lineTo(13,-6);x.lineTo(13,6);x.fill();x.fillStyle='#111';x.fillRect(-9,-2,2,2);x.restore()}
   else if(k==='mushroom'){const sh=(sx,sy,s,cap)=>{x.fillStyle='#efe6d2';x.fillRect(sx-2*s,sy-7*s,4*s,8*s);x.fillStyle=cap;ell(x,sx,sy-7*s,7*s,4*s);x.fillRect(sx-7*s,sy-7*s,14*s,2*s);x.fillStyle='#fff4e8';x.fillRect(sx-3*s,sy-9*s,2*s,2*s);x.fillRect(sx+2*s,sy-8*s,2*s,1.5*s)};
     sh(13,25,1.2,col);sh(23,26,.8,'#9a6a3e')}
+  else if(k.endsWith('shard')){// a glowing crystal shard in the element's color
+    x.fillStyle='rgba(255,255,255,.15)';circ(x,16,16,12);x.fillStyle=col;x.beginPath();x.moveTo(16,3);x.lineTo(23,14);x.lineTo(18,29);x.lineTo(11,22);x.lineTo(9,11);x.fill();
+    x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.moveTo(16,5);x.lineTo(19,13);x.lineTo(15,14);x.fill();x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.moveTo(18,29);x.lineTo(23,14);x.lineTo(19,16);x.fill()}
   else if(k==='opal'){x.fillStyle='#e8e4f4';x.beginPath();x.moveTo(16,5);x.lineTo(25,12);x.lineTo(22,26);x.lineTo(10,26);x.lineTo(7,12);x.fill();
     x.fillStyle='#9ae8e0';x.fillRect(11,12,5,5);x.fillStyle='#f0a8e0';x.fillRect(17,15,4,5);x.fillStyle='#b8d8ff';x.fillRect(13,19,5,4);x.fillStyle='#fff';x.fillRect(12,8,3,2)}
   else if(MEALS[k]){// a bowl of food
@@ -1481,6 +1524,63 @@ function cookPot(i,items){
   if(!hasCost(need)){toast("You don't have those ingredients any more.",2);sfx('deny');return}
   pay(need);const m=mealFor(items);S.res[m]++;const x=(i%W)*T+16,y=(i/W|0)*T+10;puff(x,y-6,'#f4f1ea',14,60,-60,4,.9);puff(x,y,MEALS[m].col,8,70,-40,3,.6);sfx('craft');
   ftext(x,y-24,MEALS[m].name+'!',MEALS[m].col);toast(MEALS[m].name+' is ready! It is in your inventory ('+(isTouch?'Bag':'E')+').',3)}
+// ---------- the Forge ----------
+let forgeOpen=-1,forgeW=0,forgeE=null;
+function openForge(i){if(!S||S.over)return;forgeOpen=i;forgeW=S.weapon;forgeE=null;paused=!NET.on;$('forge').hidden=false;renderForge();$('forgeClose').focus()}// MP: doesn't pause co-op
+function closeForge(){forgeOpen=-1;paused=false;$('forge').hidden=true;last=performance.now()}
+function renderForge(){
+  const v=me().inv,R=v.res,K=isTouch?'Skill':'V';
+  const mk=(sel,icon,name,small,on,click)=>{const el=document.createElement('button');el.className='cell'+(on?' on':'');if(icon)el.appendChild(icon);
+    const s=document.createElement('span');s.textContent=name;el.appendChild(s);if(small){const sm=document.createElement('small');sm.textContent=small;el.appendChild(sm)}
+    el.onclick=click;noFocus(el);sel.appendChild(el);return el};
+  const WL=$('forgeW');WL.innerHTML='';
+  WEAPONS.forEach((w,i)=>{if(!v.owned[i])return;const e=elemOf(v,i),c=mk(WL,weaponIcon(w),wName(i,v),e?ELEMS[e].move:'No element',i===forgeW,()=>{forgeW=i;renderForge()});if(e)c.style.boxShadow='inset 0 0 0 2px '+ELEMS[e].col});
+  const SL=$('forgeS');SL.innerHTML='';
+  for(const e of ELEM_KEYS){const k=e+'shard',E=ELEMS[e],c=mk(SL,resIcon(k),E.name+' Shard',E.move+' (from '+E.ore+')',e===forgeE,()=>{forgeE=e;renderForge()});
+    const b=document.createElement('b');b.textContent=R[k];c.insertBefore(b,c.children[1]);if(R[k]<FORGE_SHARDS)c.classList.add('zero')}
+  const out=$('forgeResult');out.innerHTML='';
+  if(forgeE===null){const n=document.createElement('p');n.className='have';n.textContent='Mine coal, iron, gold, crystal, ruby or opal: each rock you break has a chance to drop a shard.';out.appendChild(n);return}
+  const E=ELEMS[forgeE],w=WEAPONS[forgeW],have=R[forgeE+'shard'],same=elemOf(v,forgeW)===forgeE,row=document.createElement('div');row.className='item';
+  row.innerHTML=`<span></span><div class="meta"><b style="color:${E.col}">${E.adj} ${w.name}</b><small><b>${E.move}</b> (${K}): ${E.desc} Ready again after ${E.cd}s.</small></div>`;row.firstChild.appendChild(weaponIcon(w));
+  const b=document.createElement('button');b.className='btn sm';b.textContent=same?'Already has it':have<FORGE_SHARDS?'Need '+FORGE_SHARDS+' shards ('+have+')':'Forge';b.disabled=same||have<FORGE_SHARDS;noFocus(b);
+  b.onclick=()=>{if(NET.client){netAct(['forge',forgeOpen,forgeW,forgeE]);setTimeout(renderForge,350);return}forgeWeapon(forgeOpen,forgeW,forgeE);renderForge()};
+  row.appendChild(b);out.appendChild(row)}
+// runs as the forging player (MP: the host checks)
+function forgeWeapon(i,wi,el){
+  if(S.o[i]!==58||!ELEMS[el]||!S.owned[wi])return;const k=el+'shard';if(S.res[k]<FORGE_SHARDS){toast('You need '+FORGE_SHARDS+' '+ELEMS[el].name+' Shards.',2);sfx('deny');return}
+  S.res[k]-=FORGE_SHARDS;S.elem=Object.assign({},S.elem,{[wi]:el});const E=ELEMS[el],x=(i%W)*T+16,y=(i/W|0)*T+10;
+  puff(x,y,E.col,18,90,-50,4,.9);puff(x,y+6,'#ffd34a',8,120,0,3,.5);sfx('build');sfx('magic');ftext(x,y-26,E.adj+' '+WEAPONS[wi].name+'!',E.col);
+  toast('You forged the '+E.adj+' '+WEAPONS[wi].name+'! Hold it and press '+(isTouch?'Skill':'V')+' for '+E.move+'.',4)}
+// ---------- ability moves (V / Skill) ----------
+function useAbility(){
+  if(NET.client){netAct(['abil']);return}// MP: the host does it for me
+  if(!S||S.over)return;const p=S.player;if(p.dead)return;
+  const el=elemOf(p.inv,S.weapon),K=isTouch?'Skill':'V';
+  if(!el){if(now-(p.abilWarn||-9)>2){p.abilWarn=now;toast('This weapon has no shard power. Put '+FORGE_SHARDS+' shards into it at a Forge, then press '+K+'.',3.5)}sfx('deny');return}
+  const E=ELEMS[el];if(p.abilT>0){if(now-(p.abilWarn||-9)>1){p.abilWarn=now;toast(E.move+' is ready again in '+Math.ceil(p.abilT)+'s.',1.5)}return}
+  p.abilT=E.cd;const w=WEAPONS[S.weapon],base=Math.max(16,w.dmg)*(p.buffs&&p.buffs.strong>0?1.4:1),L=layerOf(p),ca=Math.cos(p.aim),sa=Math.sin(p.aim);
+  const near=Rr=>S.mons.filter(m=>!m.dead&&layerOf(m)===L&&Math.hypot(m.x-p.x,m.y-p.y)<Rr);
+  const ang=m=>Math.atan2(m.y-p.y,m.x-p.x);
+  ftext(p.x,p.y-42,E.move+'!',E.col);
+  if(el==='fire'){const R=3.2*T;addMark(p.x,p.y,R,.4,'255,120,40');for(let k=0;k<14;k++){const a=k/14*TAU;puff(p.x+Math.cos(a)*R*.85,p.y+Math.sin(a)*R*.85,k%2?'#ff7a2a':'#ffd34a',3,60,-80,4,.7)}
+    for(const m of near(R+10)){hitMonster(m,base*1.6,ang(m),230);m.fireT=4;m.fireDmg=base*.25}sfx('relight');sfx('crackle')}
+  else if(el==='earth'){const R=3.5*T;addMark(p.x,p.y,R,.45,'200,150,80');S.shake=Math.max(S.shake,8);for(let k=0;k<12;k++){const a=k/12*TAU;puff(p.x+Math.cos(a)*R*.7,p.y+Math.sin(a)*R*.7,'#a07a48',3,110,200,4,.6)}
+    for(const m of near(R+10)){hitMonster(m,base*1.3,ang(m),300);m.stunT=3;puff(m.x,m.y-m.r*2-4,'#ffe14a',3,30,0,2,.6)}sfx('break');sfx('roar')}
+  else if(el==='storm'){let cur={x:p.x,y:p.y-8};const hit=new Set();
+    for(let k=0;k<6;k++){let best=null,bd=(k?4.5:7)*T;for(const m of S.mons){if(m.dead||hit.has(m)||layerOf(m)!==L)continue;const d=Math.hypot(m.x-cur.x,m.y-cur.y);if(d<bd){bd=d;best=m}}if(!best)break;
+      const my=best.y-(best.type==='bat'?14:8);for(let s=1;s<=5;s++){const t=s/5,jx=s<5?rand(-8,8):0;puff(cur.x+(best.x-cur.x)*t+jx,cur.y+(my-cur.y)*t+jx,s%2?'#fff6a0':'#ffe14a',3,25,0,3,.35)}
+      hitMonster(best,base*1.5,Math.atan2(best.y-cur.y,best.x-cur.x),120);hit.add(best);cur={x:best.x,y:my}}
+    if(!hit.size){p.abilT=1;toast('No monsters close enough for lightning.',1.5)}sfx('magic');sfx('staff')}
+  else if(el==='water'){S.proj.push({x:p.x+ca*16,y:p.y-4+sa*16,vx:ca*430,vy:sa*430,dmg:base*1.4,owner:'p',life:.85,kind:'wave',pierce:99,r:22,kb:1000,hit:new Set()});sfx('splash');sfx('paddle')}
+  else if(el==='life'){const R=5*T;addMark(p.x,p.y,R,.5,'124,232,140');p.hp=Math.min(p.maxHp,p.hp+40);puff(p.x,p.y-10,'#7ce88c',14,70,-60,3,.9);
+    for(const q of alive())if(q!==p&&layerOf(q)===L&&Math.hypot(q.x-p.x,q.y-p.y)<R){q.hp=Math.min(q.maxHp,q.hp+30);puff(q.x,q.y-10,'#7ce88c',8,60,-60,3,.8);ftext(q.x,q.y-34,'+30','#7ce88c')}
+    for(const v of S.vill)if(!v.dead&&!v.inside&&Math.hypot(v.x-p.x,v.y-p.y)<R){v.hp=Math.min(v.max,v.hp+40);puff(v.x,v.y-10,'#7ce88c',6,50,-50,3,.7)}
+    ftext(p.x,p.y-30,'+40','#7ce88c');sfx('day');sfx('magic')}
+  else if(el==='void'){const hit=new Set();p.dashT=.55;
+    for(let s=0;s<12;s++){const r=moveEntity(p,ca*15,sa*15,false,true);if(s%2===0)puff(p.x,p.y-6,s%4?'#b06aff':'#3a1a5a',3,40,0,4,.5);
+      for(const m of near(30))if(!hit.has(m)){hit.add(m);hitMonster(m,base*2,p.aim,200)}if(r.blocked)break}
+    sfx('staff');sfx('swing')}
+}
 let invOpen=false;
 function openInv(){if(!S||S.over)return;invOpen=true;paused=!NET.on;$('inv').hidden=false;renderInv();$('invClose').focus()}// MP: doesn't pause co-op
 function closeInv(){invOpen=false;paused=false;$('inv').hidden=true;last=performance.now()}
@@ -1495,7 +1595,8 @@ function renderInv(){
   let g=sec('Materials');for(const k of RES_KEYS)cell(g,resIcon(k),cap(k),R[k]);
   g=sec('Food (click to eat)');for(const k of Object.keys(FOOD_VAL)){const fv=FOOD_VAL[k];
     cell(g,resIcon(k),cap(RES_NAME[k]||k),R[k],'+'+fv[0]+' food'+(fv[1]?', +'+fv[1]+' hp':'')+(MEALS[k]?', '+Object.keys(MEALS[k].buffs).map(b=>BUFFS[b].name).join(', '):''),R[k]>0?()=>{eat(k);setTimeout(renderInv,NET.client?250:0)}:null)}
-  g=sec('Weapons (click to hold)');WEAPONS.forEach((w,i)=>{if(!v.owned[i])return;cell(g,weaponIcon(w),w.name,null,i===v.weapon?'In hand':'',()=>{S.weapon=i;renderHotbar();renderInv()},i===v.weapon)});
+  g=sec('Weapons (click to hold)');WEAPONS.forEach((w,i)=>{if(!v.owned[i])return;const e=elemOf(v,i);const c=cell(g,weaponIcon(w),wName(i,v),null,(i===v.weapon?'In hand. ':'')+(e?ELEMS[e].move+' ('+(isTouch?'Skill':'V')+')':''),()=>{S.weapon=i;renderHotbar();renderInv()},i===v.weapon);if(e)c.style.boxShadow='inset 0 0 0 2px '+ELEMS[e].col});
+  g=sec('Shards (put 3 into a weapon at a Forge)');for(const k of SHARD_KEYS){const E=ELEMS[k.slice(0,-5)];cell(g,resIcon(k),E.name+' Shard',R[k],E.move+', from '+E.ore)}
   g=sec('Tools and gear');
   const tl=(kind)=>{const l=v.tools[kind];return l?{icon:toolIcon({kind,lvl:l}),name:toolName({kind,lvl:l})}:{icon:null,name:kind==='axe'?'No axe':'No pickaxe'}};
   for(const kind of ['axe','pick']){const t=tl(kind);cell(g,t.icon,t.name,null,kind==='axe'?'Chops trees':'Mines rock and ore')}
@@ -1886,7 +1987,7 @@ function updateVillagers(dt){
       vWorkAt(v,dt,1.9,c=>{const i=v.tgt,ob=S.o[i];if(!PICK_REQ[ob])return;const pow=TOOL_POW[v.tier],amt=Math.min(pow,S.hp[i]);S.hp[i]-=pow;S.tileHit={i,t:.2};
         if(ob===2)addCarry(v,'stone',amt);else if(ob===39||ob===55)addCarry(v,ORE[ob].k,Math.max(1,Math.round(amt/4)));else if(ORE[ob])addCarry(v,ORE[ob].k,amt);
         puff(c.x,c.y,'#9ea3ab',4,70,180,3,.35);sfx('mine',c.x,c.y);
-        if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;if(ob===3){addCarry(v,'crystal',2);S.lightsDirty=true}if(ob===2)S.regrow.push({i,ob:2,t:260});v.tgt=-1}
+        if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;if(SHARD_OF[ob]&&Math.random()<SHARD_CHANCE)addCarry(v,SHARD_OF[ob]+'shard',1);if(ob===3){addCarry(v,'crystal',2);S.lightsDirty=true}if(ob===2)S.regrow.push({i,ob:2,t:260});v.tgt=-1}
         if(carried(v)>=10)v.mode='deposit'})}
     else if(v.role==='farmer'){
       const ripe=i=>S.o[i]===4||(S.o[i]===19&&S.tm[i]<=0);
@@ -2154,7 +2255,7 @@ function fireOut(){
   banner('The fire went out','Eternal night has fallen. Craft a Fire Starter to relight it.');
 }
 function hurtPlayer(dmg,ang,pl){
-  const p=pl||S.player;if(p.hurt>0||S.over||p.dead)return;
+  const p=pl||S.player;if(p.hurt>0||p.dashT>0||S.over||p.dead)return;
   return withPlayer(p,()=>{// MP: run as the hurt player so their toasts/sounds go to them
   // a raised shield soaks up hits coming from the front (ang points from the attacker toward you)
   if(p.blocking&&angDiff(p.aim,ang+Math.PI)<1.15){const sh=SHIELDS[S.shield];dmg*=1-sh.block;
@@ -2184,7 +2285,7 @@ function attack(){
   if(w.kind==='staff'){S.proj.push({x:p.x+ca*18,y:p.y-4+sa*18,vx:ca*w.speed,vy:sa*w.speed,dmg:w.dmg,owner:'p',life:1.1,kind:'bolt',pierce:w.pierce,r:6,hit:new Set()});sfx('magic');return}
   p.swing={t:.16,max:.16,ang:p.aim,range:w.range};sfx('swing');
   for(const m of S.mons){const dx=m.x-p.x,dy=(m.y-(m.type==='bat'?12:4))-p.y,d=Math.hypot(dx,dy);
-    if(d<w.range+m.r&&(d<m.r+8||angDiff(Math.atan2(dy,dx),p.aim)<w.arc/2+m.r/Math.max(d,1)))hitMonster(m,w.dmg,p.aim)}
+    if(d<w.range+m.r&&(d<m.r+8||angDiff(Math.atan2(dy,dx),p.aim)<w.arc/2+m.r/Math.max(d,1))){hitMonster(m,w.dmg,p.aim);if(elemOf(p.inv,S.weapon)==='life')p.hp=Math.min(p.maxHp,p.hp+w.dmg*.08)}}// Life weapons heal you a little per hit
   for(const a of S.animals){if(a.tame||a.rider)continue;const dx=a.x-p.x,dy=a.y-4-p.y,d=Math.hypot(dx,dy);
     if(d<w.range+a.r&&(d<a.r+8||angDiff(Math.atan2(dy,dx),p.aim)<w.arc/2+a.r/Math.max(d,1)))hitAnimal(a,w.dmg,p.aim)}
   for(const l of S.lairs){if(!l.alive)continue;const dx=l.x-p.x,dy=l.y-p.y,d=Math.hypot(dx,dy);
@@ -2221,6 +2322,8 @@ function harvest(i){
   const col=tr?'#6b4428':ob===2?'#9ea3ab':ORE[ob]?RES_COL[ORE[ob].k]:'#86dcff';puff(x,y,col,5,80,200,3,.4);if(tr)puff(x,y-8,'#3f8a44',3,60,150,3,.5);sfx(tr?'chop':'mine');
   if(tr)drop(x,y,'wood',Math.ceil(amt*tr.wood));else if(ob===2)drop(x,y,'stone',amt);else if(ob===39||ob===55)drop(x,y,ORE[ob].k,Math.max(1,Math.round(amt/4)));else if(ORE[ob])drop(x,y,ORE[ob].k,amt);
   if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;
+    if(SHARD_OF[ob]&&Math.random()<SHARD_CHANCE){const el=SHARD_OF[ob],E=ELEMS[el];drop(x,y,el+'shard',1);puff(x,y-8,E.col,14,90,-40,3,.7);ftext(x,y-34,E.name+' Shard!',E.col);sfx('craft');
+      if(!S.notified.shard){S.notified.shard=1;toast('You found a '+E.name+' Shard! Ore sometimes drops shards. Build a Forge and put '+FORGE_SHARDS+' shards into a weapon to give it an ability move (V).',6)}}
     if(tr){drop(x,y,'wood',tr.bonus);S.regrow.push({i,ob,t:220})}
     else if(ob===2){S.regrow.push({i,ob:2,t:260})}
     else if(ob===3){drop(x,y,'crystal',2);S.lightsDirty=true}
@@ -2392,6 +2495,9 @@ function updateMonsters(dt){
   const p=S.player,night=isNight();
   for(const m of S.mons){
     if(m.dead)continue;const D=MT[m.type];m.atk-=dt;m.flash-=dt;m.spk-=dt;
+    // shard abilities: Fire Ring sets monsters burning, Quake Slam stuns them
+    if(m.fireT>0){m.fireT-=dt;m.burnK=(m.burnK||0)-dt;if(m.burnK<=0){m.burnK=.5;puff(m.x,m.y-10,'#ff7a2a',3,40,-40,3,.4);hitMonster(m,m.fireDmg||4,0,0);if(m.dead)continue}}
+    if(m.stunT>0){m.stunT-=dt;m.atk=Math.max(m.atk,.3)}
     // chase you, or a villager who is closer (within 8 tiles)
     // MP: chase the nearest living player (or a closer villager)
     // nobody on its layer (everyone is down a cave, or up top): surface monsters go for the camp, cave monsters wander and fade away
@@ -2420,7 +2526,7 @@ function updateMonsters(dt){
         S.proj.push({x:m.x,y:m.y-6,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:m.dmg,owner:'m',life:1.6,kind:'bone',pierce:1,r:4,hit:new Set()})}}
     if(m.detour>0){m.detour-=dt;const a=Math.atan2(ty,tx)+m.dd*1.35;tx=Math.cos(a);ty=Math.sin(a)}
     const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
-    const sp=m.speed*(S.over?.4:idle?.25:1);
+    const sp=m.speed*(S.over?.4:idle?.25:1)*(m.stunT>0?0:1);
     if(d<5*T&&Math.random()<dt*.06&&now-(S.growlT||-9)>2.2&&(S.growlT=now))monsterSound(m);
     const res=m.leap?{blocked:false,wall:-1,hit:-1}:moveEntity(m,(tx*sp+m.kx)*dt,(ty*sp+m.ky)*dt,D.fly||m.fly);
     const decay=Math.max(0,1-dt*9);m.kx*=decay;m.ky*=decay;
@@ -2465,6 +2571,7 @@ function rebuildLights(){
     else if(o===52){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+20,r:2.8*T,fire:true,safe:4*T})}// the pot glows, but doesn't cook what you carry (you need it raw for recipes)
     else if(o===44){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+10,r:3.6*T,fire:false})}// daylight down the cave shaft
     else if(o===57&&h2(i%W,i/W|0,58)<.3){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+16,r:2.2*T,fire:false})}// lava glows (some tiles, to keep it fast)
+    else if(o===58){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+18,r:2.6*T,fire:true,safe:4*T})}// the forge's furnace glows
     else if(o===54){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+20,r:1.5*T,fire:false})}// glowing cave mushrooms
     else if(o===7||o===12||o===3||o===16||o===18||(o===39&&S.cid[i])){const x=(i%W)*T+16,y=(i/W|0)*T+16;
     if(o===7)S.lights.push({x,y:y+4,r:campR()+T,fire:true,safe:campR()+3*T,cook:true,camp:true});else if(o===12)S.lights.push({x,y:y-8,r:5*T,fire:true,safe:7*T});
@@ -2487,7 +2594,7 @@ function readLocalInput(p,dt){
   else I.aim=p.aim;
   I.atk=(ptr.down||ptr.tap||keys.has(' ')||touchAtk)?1:0;
   I.place=S.build&&(ptr.down||ptr.tap)?tileAtWorld(wx,wy):-1;
-  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen||potOpen>=0);
+  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen||potOpen>=0||forgeOpen>=0);
   if(!S.over&&dt>0)ptr.tap=false;
 }
 // MP: what used to be the player part of update(), now run once per player (S.player = that player)
@@ -2499,6 +2606,7 @@ function stepPlayer(p,dt){
   p.blocking=wantBlock&&S.shield>0;
   if(wantBlock&&!S.shield&&now-(p.noShieldT||-9)>4){p.noShieldT=now;toast('You have no shield yet. Craft one at a Crafting Table ('+(isTouch?'Craft':'C')+').',3)}
   if(p.slowT>0)p.slowT-=dt;// the Hollow Queen's chill
+  p.abilT=(p.abilT||0)-dt;p.dashT=(p.dashT||0)-dt;// ability cooldown, and Shadow Dash's moment of safety
   if(p.buffs){for(const b in p.buffs){p.buffs[b]-=dt;if(p.buffs[b]<=0)delete p.buffs[b]}if(p.buffs.regen>0&&!S.over)p.hp=Math.min(p.maxHp,p.hp+4*dt)}
   if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):p.horse?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
     if(p.moving){p.walk+=dt*(p.horse?11:14);S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:p.horse?.2:.3;sfx(p.raft?'paddle':p.horse?'hoof':'step')}}
@@ -2645,7 +2753,7 @@ function update(dt){
     if(ht!==-1&&pr.owner!=='m'&&EB[hob]){damageEB(ht,pr.dmg);pr.life=0;puff(pr.x,pr.y,'#ccc',3,50,0,2,.25);continue}
     if(ht!==-1&&(pr.owner==='m'?!(EB[hob]||hob===23):(ht===-2||hob===23))){if(pr.owner==='p'&&ht>=0&&S.o[ht]===23){const l=S.lairs.find(l=>l.i===ht);if(l)damageLair(l,pr.dmg)}if(ht>=0&&isBuilt(ht)&&pr.owner==='m')damageBuilt(ht,pr.dmg*.5);pr.life=0;puff(pr.x,pr.y,'#ccc',3,50,0,2,.25);continue}
     if(pr.owner!=='m'){for(const m of S.mons){if(m.dead||pr.hit.has(m))continue;const my_=m.y-(m.type==='bat'?12:4);
-        if(Math.hypot(m.x-pr.x,my_-pr.y)<m.r+pr.r){pr.hit.add(m);hitMonster(m,pr.dmg,Math.atan2(pr.vy,pr.vx),110);if(--pr.pierce<=0){pr.life=0;break}}}
+        if(Math.hypot(m.x-pr.x,my_-pr.y)<m.r+pr.r){pr.hit.add(m);hitMonster(m,pr.dmg,Math.atan2(pr.vy,pr.vx),pr.kb||110);if(--pr.pierce<=0){pr.life=0;break}}}
       if(pr.owner==='p'&&pr.life>0)for(const a of S.animals){if(a.dead||pr.hit.has(a))continue;
         if(Math.hypot(a.x-pr.x,a.y-4-pr.y)<a.r+pr.r){pr.hit.add(a);hitAnimal(a,pr.dmg,Math.atan2(pr.vy,pr.vx));if(--pr.pierce<=0){pr.life=0;break}}}}
     else if(!S.over){for(const q of alive())if(Math.hypot(q.x-pr.x,q.y-4-pr.y)<q.r+pr.r){hurtPlayer(pr.dmg,Math.atan2(pr.vy,pr.vx),q);pr.life=0;break}}}// MP: shots hit any player
@@ -2775,6 +2883,7 @@ function render(){
     else if(pr.kind==='orb'){ctx.fillStyle='rgba(200,90,255,.4)';circ(ctx,0,0,9);ctx.fillStyle='#f0c8ff';circ(ctx,0,0,4)}
     else if(pr.kind==='rock'){ctx.fillStyle='#5d5f66';circ(ctx,0,0,9);ctx.fillStyle='#868b94';circ(ctx,-2,-2,6);ctx.fillStyle='#a8adb6';ctx.fillRect(-4,-5,4,3)}
     else if(pr.kind==='ice'){ctx.fillStyle='rgba(150,220,255,.45)';circ(ctx,0,0,7);ctx.fillStyle='#e8f8ff';ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-6,-3);ctx.lineTo(-6,3);ctx.fill()}
+    else if(pr.kind==='wave'){const k=Math.max(0,1-pr.life/.85);ctx.globalAlpha=.85;ctx.fillStyle='rgba(74,176,255,.45)';ell(ctx,-4,0,10+k*6,20+k*10);ctx.fillStyle='#4ab0ff';ctx.beginPath();ctx.arc(-6,0,20+k*10,-1.2,1.2);ctx.arc(-14,0,18+k*10,1.2,-1.2,true);ctx.fill();ctx.fillStyle='#e8f6ff';ctx.fillRect(8+k*2,-12,3,4);ctx.fillRect(10+k*2,4,3,4);ctx.fillRect(12+k*2,-3,2,3);ctx.globalAlpha=1;if(Math.random()<.5)S.parts.push({x:pr.x+rand(-12,12),y:pr.y+rand(-14,14),vx:-pr.vx*.1,vy:-20,t:.4,max:.4,col:'#bfe6ff',s:3,g:0})}
     else if(pr.kind==='ruby'){ctx.fillStyle='rgba(224,36,94,.45)';circ(ctx,0,0,8);ctx.fillStyle='#ffc4d2';ctx.fillRect(-6,-2,10,4)}
     else{ctx.fillStyle='rgba(134,220,255,.4)';circ(ctx,0,0,8);ctx.fillStyle='#d6f5ff';circ(ctx,0,0,4)}
     ctx.restore()}
@@ -2845,8 +2954,12 @@ function updateHud(dt){
   // biomes: when you've walked a second into a new one, a banner tells you where you are and how dangerous it is
   {const q=me(),b=layerOf(q)||q.dead?0:bioAt(q.x,q.y);if(b!==S.bioCur){S.bioCur=b;S.bioT=0}else S.bioT=(S.bioT||0)+.1;
     if(b&&S.bioT>=1&&b!==S.bioShown){const B=BIOMES[b];if(S.bioShown!==undefined&&started){banner(B.name,'Danger '+stars(B.danger)+'. '+B.tip);sfx(B.danger>=4?'growl':'step')}S.bioShown=b}}
-  {const b=me().buffs||{};$('buffs').innerHTML=BUFF_KEYS.filter(k=>b[k]>0).map(k=>`<span style="color:${BUFFS[k].col}" title="${BUFFS[k].desc}">${BUFFS[k].name} ${Math.ceil(b[k])}s</span>`).join('')}
+  {const q=me(),b=q.buffs||{},el=elemOf(q.inv,q.inv.weapon),E=el&&ELEMS[el];
+    $('buffs').innerHTML=(E?`<span style="color:${E.col}" title="${E.desc}">${E.move} ${q.abilT>0?Math.ceil(q.abilT)+'s':'ready ('+(isTouch?'Skill':'V')+')'}</span>`:'')+
+      BUFF_KEYS.filter(k=>b[k]>0).map(k=>`<span style="color:${BUFFS[k].col}" title="${BUFFS[k].desc}">${BUFFS[k].name} ${Math.ceil(b[k])}s</span>`).join('');
+    $('tSkill').classList.toggle('on',!!E&&!(q.abilT>0))}
   if(potOpen>=0&&NET.on){S.potT=(S.potT||0)-.1;if(S.potT<=0){S.potT=.8;renderPot()}}
+  if(forgeOpen>=0&&NET.on){S.forgeT=(S.forgeT||0)-.1;if(S.forgeT<=0){S.forgeT=.8;renderForge()}}
   if(invOpen&&NET.on){S.invT=(S.invT||0)-.1;if(S.invT<=0){S.invT=.6;renderInv()}}
   $('foodFill').style.width=p.food+'%';$('foodTxt').textContent=p.food<=0?'Starving!':'Food '+Math.ceil(p.food);
   {const L=layerOf(me()),B=L?null:BIOMES[bioAt(me().x,me().y)];
@@ -2871,7 +2984,7 @@ function gameOver(){
 // Host-authoritative co-op: the host runs the real game. Clients send their input and show what the host sends.
 // Transport (PeerJS, room codes, CONFIG) lives in net.js. Solo never touches anything below.
 // =====================================================================================
-const MTYPES=Object.keys(MT),ATYPES=Object.keys(ANIMALS),PKINDS=['arrow','bone','orb','ruby','bolt','rock','ice'],DKEYS=RES_KEYS.concat(FOOD_KEYS);
+const MTYPES=Object.keys(MT),ATYPES=Object.keys(ANIMALS),PKINDS=['arrow','bone','orb','ruby','bolt','rock','ice','wave'],DKEYS=RES_KEYS.concat(FOOD_KEYS,SHARD_KEYS);
 const eid=e=>e._id||(e._id=++S.nid);// MP: ids are handed out the first time something is sent
 const r2=v=>Math.round(v*100)/100;
 // MP: queue an effect for the other players (personal = only the acting player)
@@ -2885,7 +2998,7 @@ function toastPlaceWhy(i){const b=BUILDS[S.piece];if(now-(NET.whyT||-9)<2)return
   else if(!S.bp[b.ob])toast(b.name+" is locked. Unlock it at a Builder's Bench.",2.5,true);
   else if(!hasCost(b.cost))toast('Not enough materials for a '+b.name+'.',2,true)}
 function nearAnyPlayer(e,R=26*T){for(const q of plist())if(Math.abs(q.x-e.x)<R&&Math.abs(q.y-e.y)<R*.8)return true;return false}
-const invOf=q=>{const v=q.inv;return {res:v.res,starters:v.starters,owned:v.owned,tools:v.tools,shield:v.shield,armor:v.armor,raft:v.raft,rod:v.rod,up:v.up}};// MP: each player's own items
+const invOf=q=>{const v=q.inv;return {res:v.res,starters:v.starters,owned:v.owned,tools:v.tools,shield:v.shield,armor:v.armor,elem:v.elem,raft:v.raft,rod:v.rod,up:v.up}};// MP: each player's own items
 const rosterOf=()=>plist().map(q=>({id:q.id,name:q.name,col:q.col}));
 
 // ----- host: snapshot (about 15 times a second). Format is documented in README.md -----
@@ -2893,7 +3006,7 @@ function buildSnap(){
   const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters]};
   s.P=plist().map(q=>[q.id,q.x|0,q.y|0,r2(q.aim),Math.ceil(q.hp),q.maxHp,Math.ceil(q.food),
     (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
-    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0]);
+    q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0,Math.max(0,Math.ceil((q.abilT||0)*10)/10),ELEM_KEYS.indexOf(elemOf(q.inv,q.inv.weapon))+1]);
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
     (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0),m.type==='boss'?m.lvl:m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
   s.K=S.marks.map(k=>[k.x|0,k.y|0,k.r,r2(k.t),r2(k.max),k.col]);
@@ -2940,6 +3053,8 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
     else if(k==='place'){const i=a[1]|0,pc=a[2]|0;if(i>=0&&i<W*H&&pc>=0&&pc<BUILDS.length){S.piece=pc;placeAt(i)}}
     else if(k==='remove'){const i=a[1]|0;if(isBuilt(i)&&near(i,7))removeAt(i)}
     else if(k==='craft'){const L=document.createElement('div');renderCraft(L,document.createElement('div'));const b=L.querySelector('button[data-k="'+key(a[1])+'"]');if(b&&!b.disabled)b.onclick()}
+    else if(k==='abil')useAbility();
+    else if(k==='forge'){const i=a[1]|0;if(S.o[i]!==58||!near(i,6))return;forgeWeapon(i,a[2]|0,key(a[3]))}
     else if(k==='pot'){const i=a[1]|0;if(S.o[i]!==52||!near(i,6))return;cookPot(i,(Array.isArray(a[2])?a[2]:[]).slice(0,4).map(String))}
     else if(k==='house'){const i=a[1]|0;if(!HOMES[S.o[i]]||!near(i,8))return;const L=document.createElement('div');renderHouse(L,i);const b=L.querySelector('button[data-k="'+key(a[2])+'"]');if(b&&!b.disabled)b.onclick()}
   })}
@@ -2958,7 +3073,7 @@ function applySnap(s){
   S.phase=S.time<.55?'day':S.time<.6?'dusk':S.time<.93?'night':'dawn';
   if(s.r){S.res=s.r;if(!$('craft').hidden)renderCraft();if(!$('house').hidden)renderHouse()}
   if(s.bp){S.bp=s.bp;renderHotbar()}
-  if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,armor:s.me.armor||0,raft:s.me.raft,rod:s.me.rod,up:s.me.up});if(!$('house').hidden)renderHouse();
+  if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,armor:s.me.armor||0,elem:s.me.elem||{},raft:s.me.raft,rod:s.me.rod,up:s.me.up});if(!$('house').hidden)renderHouse();
     if(!v.owned[v.weapon])v.weapon=0;NET.sentWpn=-1;renderHotbar();if(!$('craft').hidden)renderCraft()}
   if(s.fx)applyFx(s.fx);
   for(const K of ['P','M','A','V']){const m=new Map();for(const e of s[K]||[])m.set(e[0],e);s['_'+K]=m}
@@ -2985,7 +3100,7 @@ function interpEnts(dt){
   for(const e of b.P||[]){const id=e[0];if(id===S.meId)continue;const q=S.players[id];if(!q)continue;const o=a._P&&a._P.get(id);
     q.x=o?L(o[1],e[1]):e[1];q.y=o?L(o[2],e[2]):e[2];q.aim=e[3];q.hp=e[4];q.maxHp=e[5];q.food=e[6];const f=e[7];
     q.moving=!!(f&1);q.blocking=!!(f&2);q.raft=!!(f&4);q.dead=!!(f&8);if(f&16&&q.hurt<=0)q.hurt=.3;q.inMenu=!!(f&32);q.riding=!!(f&512);q.horseCoat=e[15]||0;q.buffs=unpackBuffs(e[16]);
-    Object.assign(q.inv,{weapon:e[8],shield:e[9],raft:e[10],rod:e[11],armor:e[17]||0});q.inv.up.lantern=e[12];
+    Object.assign(q.inv,{weapon:e[8],shield:e[9],raft:e[10],rod:e[11],armor:e[17]||0,elem:e[19]?{[e[8]]:ELEM_KEYS[e[19]-1]}:{}});q.inv.up.lantern=e[12];
     q.fish=e[13]?{x:e[13][0],y:e[13][1],bite:f&128?1:0}:null;
     if(f&64&&!q.swing){const wp=WEAPONS[q.inv.weapon];q.atk=.2;if(wp.arc&&wp.kind!=='bow'&&wp.kind!=='staff')q.swing={t:.16,max:.16,ang:q.aim,range:wp.range}}
     if(q.moving)q.walk+=dt*14;q.hurt-=dt;q.atk-=dt;if(q.swing){q.swing.t-=dt;if(q.swing.t<=0)q.swing=null}}
@@ -2999,7 +3114,7 @@ function clientUpdate(dt){
   const p=me();if(!p)return;actAs(p);S.ctx=S.meId;
   readLocalInput(p,dt);const I=p.in;if(S.build||p.inMenu)I.atk=0;if(S.build)I.blk=0;if(I.atk)NET.atkLatch=1;
   const A=NET.auth;
-  if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.backWhen=A[14]===1?'dusk':'dawn';p.slowT=f&256?.2:0;p.riding=!!(f&512);p.horseCoat=A[15]||0;p.buffs=unpackBuffs(A[16]);
+  if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.backWhen=A[14]===1?'dusk':'dawn';p.slowT=f&256?.2:0;p.riding=!!(f&512);p.horseCoat=A[15]||0;p.buffs=unpackBuffs(A[16]);p.abilT=A[18]||0;
     p.fish=A[13]?{x:A[13][0],y:A[13][1],bite:f&128?1:0}:null;if(p.dead||was){p.x=A[1];p.y=A[2]}}
   if(!p.dead&&!S.over){let mx=I.mx,my=I.my;const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}p.moving=ml>.1;p.blocking=!!I.blk&&S.shield>0;
     const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):p.riding?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
@@ -3119,7 +3234,8 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();if(!S||!started)return;
   // holding a key must not toggle build mode, open menus or burn wood over and over
   if(e.repeat&&!(k===' '||k.startsWith('arrow')||'wasd'.includes(k)))return;
-  if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(potOpen>=0)closePot();else if(S.build)toggleBuild();return}
+  if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(potOpen>=0)closePot();else if(forgeOpen>=0)closeForge();else if(S.build)toggleBuild();return}
+  if(forgeOpen>=0)return;
   if(invOpen){if(k==='e'||k==='i'||k==='tab'){e.preventDefault();closeInv()}return}
   if(potOpen>=0){if(k==='e'){closePot();openInv()}return}
   if(!$('craft').hidden){if(k==='c')closeCraft();return}
@@ -3134,6 +3250,7 @@ addEventListener('keydown',e=>{
   else if(k==='q'&&S.build)selectPiece((S.piece+1)%BUILDS.length);
   else if(k==='q'){const o=S.owned.map((v,i)=>v?i:-1).filter(i=>i>=0);S.weapon=o[(o.indexOf(S.weapon)+1)%o.length];renderHotbar()}
   else if(k==='x')useKey();
+  else if(k==='v')useAbility();
   else if(k==='e'||k==='i'||k==='tab'){e.preventDefault();openInv()}
   else if(k==='r')useRaft();
   else if(k==='g')useRod();
@@ -3151,6 +3268,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'){if(e.button===2){if(S.build)removeAt(i);else ptr.block=true;return}if(e.button!==0)return}
   else if(S.build&&isBuilt(i)){removeAt(i);return}
   // clicking a house (or its roof) opens the villager menu
+  if(!S.build&&i>=0&&S.o[i]===58){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openForge(i);else toast('Walk closer to the forge.',1.5);return}
   if(!S.build&&i>=0&&S.o[i]===52){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openPot(i);else toast('Walk closer to the pot to cook.',1.5);return}
   if(!S.build&&i>=0){const hi=HOMES[S.o[i]]?i:(i+W<W*H&&HOMES[S.o[i+W]]?i+W:-1);
     if(hi>=0){const hx=(hi%W)*T+16,hy=(hi/W|0)*T+16;if(Math.hypot(hx-S.player.x,hy-S.player.y)<7*T)openHouse(hi);else toast('Walk closer to the house to open it.',1.5);return}}
@@ -3185,6 +3303,8 @@ noFocus($('tRaft'));noFocus($('tFish'));
 for(const id of ['eatBtn','fuelBtn','tBuild','tCraft','tSwap','tEat','tFuel'])noFocus($(id));
 $('tFuel').addEventListener('click',()=>{if(S&&!paused)useKey()});
 $('tInv').addEventListener('click',()=>{if(S&&!paused)openInv()});noFocus($('tInv'));
+$('forgeClose').addEventListener('click',closeForge);$('forge').addEventListener('pointerdown',e=>{if(e.target===$('forge'))closeForge()});
+$('tSkill').addEventListener('click',()=>{if(S&&!paused)useAbility()});noFocus($('tSkill'));
 $('invClose').addEventListener('click',closeInv);$('potClose').addEventListener('click',closePot);$('pot').addEventListener('pointerdown',e=>{if(e.target===$('pot'))closePot()});$('inv').addEventListener('pointerdown',e=>{if(e.target===$('inv'))closeInv()});
 $('fuelBtn').addEventListener('click',e=>{e.currentTarget.blur();if(S&&!paused)useFire()});
 $('eatBtn').addEventListener('click',()=>{if(S&&!paused)eat()});
