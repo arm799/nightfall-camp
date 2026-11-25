@@ -30,7 +30,8 @@ body{margin:0;background:var(--night);color:var(--text);font-family:var(--body);
 .ic.wood{background:#b07a43}.ic.stone{background:#9ea3ab}.ic.crystal{background:var(--crystal);transform:rotate(45deg) scale(.85)}.ic.bones{background:#efe9d8;border-radius:3px 3px 0 0}
 .ic.ruby{background:#e0245e;transform:rotate(45deg) scale(.8);box-shadow:0 0 0 1px #7a1030}.ic.coal{background:#2b2b2f;box-shadow:0 0 0 2px #6a6a72}.ic.iron{background:#c98a5a}.ic.gold{background:#ffd34a}
 .ic.apple{background:#e0352b;border-radius:50%}.ic.pear{background:#c8d84a;border-radius:40% 40% 50% 50%}.ic.orange{background:#ff9a2a;border-radius:50%}.ic.cherry{background:#b0123a;border-radius:50%;transform:scale(.8)}
-.ic.berries{background:#e0413a;border-radius:50%}.ic.feast,.ic.stew,.ic.fishsoup,.ic.salad,.ic.mush{border-radius:0 0 50% 50%;box-shadow:0 0 0 2px #5a3a20}
+.ic.berries{background:#e0413a;border-radius:50%}.ic.feast,.ic.stew,.ic.fishsoup,.ic.shroomsoup,.ic.salad,.ic.mush{border-radius:0 0 50% 50%;box-shadow:0 0 0 2px #5a3a20}
+.ic.mushroom{background:#c8463a;border-radius:50% 50% 15% 15%;box-shadow:inset 0 -3px 0 #efe6d2}.ic.shroomsoup{background:#b89068}.ic.opal{background:linear-gradient(135deg,#f4f0ff,#9ae8e0 45%,#f0a8e0);border-radius:30%}
 .ic.feast{background:#ffd34a}.ic.stew{background:#a0522d}.ic.fishsoup{background:#6ab0d8}.ic.salad{background:#e05a7a}.ic.mush{background:#8a8a5a}
 .buffs{display:flex;flex-wrap:wrap;gap:4px}.buffs:empty{display:none}.buffs span{font-size:12px;padding:1px 6px;border:2px solid var(--ink);background:#262d3e;font-variant-numeric:tabular-nums}.ic.beef{background:#c0393f;border-radius:3px}.ic.pork{background:#f0909c;border-radius:3px}.ic.meat{background:#d9636b;border-radius:3px}.ic.cooked{background:#9a5a2e;border-radius:3px}.ic.fish{background:#8ac4e0;border-radius:50% 20% 20% 50%}.ic.bigfish{background:#3f86c0;border-radius:50% 20% 20% 50%;box-shadow:0 0 0 1px #1f4a70}
 .foodbar i{background:linear-gradient(#ffc46b,#d9822b)}
@@ -320,6 +321,7 @@ const WEAPONS=[
   {name:'Battle Axe',kind:'axe',dmg:42,range:56,arc:2.8,cd:.6,chop:5,col:'#ffd34a',cost:{iron:10,gold:3,bones:15},desc:'Wide, heavy swings that hit everything around you.'},
   {name:'Ruby Sword',kind:'sword',dmg:60,range:54,arc:2.1,cd:.3,chop:3,col:'#e0245e',cost:{ruby:6,gold:2,iron:4},desc:'The strongest blade on the island.'},
   {name:'Crystal Staff',kind:'staff',dmg:30,cd:.28,speed:430,pierce:3,chop:0,col:'#86dcff',cost:{crystal:8,gold:4,bones:20},desc:'Glowing bolts that pierce three monsters.'},
+  {name:'Opal Blade',kind:'sword',dmg:85,range:58,arc:2.3,cd:.28,chop:3,col:'#c8f0ea',cost:{opal:5,ruby:2,crystal:3},desc:'A shimmering blade made from rare cave opal. The strongest weapon there is.'},
 ];
 const BUILDS=[
   {ob:26,name:'Crafting Table',cost:{wood:8,stone:2},hp:120,solid:1},
@@ -398,9 +400,36 @@ const ANIMALS={cow:{hp:30,speed:38,r:12,meat:3},pig:{hp:20,speed:48,r:10,meat:2}
 // horses: feed a wild one apples (X) to tame it, then ride it (X). Coat and mane colors:
 const HORSE_COATS=[['#8a5a32','#3a2414'],['#4a3020','#1e140c'],['#d8c8a8','#f4efe2'],['#2a2420','#0e0c0a'],['#b8b4ae','#5a5650']];
 const HORSE_SPEED=255;
-const OBJHP={29:2,30:3,1:5,31:8,2:4,3:6,39:12,4:1,6:1,20:4,21:6,22:6,24:1};
+const OBJHP={29:2,30:3,1:5,31:8,2:4,3:6,39:12,4:1,6:1,20:4,21:6,22:6,24:1,53:1,54:1};
+// mushrooms: 53 grows in forests and on grass, 54 glows on cave floors. Walk over them; hit them to pick them. They grow back.
+const MUSH_REGROW=150;
 const LAIR_HP=400, LAIR_R=8;
-const ORE={20:{k:'coal'},21:{k:'iron'},22:{k:'gold'},39:{k:'ruby'}};
+const ORE={20:{k:'coal'},21:{k:'iron'},22:{k:'gold'},39:{k:'ruby'},55:{k:'opal'}};
+// ---------- biomes ----------
+// S.bio[i] = which biome a surface tile is in (0 = sea / cave). The main island: a calm Meadow around camp, ringed by
+// Forest, Desert, Swamp and Tundra. The outer islands are the hardest: Mushroom Isle, Volcanic Wastes and Haunted Isle.
+// mul: monsters there are this much tougher. gloom: no sun, so monsters roam by day and don't burn.
+// hunger/slow: extra hunger drain and slower walking. ground: colors for sand(1)/grass(2)/forest(3)/rock(4); tuft: grass blade color.
+const BIOMES=[null,
+  {name:'Meadow',danger:1,mul:1,tip:'Calm and green. A good place for your camp.',tuft:['#4f8a3d','#326631']},
+  {name:'Whispering Forest',danger:2,mul:1.2,tip:'Thick trees, berries and mushrooms. Monsters hide between the trunks.',tuft:[null,'#2a5a2c'],
+    ground:{3:['#2f5f2c','#33652f','#2c5a29']}},
+  {name:'Scorched Desert',danger:2,mul:1.25,hunger:1.35,tip:'Hot sand and cactus. You get hungry faster here.',
+    ground:{1:['#e6c787','#e0bf7c','#ead08f'],4:['#b0704a','#b67650','#a96a44']}},
+  {name:'Murky Swamp',danger:3,mul:1.45,slow:.85,tip:'Sticky mud slows you down. Tougher monsters lurk in the mist.',tuft:['#5a6a2a','#4a5a26'],
+    ground:{1:['#6a6040','#665c3c','#6e6444'],2:['#4a5a34','#4e5e37','#465631'],3:['#3a4a2c','#3e4e2f','#36462a']}},
+  {name:'Frozen Tundra',danger:3,mul:1.45,hunger:1.6,tip:'Bitter cold makes you hungry fast. Stay near fires.',tuft:['#c8d8e0',null],
+    ground:{1:['#dfe8ee','#d8e2ea','#e6eef2'],2:['#e8eef4','#e2e9f0','#eef3f7'],3:['#d4dee6','#d0dae3','#d9e2ea'],4:['#9aa8b8','#a0aebe','#94a2b2']}},
+  {name:'Mushroom Isle',danger:4,mul:1.75,tip:'Giant mushrooms and glowing caps. Strong monsters, but lots of food.',tuft:['#8a5aa0','#6a4a8a'],
+    ground:{2:['#6a4a7a','#6e4e7e','#664676'],3:['#583a68','#5c3e6c','#543664']}},
+  {name:'Volcanic Wastes',danger:5,mul:2.1,gloom:true,tip:'Ash hides the sun: monsters roam even by day. Lava burns hot, keep out!',
+    ground:{1:['#3a3236','#3e3539','#362e32'],2:['#3e3438','#42373b','#3a3034'],3:['#3e3438','#42373b','#3a3034'],4:['#2e2a2e','#322d31','#2a262a']}},
+  {name:'Haunted Isle',danger:5,mul:2.1,gloom:true,tip:'A gloomy fog hides the sun: monsters roam even by day. Dead trees and old bones everywhere.',tuft:['#5a5468','#4a4458'],
+    ground:{1:['#7a7468','#767064','#7e786c'],2:['#4a4656','#4e4a5a','#464252'],3:['#3e3a4a','#423e4e','#3a3646'],4:['#5a5660','#5e5a64','#56525c']}}];
+const bioAt=(x,y)=>{const tx=x/T|0,ty=y/T|0;return tx<0||ty<0||tx>=W||ty>=H?0:S.bio[ty*W+tx]};
+const BIO=e=>BIOMES[bioAt(e.x,e.y)]||BIOMES[1];
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const BIO_RGB_C={},BIO_RGB=h=>BIO_RGB_C[h]||(BIO_RGB_C[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);// minimap colors
 // fruit trees: hit one to shake its fruit down, and it grows more later. Apples also tame horses.
 const FRUIT={45:{k:'apple',name:'Apple tree',fruit:'#e0352b',leaf:'#3f8a44'},46:{k:'pear',name:'Pear tree',fruit:'#c8d84a',leaf:'#4a8f3a'},
   47:{k:'orange',name:'Orange tree',fruit:'#ff9a2a',leaf:'#2f7a3a'},48:{k:'cherry',name:'Cherry tree',fruit:'#b0123a',leaf:'#5a9a4a'}};
@@ -412,10 +441,11 @@ const CAVE_N=4,CAVE_S=44;
 const CAVE_RECT=k=>({x:k&1?W-2-CAVE_S:2,y:k&2?H-2-CAVE_S:2});
 // Trees come in four sizes. You need an axe of at least `tier` to chop one (0 = bare hands).
 const TREES={29:{tier:0,wood:1,bonus:1,s:.55,name:'Tiny tree',ins:10},30:{tier:1,wood:1,bonus:1,s:.78,name:'Small tree',ins:7},
-  1:{tier:2,wood:1,bonus:2,s:1,name:'Medium tree',ins:5},31:{tier:3,wood:2,bonus:3,s:1.3,name:'Large tree',ins:3}};
+  1:{tier:2,wood:1,bonus:2,s:1,name:'Medium tree',ins:5},31:{tier:3,wood:2,bonus:3,s:1.3,name:'Large tree',ins:3},
+  56:{tier:1,wood:1,bonus:1,s:1,name:'Cactus',ins:8,cactus:true}};// cactus: desert "trees" (no canopy)
 // Each rock needs the pickaxe made from the material before it: wood→stone, stone→coal/iron, iron→gold, gold→crystal.
-const PICK_REQ={2:1,20:2,21:2,22:3,3:4,39:5};
-const ROCK_NAME={2:'Stone',20:'Coal',21:'Iron ore',22:'Gold ore',3:'Crystal',39:'Ruby ore'};
+const PICK_REQ={2:1,20:2,21:2,22:3,3:4,39:5,55:5};
+const ROCK_NAME={2:'Stone',20:'Coal',21:'Iron ore',22:'Gold ore',3:'Crystal',39:'Ruby ore',55:'Opal'};
 const TIER_NAME=['Hands','Wood','Stone','Iron','Gold','Crystal'], TIER_COL=['#c08a50','#c08a50','#b4bac4','#dfe3ea','#ffd34a','#86dcff'];
 const TOOL_POW=[1,1,2,3,6,9];
 const TOOLS=[
@@ -442,7 +472,8 @@ const ARMORS=[null,
   {lvl:2,name:'Iron Armor',cost:{iron:10,coal:4},def:.3,col:'#9aa2ad',rim:'#5d646e',desc:'Takes 30% off every hit.'},
   {lvl:3,name:'Gold Armor',cost:{gold:8,iron:4},def:.42,col:'#ffd34a',rim:'#b8862b',desc:'Takes 42% off every hit.'},
   {lvl:4,name:'Crystal Armor',cost:{crystal:8,gold:4},def:.52,col:'#86dcff',rim:'#3a7a9a',desc:'Takes 52% off every hit.'},
-  {lvl:5,name:'Ruby Armor',cost:{ruby:6,crystal:3,gold:3},def:.62,col:'#e0245e',rim:'#7a1030',desc:'Takes 62% off every hit.'}];
+  {lvl:5,name:'Ruby Armor',cost:{ruby:6,crystal:3,gold:3},def:.62,col:'#e0245e',rim:'#7a1030',desc:'Takes 62% off every hit.'},
+  {lvl:6,name:'Opal Armor',cost:{opal:6,ruby:3,crystal:3},def:.7,col:'#c8f0ea',rim:'#6a9aa8',desc:'Takes 70% off every hit. Made from rare cave opal.'}];
 // Rafts: press R at the shore to launch, R again near land to get off. Better materials = faster raft.
 const RAFTS=[null,
   {name:'Wood Raft',cost:{wood:12},spd:70,col:'#a06a36'},
@@ -476,10 +507,10 @@ const BASES={
   roost: {name:'Bat Roost',   guards:['bat','bat','zombie'],tower:36,towers:4,hut:34,huts:1,wall:0,msg:'Roosts keep releasing bats. Smash them first.'},
   hollow:{name:'Witch Hollow',guards:['cursed','skeleton'],tower:35,towers:3,hut:38,huts:2,wall:33,gaps:3,gapW:.45,msg:'Hex totems fire cursed orbs.'},
 };
-const RES_COL={wood:'#b07a43',stone:'#9ea3ab',coal:'#3a3a40',iron:'#c98a5a',gold:'#ffd34a',crystal:'#86dcff',ruby:'#e0245e',bones:'#efe9d8',berries:'#e0413a',meat:'#d9636b',cooked:'#9a5a2e',fish:'#8ac4e0',bigfish:'#3f86c0',
-  apple:'#e0352b',pear:'#c8d84a',orange:'#ff9a2a',cherry:'#b0123a',beef:'#c0393f',pork:'#f0909c',feast:'#ffd34a',stew:'#a0522d',fishsoup:'#6ab0d8',salad:'#e05a7a',mush:'#8a8a5a'};
-const RES_KEYS=['wood','stone','coal','iron','gold','crystal','ruby','bones'];
-const FOOD_KEYS=['berries','fish','bigfish','meat','cooked','apple','pear','orange','cherry','beef','pork','feast','stew','fishsoup','salad','mush'];
+const RES_COL={wood:'#b07a43',stone:'#9ea3ab',coal:'#3a3a40',iron:'#c98a5a',gold:'#ffd34a',crystal:'#86dcff',ruby:'#e0245e',opal:'#c8f0ea',bones:'#efe9d8',berries:'#e0413a',meat:'#d9636b',cooked:'#9a5a2e',fish:'#8ac4e0',bigfish:'#3f86c0',
+  apple:'#e0352b',pear:'#c8d84a',orange:'#ff9a2a',cherry:'#b0123a',mushroom:'#c8463a',shroomsoup:'#b89068',beef:'#c0393f',pork:'#f0909c',feast:'#ffd34a',stew:'#a0522d',fishsoup:'#6ab0d8',salad:'#e05a7a',mush:'#8a8a5a'};
+const RES_KEYS=['wood','stone','coal','iron','gold','crystal','ruby','opal','bones'];
+const FOOD_KEYS=['berries','fish','bigfish','meat','cooked','apple','pear','orange','cherry','mushroom','beef','pork','feast','stew','fishsoup','shroomsoup','salad','mush'];
 // hunting: cows give beef, pigs give pork, the rest give raw meat. Cook any of them by a fire.
 const MEAT_OF={cow:'beef',pig:'pork'};
 // cooking pot meals: put 4 ingredients in a Cooking Pot. What goes in decides the meal. Meals heal and give buffs (seconds).
@@ -487,22 +518,23 @@ const MEALS={
   feast:   {name:'Camp Feast',  col:'#ffd34a',food:100,hp:60,buffs:{strong:90,swift:90,tough:90,regen:20},recipe:'meat, fish and fruit all in the pot'},
   stew:    {name:'Hearty Stew', col:'#a0522d',food:70, hp:40,buffs:{strong:150},recipe:'2 or more meats'},
   fishsoup:{name:'Fish Soup',   col:'#6ab0d8',food:55, hp:35,buffs:{tough:150},recipe:'2 or more fish'},
-  salad:   {name:'Fruit Salad', col:'#e05a7a',food:45, hp:30,buffs:{swift:150},recipe:'2 or more fruits or berries'},
+  shroomsoup:{name:'Mushroom Soup',col:'#b89068',food:50,hp:45,buffs:{regen:60,tough:60},recipe:'2 or more mushrooms'},
+  salad:  {name:'Fruit Salad', col:'#e05a7a',food:45, hp:30,buffs:{swift:150},recipe:'2 or more fruits or berries'},
   mush:    {name:'Mystery Mush',col:'#8a8a5a',food:35, hp:15,buffs:{regen:20},recipe:'anything else'}};
 const BUFFS={strong:{name:'Strong',col:'#ff8a6a',desc:'hit 40% harder'},swift:{name:'Swift',col:'#86d0ff',desc:'move 30% faster'},
   tough:{name:'Tough',col:'#d0d6e2',desc:'take 35% less damage'},regen:{name:'Regen',col:'#7ce88c',desc:'heal 4 health a second'}};
 const BUFF_KEYS=['strong','swift','tough','regen'];
 const packBuffs=b=>BUFF_KEYS.map(k=>b&&b[k]>0?Math.ceil(b[k]):0);// MP
 const unpackBuffs=a=>{const o={};if(a)BUFF_KEYS.forEach((k,j)=>{if(a[j]>0)o[k]=a[j]});return o};
-const INGREDS=['beef','pork','meat','cooked','fish','bigfish','berries','apple','pear','orange','cherry'];
-const ING_CAT=k=>['beef','pork','meat','cooked'].includes(k)?'meat':k==='fish'||k==='bigfish'?'fish':'fruit';
-function mealFor(items){const n={meat:0,fish:0,fruit:0};for(const k of items)n[ING_CAT(k)]++;
-  if(n.meat&&n.fish&&n.fruit)return 'feast';if(n.meat>=2)return 'stew';if(n.fish>=2)return 'fishsoup';if(n.fruit>=2)return 'salad';return 'mush'}
+const INGREDS=['beef','pork','meat','cooked','fish','bigfish','mushroom','berries','apple','pear','orange','cherry'];
+const ING_CAT=k=>['beef','pork','meat','cooked'].includes(k)?'meat':k==='fish'||k==='bigfish'?'fish':k==='mushroom'?'shroom':'fruit';
+function mealFor(items){const n={meat:0,fish:0,fruit:0,shroom:0};for(const k of items)n[ING_CAT(k)]++;
+  if(n.meat&&n.fish&&n.fruit)return 'feast';if(n.meat>=2)return 'stew';if(n.fish>=2)return 'fishsoup';if(n.shroom>=2)return 'shroomsoup';if(n.fruit>=2)return 'salad';return 'mush'}
 // food: [how much it fills you, health it gives]. Eat (F) picks the first one you have, in this order (apples late: horses love them).
-const FOOD_VAL={cooked:[40,15],berries:[12,4],cherry:[10,6],orange:[16,4],pear:[14,3],fish:[10,2],apple:[14,3],meat:[15,0],beef:[18,0],pork:[16,0],bigfish:[25,4],
-  feast:[100,60],stew:[70,40],fishsoup:[55,35],salad:[45,30],mush:[35,15]};// meals last: F eats plain food first
-const RES_NAME={feast:'Camp Feast',stew:'Hearty Stew',fishsoup:'Fish Soup',salad:'Fruit Salad',mush:'Mystery Mush',beef:'raw beef',pork:'raw pork',meat:'raw meat',cooked:'cooked meat',fish:'fish',bigfish:'big fish'};
-const ABBR={wood:'w',stone:'s',coal:'c',iron:'i',gold:'g',crystal:'cr',ruby:'r',bones:'b',berries:'be'};
+const FOOD_VAL={cooked:[40,15],berries:[12,4],cherry:[10,6],orange:[16,4],pear:[14,3],fish:[10,2],mushroom:[9,5],apple:[14,3],meat:[15,0],beef:[18,0],pork:[16,0],bigfish:[25,4],
+  feast:[100,60],stew:[70,40],fishsoup:[55,35],shroomsoup:[50,45],salad:[45,30],mush:[35,15]};// meals last: F eats plain food first
+const RES_NAME={feast:'Camp Feast',stew:'Hearty Stew',fishsoup:'Fish Soup',shroomsoup:'Mushroom Soup',mushroom:'mushrooms',salad:'Fruit Salad',mush:'Mystery Mush',beef:'raw beef',pork:'raw pork',meat:'raw meat',cooked:'cooked meat',fish:'fish',bigfish:'big fish'};
+const ABBR={wood:'w',stone:'s',coal:'c',iron:'i',gold:'g',crystal:'cr',ruby:'r',opal:'o',bones:'b',berries:'be'};
 
 // ---------- noise ----------
 function h2(x,y,s){let h=(Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,982451653))|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296}
@@ -539,18 +571,36 @@ function genWorld(seed){
     s.lakes=got}
   const inLake=(x,y)=>{for(const l of lakes){const d=Math.hypot(x-l.x,y-l.y);if(d<l.r*(.8+.4*vnoise(x/3,y/3,seed+77)))return true}return false};
   const inPocket=(x,y,m)=>{for(let k=0;k<CAVE_N;k++){const r=CAVE_RECT(k);if(x>=r.x-m&&y>=r.y-m&&x<r.x+CAVE_S+m&&y<r.y+CAVE_S+m)return true}return false};
+  // biomes: the Meadow around camp; the rest of the main island split into 4 wobbly slices; each outer island gets one of the hard ones
+  const bio=new Uint8Array(N),rndB=mulberry(seed^0x2b10),rot=rndB()*TAU,slice=[2,3,4,5];
+  for(let k=3;k>0;k--){const j=rndB()*(k+1)|0;[slice[k],slice[j]]=[slice[j],slice[k]]}
+  const outerB=[6,7,8];for(let k=2;k>0;k--){const j=rndB()*(k+1)|0;[outerB[k],outerB[j]]=[outerB[j],outerB[k]]}
+  isl.forEach((s,k)=>{if(k)s.bio=outerB[(k-1)%3]});
+  const biomeOf=(x,y)=>{let best=0,bd=1e9;isl.forEach((s,k)=>{const d=Math.hypot(x-s.x,y-s.y)/s.r;if(d<bd){bd=d;best=k}});
+    if(best)return isl[best].bio;const near=Math.hypot(x-cx,y-cy),w=fbm(x/14,y/14,seed+303);
+    if(near<26+(w-.5)*18)return 1;const a=Math.atan2(y-cy,x-cx)-rot+(w-.5)*1.1;return slice[((Math.floor(a/(TAU/4))%4)+4)%4]};
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const i=y*W+x, near=Math.hypot(x-cx,y-cy);
     const e=inPocket(x,y,3)?-9:elev(x,y);
     const m=fbm(x/18+50,y/18,seed+101), r=fbm(x/30,y/30+80,seed+202), rr=h2(x,y,seed+5);
     if(inPocket(x,y,3)){g[i]=0;continue}// the corners are kept clear for the caves (sealed off below)
     if(e<.36||inLake(x,y)){g[i]=0;continue}
+    const b=biomeOf(x,y);bio[i]=b;
+    if(b===4&&e>.42&&fbm(x/5,y/5,seed+404)>.66){g[i]=0;continue}// swamp puddles
     land++;
     if(e<.40){g[i]=1;if(rr<.015)o[i]=2}
+    else if(b===2){g[i]=3;if(rr<.5)o[i]=tree(x,y,true,near);else if(rr<.54)o[i]=4;else if(rr<.58)o[i]=53}// dense forest
+    else if(b===3){if(r>.58){g[i]=4;if(rr<.12)o[i]=2}else{g[i]=1;if(rr<.035)o[i]=56;else if(rr<.05)o[i]=2;else if(rr<.057)o[i]=24}}// dunes, cactus, red rock mesas
+    else if(b===4){g[i]=m>.5?3:2;if(rr<.16)o[i]=tree(x,y,true,near);else if(rr<.21)o[i]=53;else if(rr<.225)o[i]=4}// swamp
+    else if(b===5){if(r>.6){g[i]=4;if(rr<.22)o[i]=2}else{g[i]=2;if(rr<.11)o[i]=tree(x,y,false,near);else if(rr<.14)o[i]=2}}// snowy pines and icy rock
+    else if(b===6){g[i]=m>.5?3:2;if(rr<.13)o[i]=tree(x,y,true,near);else if(rr<.22)o[i]=53;else if(rr<.26)o[i]=54}// giant mushrooms
+    else if(b===7){g[i]=4;const lv=fbm(x/7,y/7,seed+505);if(lv>.64)o[i]=57;else if(rr<.05)o[i]=tree(x,y,false,near);else if(rr<.09)o[i]=20;else if(rr<.15)o[i]=2}// ash, lava, coal
+    else if(b===8){g[i]=m>.55?3:2;if(rr<.12)o[i]=tree(x,y,false,near);else if(rr<.16)o[i]=24;else if(rr<.175)o[i]=53}// dead trees and bones
     else if(r>.6&&near>16){g[i]=4;if(rr<.2)o[i]=2}
-    else if(m>.56){g[i]=3;if(rr<.42)o[i]=tree(x,y,true,near);else if(rr<.45)o[i]=4}
+    else if(m>.56){g[i]=3;if(rr<.42)o[i]=tree(x,y,true,near);else if(rr<.45)o[i]=4;else if(rr<.475)o[i]=53}// mushrooms like the shady forest
     else{g[i]=2;if(rr<.06)o[i]=tree(x,y,false,near);else if(rr<.075)o[i]=4;else if(rr<.09)o[i]=2;
-      else if(rr<.097&&near>8){const v=h2(x,y,seed+31);o[i]=v<.4?45:v<.65?46:v<.85?47:48}}// fruit trees
+      else if(rr<.097&&near>8){const v=h2(x,y,seed+31);o[i]=v<.4?45:v<.65?46:v<.85?47:48}// fruit trees
+      else if(rr>.1&&rr<.104)o[i]=53}// a few mushrooms out on the grass too
   }
   const rnd=mulberry(seed);
   // clear camp
@@ -566,6 +616,8 @@ function genWorld(seed){
   const place=(ob,count,minNear)=>{let n=0,tries=0;while(n<count&&tries<20000){tries++;const x=rnd()*W|0,y=rnd()*H|0,i=y*W+x;
     if(g[i]!==0&&o[i]===0&&Math.hypot(x-cx,y-cy)>minNear){o[i]=ob;n++}}};
   place(6,26,24);
+  // more treasure where it's more dangerous: extra chests in the danger 3+ biomes
+  {let n=0,t=0;while(n<22&&t<40000){t++;const x=rnd()*W|0,y=rnd()*H|0,i=y*W+x;if(g[i]!==0&&o[i]===0&&bio[i]>=4){o[i]=6;n++}}}
 
   // ore veins: chunks of 4-9 tiles grown by a random walk
   const vein=(ob,count,minNear,pref)=>{let n=0,tries=0;while(n<count&&tries<30000){tries++;let x=rnd()*W|0,y=rnd()*H|0;const i=y*W+x;
@@ -620,19 +672,20 @@ function genWorld(seed){
       const deep=k>=2;
       for(let y=R.y+1;y<R.y+CAVE_S-1;y++)for(let x=R.x+1;x<R.x+CAVE_S-1;x++){const j=y*W+x;if(g[j]!==7)continue;const dd=Math.hypot(x-sx,y-sy);if(dd<4.5)continue;
         const wall=g[j-1]===6||g[j+1]===6||g[j-W]===6||g[j+W]===6,r=rnd(),dp=Math.min(1.2,dd/20);
-        if(!wall){if(r<.012)o[j]=24;continue}
+        if(!wall){if(r<.012)o[j]=24;else if(r<.035)o[j]=54;continue}// bones and glowing cave mushrooms on the floor
         let c=.1;if(r<c){o[j]=2;continue}c+=.035;if(r<c){o[j]=20;continue}
         c+=.13+.04*dp;if(r<c){o[j]=21;continue}
         c+=(.025+.05*dp)*(deep?1.3:1);if(r<c){o[j]=22;continue}
         if(dp>.4){c+=(deep?.03:.016)*dp;if(r<c){o[j]=3;continue}}
-        if(deep&&dp>.5){c+=.035*dp;if(r<c){o[j]=39;continue}}}
+        if(deep&&dp>.5){c+=.035*dp;if(r<c){o[j]=39;continue}}
+        if(dp>.6){c+=(deep?.04:.012)*dp;if(r<c){o[j]=55;continue}}}// opal: the rarest ore, deep in the caves (mostly under the outer islands)
       // a couple of chests deep inside
       for(let n=0,t=0;n<2&&t<3000;t++){const x=R.x+2+(rnd()*(CAVE_S-4)|0),y=R.y+2+(rnd()*(CAVE_S-4)|0),j=y*W+x;
         if(g[j]===7&&o[j]===0&&Math.hypot(x-sx,y-sy)>12){o[j]=6;n++}}
       caves.push({k:k+1,entrance:ei,exit:xi,isl:si})}}
   for(let i=0;i<N;i++)if(OBJHP[o[i]])hp[i]=OBJHP[o[i]];
   for(const l of lairs){hp[l.i]=LAIR_HP;for(const j of l.bld)hp[j]=EB[o[j]].hp}
-  return {g,o,hp,ex,land,lairs,islands:isl,lakes,cid,clinks,caves};
+  return {g,o,hp,ex,land,lairs,islands:isl,lakes,cid,clinks,caves,bio};
 }
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
@@ -699,7 +752,7 @@ function animalSpot(near,far){
   for(let k=0;k<30;k++){let x,y;
     if(near===undefined){x=rand(0,W*T);y=rand(0,H*T)}else{const p=randomAlive(),a=Math.random()*TAU,d=rand(near,far)*T;x=p.x+Math.cos(a)*d;y=p.y+Math.sin(a)*d}// MP: around any living player
     const tx=x/T|0,ty=y/T|0;if(tx<1||ty<1||tx>=W-1||ty>=H-1)continue;const i=ty*W+tx;
-    if((S.g[i]===2||S.g[i]===3)&&S.o[i]===0&&Math.hypot(tx-W/2,ty-H/2)>5)return [tx*T+16,ty*T+16]}
+    if((S.g[i]===2||S.g[i]===3)&&S.o[i]===0&&S.bio[i]<7&&Math.hypot(tx-W/2,ty-H/2)>5)return [tx*T+16,ty*T+16]}// no animals in the volcanic or haunted lands
   return null;
 }
 
@@ -709,7 +762,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return Math.abs(d)};
 const isBuilt=i=>i>=0&&!!BY_OB[S.o[i]];
 function solidAt(tx,ty,pl){if(tx<0||ty<0||tx>=W||ty>=H)return true;const i=ty*W+tx;if(pl===true&&S.player.raft)return S.g[i]!==0;if(S.g[i]===0||S.g[i]===6)return true;const b=S.o[i];
-  if(b===15)return !pl;return b===1||b===2||b===3||b===6||b===7||b===10||b===11||b===14||(b>=16&&b<=18)||(b>=20&&b!==24&&b!==43&&b!==44)}
+  if(b===15)return !pl;return b===1||b===2||b===3||b===6||b===7||b===10||b===11||b===14||(b>=16&&b<=18)||(b>=20&&b!==24&&b!==43&&b!==44&&b!==53&&b!==54)}
 function hitTile(x,y,r,pl){
   const x0=Math.floor((x-r)/T),x1=Math.floor((x+r)/T),y0=Math.floor((y-r)/T),y1=Math.floor((y+r)/T);
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(solidAt(tx,ty,pl)){
@@ -918,8 +971,20 @@ function ebBar(c,x,y,hpr){if(!(hpr<1))return;c.fillStyle='rgba(0,0,0,.6)';c.fill
 function drawObj(c,ob,x,y,hpr,variant){
   switch(ob){
     case 1: case 29: case 30: case 31: {const s=TREES[ob].s;c.save();c.translate(x+16,y+29);c.scale(s,s);
-      c.fillStyle='rgba(0,0,0,.25)';ell(c,0,-1,12,5);c.fillStyle=ob===31?'#5a381f':'#6b4428';c.fillRect(-3-(ob===31?1:0),-17,6+(ob===31?2:0),17);c.fillStyle='#57361f';c.fillRect(-3-(ob===31?1:0),-17,2,17);
+      const bi=S&&S.bio&&variant?S.bio[variant]:0,tk=bi===6?['#e8dcc8','#c8b8a0']:bi===7?['#2a2224','#1a1416']:bi===8?['#5a5258','#433c42']:[ob===31?'#5a381f':'#6b4428','#57361f'];// mushroom stems, charred and dead trunks
+      c.fillStyle='rgba(0,0,0,.25)';ell(c,0,-1,12,5);c.fillStyle=tk[0];c.fillRect(-3-(ob===31?1:0),-17,6+(ob===31?2:0),17);c.fillStyle=tk[1];c.fillRect(-3-(ob===31?1:0),-17,2,17);
       c.restore();break;}
+    case 56: {// cactus
+      const v=h2(variant%W,variant/W|0,56);c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+29,9,3);
+      c.fillStyle='#3f8a44';c.fillRect(x+12,y-4,8,33);c.fillRect(x+4,y+6,5,10);c.fillRect(x+4,y+13,9,4);if(v>.4){c.fillRect(x+23,y+1,5,11);c.fillRect(x+19,y+9,9,4)}
+      c.fillStyle='#5aa85a';c.fillRect(x+13,y-3,2,31);c.fillRect(x+5,y+7,1,8);c.fillStyle='#2f6e34';c.fillRect(x+18,y-3,2,31);
+      c.fillStyle='#e8e0c0';for(const [a,b] of [[11,2],[20,8],[11,14],[20,20],[3,9]])c.fillRect(x+a,y+b,1,1);
+      if(v>.75){c.fillStyle='#ff7aa8';c.fillRect(x+14,y-6,4,3)}break;}
+    case 57: {// lava: a bubbling pool that glows
+      const v=h2(variant%W,variant/W|0,57),pu=(Math.sin(now*2.2+v*12)+1)/2;
+      c.fillStyle='#5a1a0a';c.fillRect(x,y,T,T);c.fillStyle=`rgb(${220+pu*35|0},${70+pu*50|0},20)`;c.fillRect(x+1,y+1,T-2,T-2);
+      c.fillStyle=`rgb(255,${170+pu*60|0},60)`;c.fillRect(x+4+v*14,y+6+pu*3,8,3);c.fillRect(x+16-v*8,y+18,6,3);
+      if(pu>.8){c.fillStyle='#ffe08a';circ(c,x+10+v*12,y+12,2)}break;}
     case 2: c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+27,13,5);c.fillStyle='#868b94';c.fillRect(x+5,y+12,22,14);c.fillRect(x+8,y+8,16,4);c.fillStyle='#a8adb6';c.fillRect(x+8,y+10,9,4);c.fillRect(x+11,y+8,6,2);c.fillStyle='#696d76';c.fillRect(x+5,y+23,22,3);c.fillRect(x+20,y+14,3,6);break;
     case 3: c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+27,12,5);c.fillStyle='#62666f';c.fillRect(x+7,y+20,18,7);
       c.fillStyle='#4fb8e6';c.beginPath();c.moveTo(x+10,y+22);c.lineTo(x+13,y+6);c.lineTo(x+17,y+22);c.fill();
@@ -960,7 +1025,7 @@ function drawObj(c,ob,x,y,hpr,variant){
         if(st===0){c.fillStyle='#7cc46a';c.fillRect(px,py-3,2,3)}
         else if(st===1){c.fillStyle='#5aa04a';c.fillRect(px-1,py-6,4,6);c.fillStyle='#7cc46a';c.fillRect(px-2,py-5,2,2)}
         else{c.fillStyle='#2f7034';circ(c,px+1,py-3,4);c.fillStyle='#e0413a';c.fillRect(px-1,py-5,2,2);c.fillRect(px+2,py-2,2,2)}}break;}
-    case 20: case 21: case 22: case 39: {const nug=ob===20?['#1c1c20','#45454c']:ob===21?['#c98a5a','#f0b88e']:ob===39?['#c0103e','#ff7a9a']:['#ffcf3a','#fff3a8'];
+    case 20: case 21: case 22: case 39: case 55: {const nug=ob===20?['#1c1c20','#45454c']:ob===21?['#c98a5a','#f0b88e']:ob===39?['#c0103e','#ff7a9a']:ob===55?[['#9ae8e0','#f0a8e0','#b8d8ff'][(now*1.5|0)%3],'#ffffff']:['#ffcf3a','#fff3a8'];// opal shimmers
       c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+27,13,5);c.fillStyle='#7a7e87';c.fillRect(x+4,y+10,24,17);c.fillRect(x+7,y+6,18,4);
       c.fillStyle='#959aa3';c.fillRect(x+7,y+8,10,4);c.fillStyle='#60646c';c.fillRect(x+4,y+24,24,3);
       c.fillStyle=nug[0];for(const [a,b] of [[8,13],[18,10],[13,18],[22,17],[8,21]])c.fillRect(x+a,y+b,4,3);c.fillStyle=nug[1];for(const [a,b] of [[8,13],[18,10],[22,17]])c.fillRect(x+a,y+b,2,1);break;}
@@ -1044,6 +1109,18 @@ function drawObj(c,ob,x,y,hpr,variant){
       if(hpr<1){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-4,y-34,T+8,5);c.fillStyle='#b05ad8';c.fillRect(x-4,y-34,(T+8)*hpr,5)}break;}
     case 24: c.fillStyle='#e8e3d3';c.fillRect(x+5,y+21,15,3);c.fillRect(x+4,y+19,3,6);c.fillRect(x+18,y+19,3,6);c.fillRect(x+10,y+13,3,10);
       c.fillRect(x+18,y+12,9,7);c.fillStyle='#1a1a1a';c.fillRect(x+19,y+14,2,2);c.fillRect(x+24,y+14,2,2);break;
+    case 53: {// a little cluster of mushrooms: red with white spots, or brown
+      const v=h2(variant%W,variant/W|0,53),red=v<.55,cap=red?'#d8322a':'#9a6a3e',capD=red?'#a8221c':'#76502c';
+      const shroom=(sx,sy,s)=>{c.fillStyle='rgba(0,0,0,.22)';ell(c,x+sx,y+sy+1,5*s,1.6*s);c.fillStyle='#efe6d2';c.fillRect(x+sx-1.5*s,y+sy-5*s,3*s,5*s);
+        c.fillStyle=capD;ell(c,x+sx,y+sy-5*s,6*s,3.2*s);c.fillStyle=cap;ell(c,x+sx,y+sy-6*s,5.5*s,2.8*s);c.fillRect(x+sx-5.5*s,y+sy-6*s,11*s,1.5*s);
+        c.fillStyle=red?'#fff4e8':'rgba(255,240,210,.45)';c.fillRect(x+sx-3*s,y+sy-7.5*s,1.6*s,1.4*s);c.fillRect(x+sx+1.5*s,y+sy-6.8*s,1.4*s,1.2*s);if(red)c.fillRect(x+sx-.5*s,y+sy-8.5*s,1.2*s,1.1*s)};
+      shroom(12+v*4,25,1.1);shroom(21,27,.8);if(v>.3)shroom(8+v*6,29,.6);break;}
+    case 54: {// glowing cave mushrooms: pale stems and softly pulsing blue caps
+      const v=h2(variant%W,variant/W|0,54),pu=(Math.sin(now*2+v*9)+1)/2;
+      c.fillStyle=`rgba(110,230,255,${.12+pu*.12})`;circ(c,x+16,y+22,13);
+      const shroom=(sx,sy,s)=>{c.fillStyle='#d8eef4';c.fillRect(x+sx-1.2*s,y+sy-6*s,2.4*s,6*s);c.fillStyle='#2a8aa8';ell(c,x+sx,y+sy-6*s,5*s,2.6*s);
+        c.fillStyle=`rgb(${120+pu*60|0},${225+pu*25|0},255)`;ell(c,x+sx,y+sy-6.8*s,4.4*s,2.2*s);c.fillStyle='#fff';c.fillRect(x+sx-2*s,y+sy-8*s,1.4*s,1*s)};
+      shroom(10+v*5,24,1.1);shroom(20,28,.9);shroom(24-v*4,21,.6);break;}
     case 25: c.fillStyle='#5d5f66';for(let k=0;k<8;k++){const a=k/8*TAU;c.fillRect(x+16+Math.cos(a)*11-2,y+20+Math.sin(a)*6-2,5,4)}
       c.fillStyle='#3a3a3e';ell(c,x+16,y+21,8,4);c.fillStyle='#24242a';c.fillRect(x+9,y+18,14,3);c.fillRect(x+14,y+16,5,6);
       if(!paused&&Math.random()<.03)puff(x+16,y+14,'rgba(150,150,150,.5)',1,10,-30,3,1);break;
@@ -1084,10 +1161,27 @@ function drawFruitCanopy(c,x,y,ob,alpha,wob,ripe){
     c.fillStyle='rgba(255,255,255,.6)';for(const [fx,fy] of [[8,9],[15,1],[23,7]])c.fillRect(x+fx+ox-1,y+fy-2,1,1)}
   c.globalAlpha=1;c.restore();
 }
-function drawCanopy(c,x,y,dark,alpha,wob,s=1){
+function drawCanopy(c,x,y,dark,alpha,wob,s=1,bi=0){
   c.save();if(s!==1){c.translate(x+16,y+29);c.scale(s,s);c.translate(-(x+16),-(y+29))}
   if(s>1.1)dark=true;
   c.globalAlpha=alpha;const ox=wob;
+  if(bi===5){// snowy pine
+    for(const [w,yy,col] of [[15,14,'#1f4a3a'],[12,5,'#24543f'],[8,-4,'#2a5e46']]){c.fillStyle=col;c.beginPath();c.moveTo(x+16+ox-w,y+yy+8);c.lineTo(x+16+ox,y+yy-8);c.lineTo(x+16+ox+w,y+yy+8);c.fill();
+      c.fillStyle='#f2f6fa';c.beginPath();c.moveTo(x+16+ox-w*.55,y+yy-1);c.lineTo(x+16+ox,y+yy-8);c.lineTo(x+16+ox+w*.55,y+yy-1);c.fill()}
+    c.globalAlpha=1;c.restore();return}
+  if(bi===6){// giant mushroom cap
+    const v=h2(x/T|0,y/T|0,66),cap=v<.5?'#b03a8a':v<.8?'#d8402a':'#7a4ab8',capD=v<.5?'#7a2a60':v<.8?'#9a2a1c':'#54327e';
+    c.fillStyle=capD;ell(c,x+16+ox,y+10,19,9);c.fillStyle=cap;ell(c,x+16+ox,y+6,18,10);c.fillRect(x-2+ox,y+6,36,4);
+    c.fillStyle='rgba(255,245,230,.85)';for(const [a,b,r] of [[8,4,2.5],[19,1,3],[26,7,2],[14,9,1.8]])circ(c,x+a+ox,y+b,r);
+    c.globalAlpha=1;c.restore();return}
+  if(bi===7||bi===8){// charred or dead: bare branches
+    c.strokeStyle=bi===7?'#1a1416':'#5a5258';c.lineWidth=2.5;c.beginPath();
+    for(const [a,b,d,e] of [[16,14,16,-2],[16,6,6,-4],[16,8,27,-1],[6,-4,2,-8],[27,-1,30,-7],[16,-2,12,-9],[16,-2,21,-10]]){c.moveTo(x+a+ox,y+b);c.lineTo(x+d+ox,y+e)}c.stroke();
+    if(bi===7){c.fillStyle='#ff7a2a';c.fillRect(x+7+ox,y-3,2,2);c.fillRect(x+24+ox,y-4,2,2)}else{c.fillStyle='#3a3440';c.fillRect(x+20+ox,y-8,4,3);c.fillRect(x+5+ox,y-6,3,3)}
+    c.globalAlpha=1;c.restore();return}
+  if(bi===4){// swamp: murky leaves with hanging moss
+    c.fillStyle='#34452a';circ(c,x+16+ox,y+7,15);circ(c,x+8+ox,y+11,9);circ(c,x+24+ox,y+11,9);c.fillStyle='#43582f';circ(c,x+12+ox,y+3,8);circ(c,x+21+ox,y+6,6);
+    c.fillStyle='#7a8a5a';for(const a of [5,11,19,26])c.fillRect(x+a+ox,y+14,2,7+(a%3)*2);c.globalAlpha=1;c.restore();return}
   c.fillStyle=dark?'#22512a':'#2f6b34';circ(c,x+16+ox,y+7,15);circ(c,x+8+ox,y+11,9);circ(c,x+24+ox,y+11,9);
   c.fillStyle=dark?'#2d6534':'#3f8a44';circ(c,x+12+ox,y+3,8);circ(c,x+21+ox,y+6,6);
   c.fillStyle=dark?'#3a7a40':'#56a35a';c.fillRect(x+9+ox,y-2,4,3);c.fillRect(x+18+ox,y+1,3,2);
@@ -1267,12 +1361,12 @@ function reveal(){
 const MM_G=[[29,74,107],[201,179,122],[79,138,61],[53,107,49],[110,114,121],[70,55,85],[26,22,30],[96,88,104]];
 const MM_O={39:[224,36,94],32:[150,60,170],33:[120,90,120],34:[150,70,50],35:[200,90,255],36:[90,60,90],37:[110,80,60],38:[120,60,150],1:[38,84,40],29:[70,120,60],30:[50,100,48],31:[26,64,30],2:[85,88,94],3:[134,220,255],4:[60,120,60],5:[60,120,60],6:[255,204,77],7:[255,154,60],10:[192,138,74],11:[200,204,210],12:[255,210,90],13:[160,160,160],
   14:[120,128,140],15:[160,106,54],16:[255,154,60],17:[139,90,43],18:[255,224,122],19:[110,75,40],20:[30,30,36],21:[214,140,90],22:[255,207,58],23:[220,60,240],24:[200,195,180],25:[90,90,95],26:[168,113,58],27:[61,111,176],28:[90,214,106],
-  43:[12,10,16],44:[255,244,200],45:[200,70,50],46:[170,190,70],47:[230,140,50],48:[170,40,80]};
+  43:[12,10,16],44:[255,244,200],45:[200,70,50],46:[170,190,70],47:[230,140,50],48:[170,40,80],55:[200,240,235],56:[63,138,68],57:[240,100,30]};
 const mmImg=mbctx.createImageData(W,H);
 function rebuildMinimap(){
   const d=mmImg.data;
   for(let i=0;i<W*H;i++){const j=i*4;if(!S.ex[i]||(S.cid[i]&&S.cid[i]!==S.mmLayer)){d[j]=11;d[j+1]=14;d[j+2]=20;d[j+3]=255;continue}
-    const c=MM_O[S.o[i]]||MM_G[S.g[i]],cm=S.camp&&S.camp[i]&&!MM_O[S.o[i]];
+    const BI=BIOMES[S.bio[i]],gp=BI&&BI.ground&&BI.ground[S.g[i]],c=MM_O[S.o[i]]||(gp?BIO_RGB(gp[0]):MM_G[S.g[i]]),cm=S.camp&&S.camp[i]&&!MM_O[S.o[i]];
     d[j]=cm?(c[0]+255)/2:c[0];d[j+1]=cm?(c[1]+190)/2:c[1];d[j+2]=cm?(c[2]+90)/2:c[2];d[j+3]=255}
   mbctx.putImageData(mmImg,0,0);S.mmDirty=false;
 }
@@ -1343,6 +1437,10 @@ function resIcon(k,size=32){const c=document.createElement('canvas');c.width=siz
   else if(k==='berries'){x.fillStyle='#3f8a44';x.fillRect(14,5,3,6);x.fillStyle=col;circ(x,12,16,5);circ(x,20,15,5);circ(x,16,22,5);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(10,13,2,2)}
   else if(k==='meat'||k==='cooked'||k==='beef'||k==='pork'){x.fillStyle=col;ell(x,16,16,10,7);x.fillStyle=k==='cooked'?'#c08050':k==='beef'?'#e8707a':'#ffc4cc';ell(x,14,15,6,4);x.fillStyle='#efe9d8';x.fillRect(24,10,5,3)}
   else if(k==='fish'||k==='bigfish'){const s=k==='bigfish'?1.15:.9;x.save();x.translate(16,16);x.scale(s,s);x.fillStyle=col;ell(x,-2,0,10,6);x.beginPath();x.moveTo(6,0);x.lineTo(13,-6);x.lineTo(13,6);x.fill();x.fillStyle='#111';x.fillRect(-9,-2,2,2);x.restore()}
+  else if(k==='mushroom'){const sh=(sx,sy,s,cap)=>{x.fillStyle='#efe6d2';x.fillRect(sx-2*s,sy-7*s,4*s,8*s);x.fillStyle=cap;ell(x,sx,sy-7*s,7*s,4*s);x.fillRect(sx-7*s,sy-7*s,14*s,2*s);x.fillStyle='#fff4e8';x.fillRect(sx-3*s,sy-9*s,2*s,2*s);x.fillRect(sx+2*s,sy-8*s,2*s,1.5*s)};
+    sh(13,25,1.2,col);sh(23,26,.8,'#9a6a3e')}
+  else if(k==='opal'){x.fillStyle='#e8e4f4';x.beginPath();x.moveTo(16,5);x.lineTo(25,12);x.lineTo(22,26);x.lineTo(10,26);x.lineTo(7,12);x.fill();
+    x.fillStyle='#9ae8e0';x.fillRect(11,12,5,5);x.fillStyle='#f0a8e0';x.fillRect(17,15,4,5);x.fillStyle='#b8d8ff';x.fillRect(13,19,5,4);x.fillStyle='#fff';x.fillRect(12,8,3,2)}
   else if(MEALS[k]){// a bowl of food
     x.fillStyle='#7a4a24';x.beginPath();x.moveTo(5,15);x.lineTo(27,15);x.quadraticCurveTo(27,27,16,27);x.quadraticCurveTo(5,27,5,15);x.fill();x.fillStyle='#9a6234';x.fillRect(5,15,22,2);
     x.fillStyle=MEALS[k].col;ell(x,16,15,10,3);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(11,13,3,2);x.fillStyle='rgba(240,240,240,.5)';circ(x,12,8,2.5);circ(x,19,5,2)}
@@ -1601,6 +1699,7 @@ function killMonster(m){
   m.dead=true;S.kills++;const d=MT[m.type].drop;drop(m.x,m.y,'bones',d[0]+(Math.random()*(d[1]-d[0]+1)|0));
   if(m.type==='brute')drop(m.x,m.y,'crystal',1+(Math.random()*2|0));else if(Math.random()<.06)drop(m.x,m.y,'crystal',1);
   if(m.type==='cursed')drop(m.x,m.y,'meat',1);
+  {const dg=m.cave?0:(BIOMES[bioAt(m.x,m.y)]||BIOMES[1]).danger;if(dg>=3)drop(m.x,m.y,'bones',dg-2);if(dg>=4&&Math.random()<.2*(dg-3))drop(m.x,m.y,Math.random()<.5?'gold':'iron',1)}// more loot in dangerous biomes
   if(m.type==='boss'){S.bossKills++;drop(m.x,m.y,'gold',5+m.lvl);drop(m.x,m.y,'crystal',4+m.lvl);drop(m.x,m.y,'iron',6);
     S.player.maxHp+=10;S.player.hp=S.player.maxHp;S.shake=12;sfx('lairdie');sfx('day');puff(m.x,m.y-20,'#d68aff',40,200,0,5,1.2);
     banner(bossName(m.lvl)+' is defeated!','+10 max health and a pile of loot. The next one will be stronger.')}
@@ -1704,7 +1803,7 @@ function hurtVillager(v,dmg){
 }
 function vEat(v){
   if(now-(v.eatT||-9)<4)return;v.eatT=now;
-  for(const [k,f] of [['berries',12],['cherry',10],['pear',14],['orange',16],['fish',10],['meat',15],['beef',18],['pork',16],['bigfish',25],['cooked',40],['apple',14]])if(ownerRes(v)[k]>0){ownerRes(v)[k]--;v.food=Math.min(100,v.food+f);return}
+  for(const [k,f] of [['berries',12],['mushroom',9],['cherry',10],['pear',14],['orange',16],['fish',10],['meat',15],['beef',18],['pork',16],['bigfish',25],['cooked',40],['apple',14]])if(ownerRes(v)[k]>0){ownerRes(v)[k]--;v.food=Math.min(100,v.food+f);return}
   if(now-(S.hungryWarn||-99)>60){S.hungryWarn=now;toast('Your villagers are hungry! Keep food in your stores: berries, fish or meat.',3.5)}
 }
 // walk toward a point, sidestepping when blocked
@@ -1785,7 +1884,7 @@ function updateVillagers(dt){
     else if(v.role==='miner'){
       if(v.tgt<0||!(PICK_REQ[S.o[v.tgt]]<=v.tier)){v.tgt=vFind(v,i=>PICK_REQ[S.o[i]]&&PICK_REQ[S.o[i]]<=v.tier,24);v.t=.6;if(v.tgt<0){if(carried(v))v.mode='deposit';else vWander(v,dt);continue}}
       vWorkAt(v,dt,1.9,c=>{const i=v.tgt,ob=S.o[i];if(!PICK_REQ[ob])return;const pow=TOOL_POW[v.tier],amt=Math.min(pow,S.hp[i]);S.hp[i]-=pow;S.tileHit={i,t:.2};
-        if(ob===2)addCarry(v,'stone',amt);else if(ob===39)addCarry(v,'ruby',Math.max(1,Math.round(amt/4)));else if(ORE[ob])addCarry(v,ORE[ob].k,amt);
+        if(ob===2)addCarry(v,'stone',amt);else if(ob===39||ob===55)addCarry(v,ORE[ob].k,Math.max(1,Math.round(amt/4)));else if(ORE[ob])addCarry(v,ORE[ob].k,amt);
         puff(c.x,c.y,'#9ea3ab',4,70,180,3,.35);sfx('mine',c.x,c.y);
         if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;if(ob===3){addCarry(v,'crystal',2);S.lightsDirty=true}if(ob===2)S.regrow.push({i,ob:2,t:260});v.tgt=-1}
         if(carried(v)>=10)v.mode='deposit'})}
@@ -2098,7 +2197,7 @@ function attack(){
   if(!w.chop)return;
   let best=-1,bd=1e9;const R=Math.ceil((w.range+20)/T),ptx=p.x/T|0,pty=p.y/T|0;
   for(let ty=pty-R;ty<=pty+R;ty++)for(let tx=ptx-R;tx<=ptx+R;tx++){if(tx<0||ty<0||tx>=W||ty>=H)continue;const i=ty*W+tx,ob=S.o[i];
-    if(!(TREES[ob]||PICK_REQ[ob]||ob===4||ob===6||ob===24||(ob===19&&S.tm[i]<=0)||(FRUIT[ob]&&S.tm[i]<=0)))continue;const cx=tx*T+16,cy=ty*T+16,d=Math.hypot(cx-p.x,cy-p.y);
+    if(!(TREES[ob]||PICK_REQ[ob]||ob===4||ob===6||ob===24||ob===53||ob===54||(ob===19&&S.tm[i]<=0)||(FRUIT[ob]&&S.tm[i]<=0)))continue;const cx=tx*T+16,cy=ty*T+16,d=Math.hypot(cx-p.x,cy-p.y);
     if(d<Math.min(w.range,56)+18&&angDiff(Math.atan2(cy-p.y,cx-p.x),p.aim)<Math.max(w.arc/2,.5)+.35&&d<bd){bd=d;best=i}}
   if(best>=0)harvest(best);
 }
@@ -2110,6 +2209,9 @@ function harvest(i){
   if(ob===6){openChest(i,x,y);return}
   if(FRUIT[ob]){const F=FRUIT[ob];S.tm[i]=FRUIT_REGROW;S.fruitT.push(i);drop(x,y,F.k,2+(Math.random()*2|0));puff(x,y-14,F.fruit,8,60,120,3,.45);puff(x,y-16,'#3f8a44',4,60,150,3,.5);sfx('pick');
     if(!S.notified['f'+ob]){S.notified['f'+ob]=1;toast(F.name+'! It grows new fruit after a while.'+(ob===45?' Apples can tame wild horses.':''),3.5)}return}
+  if(ob===53||ob===54){S.o[i]=0;S.mmDirty=true;drop(x,y,'mushroom',ob===54?2:1+(Math.random()*2|0));puff(x,y+8,ob===54?'#7ae8ff':'#d8c8a8',6,50,80,3,.4);sfx('pick');
+    S.regrow.push({i,ob,t:MUSH_REGROW*(ob===54?1.5:1)});if(ob===54)S.lightsDirty=true;
+    if(!S.notified.mush){S.notified.mush=1;toast('Mushrooms! Eat them, or put 2 in a Cooking Pot for Mushroom Soup. They grow back after a while.',3.5)}return}
   if(ob===24){S.o[i]=0;drop(x,y,'bones',2);puff(x,y,'#e8e3d3',8,70,150,3,.4);sfx('break',x,y);return}
   const tr=TREES[ob],need=tr?tr.tier:PICK_REQ[ob],have=tr?S.tools.axe:S.tools.pick;
   if(have<need){puff(x,y,'#ccc',3,60,0,2,.3);sfx('deny');
@@ -2117,7 +2219,7 @@ function harvest(i){
       toast((tr?tr.name:ROCK_NAME[ob])+' needs a '+TIER_NAME[need]+(tr?' Axe':' Pickaxe')+' or better. Craft tools with '+(isTouch?'Craft.':'C.'),3)}return}
   const power=TOOL_POW[have],amt=Math.min(power,S.hp[i]);S.hp[i]-=power;
   const col=tr?'#6b4428':ob===2?'#9ea3ab':ORE[ob]?RES_COL[ORE[ob].k]:'#86dcff';puff(x,y,col,5,80,200,3,.4);if(tr)puff(x,y-8,'#3f8a44',3,60,150,3,.5);sfx(tr?'chop':'mine');
-  if(tr)drop(x,y,'wood',Math.ceil(amt*tr.wood));else if(ob===2)drop(x,y,'stone',amt);else if(ob===39)drop(x,y,'ruby',Math.max(1,Math.round(amt/4)));else if(ORE[ob])drop(x,y,ORE[ob].k,amt);
+  if(tr)drop(x,y,'wood',Math.ceil(amt*tr.wood));else if(ob===2)drop(x,y,'stone',amt);else if(ob===39||ob===55)drop(x,y,ORE[ob].k,Math.max(1,Math.round(amt/4)));else if(ORE[ob])drop(x,y,ORE[ob].k,amt);
   if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;
     if(tr){drop(x,y,'wood',tr.bonus);S.regrow.push({i,ob,t:220})}
     else if(ob===2){S.regrow.push({i,ob:2,t:260})}
@@ -2202,7 +2304,7 @@ function diff(){
     cap:Math.max(2,Math.round(Math.min(80,4+3*d+.6*d*d)*M.cap)), every:Math.max(.4,5.5/(1+.35*d)*M.every), pack:1+(d>=5?1:0)+(d>=9?1:0)};
 }
 function makeMonster(type,x,y){
-  const D=MT[type],f=diff();
+  const D=MT[type],f0=diff(),bm=(BIOMES[S.bio[(y/T|0)*W+(x/T|0)]]||BIOMES[1]).mul,f={hp:f0.hp*bm,dmg:f0.dmg*(1+(bm-1)*.6),spd:f0.spd};// biomes: tougher monsters in dangerous places
   return {type,x,y,r:D.r,hp:D.hp*f.hp,max:D.hp*f.hp,speed:D.speed*f.spd,dmg:D.dmg*f.dmg,
     atk:0,flash:0,kx:0,ky:0,detour:0,dd:1,face:1,seed:Math.random()*10,shoot:rand(1,2.5),spk:0,burning:false};
 }
@@ -2343,7 +2445,7 @@ function updateMonsters(dt){
         for(const q of alive())if(Math.hypot(q.x-m.x,q.y-m.y)<95)hurtPlayer(m.dmg*.8,Math.atan2(q.y-m.y,q.x-m.x),q)}}// MP: the slam hits every player in range
     if(!D.fly&&!m.fly&&!m.leap){const i=tileAtWorld(m.x,m.y);if(i>=0&&S.o[i]===13&&m.spk<=0){m.spk=.5;hitMonster(m,14,0,0);S.hp[i]-=6;if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;sfx('break')}}}
     const shaded=home&&Math.hypot(m.x-L.x,m.y-L.y)<(LAIR_R+3)*T;
-    m.burning=!night&&!shaded&&!m.cave;// no sun in a cave
+    m.burning=!night&&!shaded&&!m.cave&&!BIO(m).gloom;// no sun in a cave, or under the ash and fog of the gloomy biomes
     if(m.burning){if(m.doom===undefined)m.doom=rand(.2,2.5);m.doom-=dt;if(m.doom<=0){puff(m.x,m.y-8,'#ff8a2a',16,120,-60,4,.7);
       if(m.type==='boss'){m.dead=true;banner(bossName(m.lvl)+' fled','The sun drove it away. No loot this time.')}else killMonster(m);continue}}
     else m.doom=undefined;
@@ -2362,6 +2464,8 @@ function rebuildLights(){
     else if(o===28){S.shrines.push(i);S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+8,r:2.5*T,fire:false})}
     else if(o===52){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+20,r:2.8*T,fire:true,safe:4*T})}// the pot glows, but doesn't cook what you carry (you need it raw for recipes)
     else if(o===44){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+10,r:3.6*T,fire:false})}// daylight down the cave shaft
+    else if(o===57&&h2(i%W,i/W|0,58)<.3){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+16,r:2.2*T,fire:false})}// lava glows (some tiles, to keep it fast)
+    else if(o===54){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+20,r:1.5*T,fire:false})}// glowing cave mushrooms
     else if(o===7||o===12||o===3||o===16||o===18||(o===39&&S.cid[i])){const x=(i%W)*T+16,y=(i/W|0)*T+16;
     if(o===7)S.lights.push({x,y:y+4,r:campR()+T,fire:true,safe:campR()+3*T,cook:true,camp:true});else if(o===12)S.lights.push({x,y:y-8,r:5*T,fire:true,safe:7*T});
     else if(o===16)S.lights.push({x,y:y+2,r:4.5*T,fire:true,safe:6*T,cook:true});else if(o===18)S.lights.push({x,y:y-14,r:9*T,fire:true,safe:13*T});
@@ -2396,7 +2500,7 @@ function stepPlayer(p,dt){
   if(wantBlock&&!S.shield&&now-(p.noShieldT||-9)>4){p.noShieldT=now;toast('You have no shield yet. Craft one at a Crafting Table ('+(isTouch?'Craft':'C')+').',3)}
   if(p.slowT>0)p.slowT-=dt;// the Hollow Queen's chill
   if(p.buffs){for(const b in p.buffs){p.buffs[b]-=dt;if(p.buffs[b]<=0)delete p.buffs[b]}if(p.buffs.regen>0&&!S.over)p.hp=Math.min(p.maxHp,p.hp+4*dt)}
-  if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):p.horse?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
+  if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):p.horse?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
     if(p.moving){p.walk+=dt*(p.horse?11:14);S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:p.horse?.2:.3;sfx(p.raft?'paddle':p.horse?'hoof':'step')}}
     // caves: walk into an entrance to climb down, into the light to climb back up
     // (you have to step off a hole before it can take you again, so holding a key never bounces you up and down)
@@ -2414,7 +2518,7 @@ function stepPlayer(p,dt){
   const nearFire=S.o[S.fireIdx]===7&&Math.hypot(p.x-(W/2+.5)*T,p.y-(H/2+.5)*T)<4*T;
   if(!S.over&&p.hp<p.maxHp&&p.food>30)p.hp=Math.min(p.maxHp,p.hp+dt*(nearFire?4:(isNight()?0:.6)));
   // hunger
-  if(!S.over&&dt>0){p.food=Math.max(0,p.food-dt*.3*MODE.food);
+  if(!S.over&&dt>0){const PB=layerOf(p)?null:BIOMES[bioAt(p.x,p.y)],hg=PB&&PB.hunger&&!nearFire?PB.hunger:1;p.food=Math.max(0,p.food-dt*.3*MODE.food*hg);// desert heat and tundra cold make you hungrier (not by the campfire)
     if(p.food<=0){p.hp-=dt*1.5;if(Math.random()<dt*.15)sfx('stomach');if(p.hp<=0)playerDown(p)}
     if(p.food<25&&now-S.eatWarn>25){S.eatWarn=now;const has=FOOD_KEYS.some(k=>S.res[k]>0);
       toast(has?'You are hungry. '+(isTouch?'Tap Eat.':'Press F to eat.'):'You are hungry. Hunt animals or pick berries.',3.5)}}
@@ -2515,6 +2619,17 @@ function update(dt){
     for(let k=0;k<30;k++){const a=Math.random()*TAU,dd=rand(7,12)*T,tx=(q.x+Math.cos(a)*dd)/T|0,ty=(q.y+Math.sin(a)*dd)/T|0;
       if(tx<0||ty<0||tx>=W||ty>=H||S.cid[ty*W+tx]!==L||solidAt(tx,ty))continue;const e=makeMonster(type,tx*T+16,ty*T+16);if(hitTile(e.x,e.y,e.r)!==-1)continue;
       e.cave=L;S.mons.push(e);puff(e.x,e.y-6,'#3a3048',6,50,0,3,.4);break}}
+  // dangerous biomes: extra monsters around players there at night, and in the gloomy ones (no sun) by day too
+  if(!S.over&&dt>0)for(const q of alive()){if(layerOf(q))continue;const bi=bioAt(q.x,q.y),B=BIOMES[bi];if(!B)continue;
+    const night=isNight();if(!(B.gloom||(night&&B.danger>=3)))continue;
+    q.bioSpawnT=(q.bioSpawnT===undefined?4:q.bioSpawnT)-dt;if(q.bioSpawnT>0)continue;q.bioSpawnT=rand(5,8)/(1+.25*(B.danger-2))*MODE.every;
+    let n=0;for(const m of S.mons)if(!m.cave&&m.lair===undefined&&Math.hypot(m.x-q.x,m.y-q.y)<20*T)n++;
+    if(n>=Math.round((B.danger*(night?2:1.2)+Math.min(6,S.day>>1))*MODE.cap))continue;
+    const r=Math.random(),type=bi===8?(r<.35?'skeleton':r<.65?'zombie':r<.9?'bat':'brute'):bi===7?(r<.3?'brute':r<.6?'zombie':'skeleton'):bi===5?(r<.6?'skeleton':'zombie'):bi===4?(r<.6?'zombie':'bat'):pickType();
+    for(let k=0;k<30;k++){const a=Math.random()*TAU,dd=rand(10,15)*T,x=q.x+Math.cos(a)*dd,y=q.y+Math.sin(a)*dd,tx=x/T|0,ty=y/T|0;
+      if(tx<0||ty<0||tx>=W||ty>=H||S.cid[ty*W+tx]||S.bio[ty*W+tx]!==bi||solidAt(tx,ty))continue;
+      let lit=false;for(const Lt of S.lights)if(Lt.fire&&Math.hypot(Lt.x-x,Lt.y-y)<Lt.safe){lit=true;break}if(lit)continue;
+      const e=makeMonster(type,tx*T+16,ty*T+16);if(hitTile(e.x,e.y,e.r)!==-1&&!MT[type].fly)continue;S.mons.push(e);puff(e.x,e.y-6,bi===7?'#5a3a2a':'#3a3048',6,50,0,3,.4);break}}
   // fruit grows back
   if(S.fruitT.length){for(const i of S.fruitT)S.tm[i]-=dt;S.fruitT=S.fruitT.filter(i=>S.tm[i]>0&&FRUIT[S.o[i]])}
   updateMonsters(dt);updateMarks(dt);
@@ -2543,7 +2658,7 @@ function update(dt){
   S.drops=S.drops.filter(d=>!d.got&&d.t<90);
   // regrow
   for(const r of S.regrow){r.t-=dt;if(r.t<=0){const o=S.o[r.i];const x=(r.i%W)*T+16,y=(r.i/W|0)*T+16;
-    if((o===0||o===5)&&!anyPlayerNear(x,y,2*T)&&!S.mons.some(m=>Math.hypot(m.x-x,m.y-y)<T)&&!S.animals.some(a=>Math.hypot(a.x-x,a.y-y)<T)){S.o[r.i]=r.ob;S.hp[r.i]=OBJHP[r.ob];r.done=true;S.mmDirty=true;if(r.ob===3||r.ob===39)S.lightsDirty=true}
+    if((o===0||o===5)&&!anyPlayerNear(x,y,2*T)&&!S.mons.some(m=>Math.hypot(m.x-x,m.y-y)<T)&&!S.animals.some(a=>Math.hypot(a.x-x,a.y-y)<T)){S.o[r.i]=r.ob;S.hp[r.i]=OBJHP[r.ob];r.done=true;S.mmDirty=true;if(r.ob===3||r.ob===39||r.ob===54)S.lightsDirty=true}
     else if(o>=10||(o!==0&&o!==5))r.done=true;else r.t=10}}
   S.regrow=S.regrow.filter(r=>!r.done);
   // particles & text
@@ -2598,15 +2713,18 @@ function render(){
   // ground
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,x=tx*T,y=ty*T,v=h2(tx,ty,7);let g=S.g[i];
     if(S.cid[i]!==VL){if(VL){ctx.fillStyle='#120f16';ctx.fillRect(x,y,T,T);continue}g=0}// from a cave you only see rock; from above, caves are just sea
-    ctx.fillStyle=GROUND[g][v*3|0];ctx.fillRect(x,y,T,T);
+    const BI=BIOMES[S.bio[i]],gp=BI&&BI.ground&&BI.ground[g];ctx.fillStyle=(gp||GROUND[g])[v*3|0];ctx.fillRect(x,y,T,T);
     if(g===6){// cave rock: a lit face where it meets the floor below
       if(ty<H-1&&S.g[i+W]===7&&S.cid[i+W]===VL){ctx.fillStyle='#3a3341';ctx.fillRect(x,y+T-11,T,11);ctx.fillStyle='#4a4252';ctx.fillRect(x,y+T-11,T,2);ctx.fillStyle='#2c2632';ctx.fillRect(x+(v*90%24),y+T-8,3,8)}
       else if(v<.3){ctx.fillStyle='#2c2633';ctx.fillRect(x+v*70%22+4,y+v*120%22+4,5,3)}continue}
     if(g===7){if(v<.4){ctx.fillStyle=v<.15?'#5d5464':'#3d3644';ctx.fillRect(x+v*70%22+4,y+v*120%22+4,v<.15?4:3,v<.15?3:2)}continue}
     if(g===0){if(v<.25){ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(x+8+Math.sin(now*1.6+tx+ty)*5,y+12+v*20,10,2)}}
     else{
-      if(g===2||g===3){if(v<.45){ctx.fillStyle=g===2?'#4f8a3d':'#326631';ctx.fillRect(x+v*50%24+2,y+(v*90%22)+4,2,4);ctx.fillRect(x+v*50%24+5,y+(v*90%22)+5,2,3)}
-        if(g===2&&v>.93){ctx.fillStyle=v>.965?'#f3e27a':'#e8eef5';ctx.fillRect(x+(v*400%24)+4,y+(v*700%20)+6,3,3)}}
+      if(g===2||g===3){const tf=BI&&BI.tuft?BI.tuft[g-2]:(BI&&BI.ground?null:g===2?'#4f8a3d':'#326631');
+        if(tf&&v<.45){ctx.fillStyle=tf;ctx.fillRect(x+v*50%24+2,y+(v*90%22)+4,2,4);ctx.fillRect(x+v*50%24+5,y+(v*90%22)+5,2,3)}
+        if(S.bio[i]===7&&v<.2){ctx.fillStyle=v<.06?'#ff7a2a':'#2a2428';ctx.fillRect(x+v*90%24+4,y+v*150%22+5,3,2)}// embers in the ash
+        if(S.bio[i]===5&&v<.25){ctx.fillStyle='#ffffff';ctx.fillRect(x+v*90%24+4,y+v*150%22+5,2,2)}// snow sparkles
+        if(g===2&&v>.93&&(!BI||S.bio[i]===1)){ctx.fillStyle=v>.965?'#f3e27a':'#e8eef5';ctx.fillRect(x+(v*400%24)+4,y+(v*700%20)+6,3,3)}}
       else if(g===1&&v<.3){ctx.fillStyle='#c4ad72';ctx.fillRect(x+v*80%26+2,y+v*130%26+2,2,2)}
       else if(g===4&&v<.35){ctx.fillStyle='#696d75';ctx.fillRect(x+v*60%20+4,y+v*110%22+4,6,1);ctx.fillRect(x+v*60%20+9,y+v*110%22+4,1,4)}
       else if(g===5&&v<.4){ctx.fillStyle=v<.12?'#cfc8b6':'#2b2433';ctx.fillRect(x+v*70%22+4,y+v*120%22+4,v<.12?5:3,2)}
@@ -2663,12 +2781,12 @@ function render(){
   // canopies
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,ob=S.o[i],tr=TREES[ob];if(!tr&&!FRUIT[ob])continue;if(S.cid[i]!==VL)continue;
     const s=tr?tr.s:1,x=tx*T,y=ty*T,near=Math.abs(p.x-(x+16))<26*s&&p.y<y+10&&p.y>y+29-60*s;const sh=(S.tileHit.i===i&&S.tileHit.t>0)?Math.sin(S.tileHit.t*60)*2:0;
-    if(tr)drawCanopy(ctx,x,y,S.g[i]===3,near?.55:1,sh,tr.s);else drawFruitCanopy(ctx,x,y,ob,near?.55:1,sh,S.tm[i]<=0)}
+    if(tr){if(!tr.cactus)drawCanopy(ctx,x,y,S.g[i]===3,near?.55:1,sh,tr.s,S.bio[i])}else drawFruitCanopy(ctx,x,y,ob,near?.55:1,sh,S.tm[i]<=0)}
   if(started&&!S.over)drawBot(ctx);
   // particles
   for(const q of S.parts){ctx.globalAlpha=Math.max(0,q.t/q.max);ctx.fillStyle=q.col;ctx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}ctx.globalAlpha=1;
   // lighting
-  const dk=VL?.8:darkness(S.time);// caves are always dark
+  const pb=VL?null:BIOMES[bioAt(p.x,p.y)],dk=VL?.8:Math.max(darkness(S.time),pb&&pb.gloom?.5:0);// caves are always dark; ash and fog dim the day in gloomy biomes
   const dusk=VL?0:S.time>.5&&S.time<.64?Math.sin((S.time-.5)/.14*Math.PI):S.time>.88&&S.time<.99?Math.sin((S.time-.88)/.11*Math.PI)*.7:0;
   ctx.setTransform(1,0,0,1,0,0);
   if(dusk>0){ctx.fillStyle=`rgba(255,110,40,${dusk*.16})`;ctx.fillRect(0,0,cv.width,cv.height)}
@@ -2724,11 +2842,15 @@ function updateHud(dt){
   for(const k of RES_KEYS)$('r_'+k).textContent=S.res[k];
   for(const k of FOOD_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&!['berries','meat','cooked'].includes(k)}// only show the foods you have
   {const L=layerOf(me());if(L!==S.mmLayer){S.mmLayer=L;S.mmDirty=true;S.mmT=0}}// the map switches to the cave you are in
+  // biomes: when you've walked a second into a new one, a banner tells you where you are and how dangerous it is
+  {const q=me(),b=layerOf(q)||q.dead?0:bioAt(q.x,q.y);if(b!==S.bioCur){S.bioCur=b;S.bioT=0}else S.bioT=(S.bioT||0)+.1;
+    if(b&&S.bioT>=1&&b!==S.bioShown){const B=BIOMES[b];if(S.bioShown!==undefined&&started){banner(B.name,'Danger '+stars(B.danger)+'. '+B.tip);sfx(B.danger>=4?'growl':'step')}S.bioShown=b}}
   {const b=me().buffs||{};$('buffs').innerHTML=BUFF_KEYS.filter(k=>b[k]>0).map(k=>`<span style="color:${BUFFS[k].col}" title="${BUFFS[k].desc}">${BUFFS[k].name} ${Math.ceil(b[k])}s</span>`).join('')}
   if(potOpen>=0&&NET.on){S.potT=(S.potT||0)-.1;if(S.potT<=0){S.potT=.8;renderPot()}}
   if(invOpen&&NET.on){S.invT=(S.invT||0)-.1;if(S.invT<=0){S.invT=.6;renderInv()}}
   $('foodFill').style.width=p.food+'%';$('foodTxt').textContent=p.food<=0?'Starving!':'Food '+Math.ceil(p.food);
-  $('explored').textContent='Explored '+Math.round(S.exCount/S.land*100)+'%';
+  {const L=layerOf(me()),B=L?null:BIOMES[bioAt(me().x,me().y)];
+    $('explored').innerHTML=(L?'<b>Cave</b> ':B?`<b>${B.name}</b> <span style="color:${B.danger>=4?'#ff7a6a':B.danger>=3?'#ffc46b':'#bfe6a0'}" title="Danger ${B.danger} of 5">${stars(B.danger)}</span> `:'')+'<br>Explored '+Math.round(S.exCount/S.land*100)+'%'}
   updateHotbarAfford();
   const boss=S.mons.find(m=>m.type==='boss'&&!m.dead);$('bossbar').hidden=!boss;document.body.classList.toggle('boss',!!boss);
   if(boss){$('bossName').textContent=bossName(boss.lvl);$('bossFill').style.width=Math.max(0,boss.hp/boss.max*100)+'%'}
@@ -2880,7 +3002,7 @@ function clientUpdate(dt){
   if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.backWhen=A[14]===1?'dusk':'dawn';p.slowT=f&256?.2:0;p.riding=!!(f&512);p.horseCoat=A[15]||0;p.buffs=unpackBuffs(A[16]);
     p.fish=A[13]?{x:A[13][0],y:A[13][1],bite:f&128?1:0}:null;if(p.dead||was){p.x=A[1];p.y=A[2]}}
   if(!p.dead&&!S.over){let mx=I.mx,my=I.my;const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}p.moving=ml>.1;p.blocking=!!I.blk&&S.shield>0;
-    const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):p.riding?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);
+    const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):p.riding?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
     if(p.moving){p.walk+=dt*(p.riding?11:14);S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:p.riding?.2:.3;sfx(p.raft?'paddle':p.riding?'hoof':'step')}}
     // gently pull toward where the host says I am (snap if way off)
     if(A){const ex=A[1]-p.x,ey=A[2]-p.y,err=Math.hypot(ex,ey);if(err>3*T){p.x=A[1];p.y=A[2]}else if(err>4){const k=p.moving?(err>T?.08:.02):.2;p.x+=ex*k;p.y+=ey*k}}
@@ -2981,7 +3103,7 @@ setInterval(()=>{if(NET.host&&started&&document.hidden&&S){const t=performance.n
 
 // ---------- loop ----------
 function frame(t){
-  const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  const dt=Math.max(0,Math.min(.05,(t-last)/1000||0));last=t;// (closing a menu resets the clock; the next frame can start a hair earlier, so never step backwards)
   if(S&&started){if(!paused){now+=dt;if(NET.client)clientUpdate(dt);else update(dt)}render();updateHud(dt);updateMusic()}// MP: clients don't simulate
   requestAnimationFrame(frame);
 }

@@ -29,6 +29,25 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | G | Fish from your raft |
 | M / N | Sound / music on or off |
 
+## Biomes
+
+The world has 8 biomes. You find them by exploring: each one looks different, and when you walk into one a banner shows its name and danger level (also shown under the minimap). Monsters are tougher the higher the danger, and dangerous places drop more loot and hide more chests.
+
+| Biome | Where | Danger | What's special |
+|---|---|---|---|
+| Meadow | Around your camp | ★☆☆☆☆ | Calm grass, fruit trees |
+| Whispering Forest | Main island | ★★☆☆☆ | Dense trees, berries, mushrooms |
+| Scorched Desert | Main island | ★★☆☆☆ | Sand, cactus (wood), red rock. You get hungry faster |
+| Murky Swamp | Main island | ★★★☆☆ | Water pools and mud: you walk slower on foot. Extra monsters at night |
+| Frozen Tundra | Main island | ★★★☆☆ | Snowy pines. The cold makes you very hungry. Extra monsters at night |
+| Mushroom Isle | Outer island | ★★★★☆ | Giant mushrooms, glowing caps, lots of food |
+| Volcanic Wastes | Outer island | ★★★★★ | Ash hides the sun: monsters roam and don't burn by day. Lava pools |
+| Haunted Isle | Outer island | ★★★★★ | Fog hides the sun: monsters roam by day. Dead trees and bones |
+
+**Opal** is the rarest ore. It's only deep in caves, mostly the ones under the outer islands, and needs the Crystal Pickaxe. Use it for **Opal Armor** (takes 70% off every hit) and the **Opal Blade** (85 damage).
+
+**Mushrooms** grow on the ground in forests, swamps and on Mushroom Isle, and glowing ones on cave floors. Hit them to pick them; they grow back. Eat them, or put 2+ in a Cooking Pot for **Mushroom Soup** (Regen and Tough).
+
 ## Caves, fruit and horses
 
 - **Caves:** dark holes in rocky mounds. There are two on the main island (one fairly close to camp) and one each on two outer islands. Walk into the hole to climb down, and walk into the shaft of daylight to climb back up.
@@ -58,6 +77,7 @@ Craft armor at a Crafting Table (C). You always wear your best armor once it's m
 | Gold Armor | 8 gold, 4 iron | 42% |
 | Crystal Armor | 8 crystal, 4 gold | 52% |
 | Ruby Armor | 6 ruby, 3 crystal, 3 gold | 62% |
+| Opal Armor | 6 opal, 3 ruby, 3 crystal | 70% |
 
 In co-op, armor belongs to whoever made it, and a belt in your own color shows over it.
 
