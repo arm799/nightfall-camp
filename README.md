@@ -48,18 +48,20 @@ The world has 8 biomes. You find them by exploring: each one looks different, an
 
 ### Guardians: free the island to win
 
-Every biome has a **guardian** sleeping at a stone altar, marked by a tall beam of light in the biome's color. When you're in a biome, a small arrow around you points to its altar, and altars you've seen show on the minimap (purple diamonds). Walk up to an altar and its guardian wakes, day or night. If everyone runs far away, it goes back to sleep and heals.
+Every biome has a **guardian** sleeping at a stone altar, marked by a tall beam of light in the biome's color. When you're in a biome, a small arrow around you points to its altar, and altars you've seen show on the minimap (purple diamonds). Getting close gives you a warning; step right up to the altar and its guardian wakes, day or night. If everyone runs far away, it goes back to sleep and heals.
+
+**Guardians are hard.** They arrive with a pack of minions, hit hard, barely flinch from knockback and shake off stuns quickly, and they heal if you stop hitting them for a while. At half health they become **enraged**: faster, stronger, quicker special attacks and a second wave of minions. Bring good gear, food and shard abilities, and keep moving. In co-op every extra player gives them 60% more health. Night bosses are tougher now too, and rage the same way.
 
 | Biome | Guardian | Health |
 |---|---|---|
-| Meadow | Bramblejaw (a great ape) | 700 |
-| Whispering Forest | The Hollow Druid | 1000 |
-| Scorched Desert | The Sand Pharaoh | 1000 |
-| Murky Swamp | The Mire Witch | 1500 |
-| Frozen Tundra | The Frost Queen | 1500 |
-| Mushroom Isle | The Sporeback Titan | 2100 |
-| Volcanic Wastes | The Ember Tyrant | 2900 |
-| Haunted Isle | The Lich King | 2900 |
+| Meadow | Bramblejaw (a great ape) | 1600 |
+| Whispering Forest | The Hollow Druid | 2400 |
+| Scorched Desert | The Sand Pharaoh | 2400 |
+| Murky Swamp | The Mire Witch | 3500 |
+| Frozen Tundra | The Frost Queen | 3500 |
+| Mushroom Isle | The Sporeback Titan | 5000 |
+| Volcanic Wastes | The Ember Tyrant | 7000 |
+| Haunted Isle | The Lich King | 7000 |
 
 Beat a guardian and its biome is **freed**: its monsters are no tougher than the Meadow's, the extra monsters, hunger, mud and gloom go away, and the altar becomes a golden beacon that lights the area and keeps monsters from spawning near it. Guardians drop shards, gold and gems, and give +10 max health. The HUD shows how many biomes you've freed. **Free all 8 to beat the game!** You can keep playing afterwards.
 

@@ -428,14 +428,14 @@ const BOSSES=[
 // biome guardians: one sleeps at an altar in each biome (index = biome). Beat it to free the biome; free them all to win.
 // k = which boss body and fighting style (0 Night Lord, 1 Bone King, 2 Silverback, 3 Hollow Queen), recolored for each biome
 const GUARDS=[null,
-  {name:'Bramblejaw',          k:2,hp:700, body:'#4a3a2a',trim:'#7cc46a',eye:'#ffd34a',msg:'the great ape of the Meadow, wakes up!'},
-  {name:'The Hollow Druid',    k:0,hp:1000,body:'#24361e',trim:'#5aa04a',eye:'#c8ff6a',msg:'rises from the roots of the Whispering Forest!'},
-  {name:'The Sand Pharaoh',    k:1,hp:1000,body:'#e8d0a0',trim:'#c08a2a',eye:'#ffd34a',msg:'climbs out of the Scorched Desert sand!'},
-  {name:'The Mire Witch',      k:0,hp:1500,body:'#262e1c',trim:'#7a8a3a',eye:'#b0ff4a',msg:'crawls out of the Murky Swamp!'},
-  {name:'The Frost Queen',     k:3,hp:1500,body:'#e8f6ff',trim:'#4a8ab8',eye:'#a0e8ff',msg:'awakens in the Frozen Tundra!'},
-  {name:'The Sporeback Titan', k:2,hp:2100,body:'#5a3a6a',trim:'#d8402a',eye:'#ffd34a',msg:'bursts out of the Mushroom Isle!'},
-  {name:'The Ember Tyrant',    k:0,hp:2900,body:'#3a1410',trim:'#ff6a1a',eye:'#ffe14a',msg:'erupts from the Volcanic Wastes!'},
-  {name:'The Lich King',       k:1,hp:2900,body:'#c8c4d8',trim:'#5a2a7a',eye:'#b06aff',msg:'rises from the graves of the Haunted Isle!'}];
+  {name:'Bramblejaw',          k:2,hp:1600,body:'#4a3a2a',trim:'#7cc46a',eye:'#ffd34a',msg:'the great ape of the Meadow, wakes up!'},
+  {name:'The Hollow Druid',    k:0,hp:2400,body:'#24361e',trim:'#5aa04a',eye:'#c8ff6a',msg:'rises from the roots of the Whispering Forest!'},
+  {name:'The Sand Pharaoh',    k:1,hp:2400,body:'#e8d0a0',trim:'#c08a2a',eye:'#ffd34a',msg:'climbs out of the Scorched Desert sand!'},
+  {name:'The Mire Witch',      k:0,hp:3500,body:'#262e1c',trim:'#7a8a3a',eye:'#b0ff4a',msg:'crawls out of the Murky Swamp!'},
+  {name:'The Frost Queen',     k:3,hp:3500,body:'#e8f6ff',trim:'#4a8ab8',eye:'#a0e8ff',msg:'awakens in the Frozen Tundra!'},
+  {name:'The Sporeback Titan', k:2,hp:5000,body:'#5a3a6a',trim:'#d8402a',eye:'#ffd34a',msg:'bursts out of the Mushroom Isle!'},
+  {name:'The Ember Tyrant',    k:0,hp:7000,body:'#3a1410',trim:'#ff6a1a',eye:'#ffe14a',msg:'erupts from the Volcanic Wastes!'},
+  {name:'The Lich King',       k:1,hp:7000,body:'#c8c4d8',trim:'#5a2a7a',eye:'#b06aff',msg:'rises from the graves of the Haunted Isle!'}];
 // MP: guardians travel in the snapshot as boss level 100+biome*4+style, so clients know which one it is
 const guardOf=m=>m.gi!==undefined?m.gi:m.lvl>=100?(m.lvl-100)>>2:undefined;
 const bossDef=m=>{const gi=guardOf(m),B=BOSSES[m.lvl%4];return gi?Object.assign({},B,GUARDS[gi]):B};
@@ -883,12 +883,15 @@ function ftext(x,y,txt,col){if(NET.host)netFx(['t',x|0,y|0,txt,col]);S.texts.pus
 function drop(x,y,k,n){for(let j=0;j<n;j++){const a=Math.random()*TAU;S.drops.push({x,y,k,vx:Math.cos(a)*rand(40,110),vy:Math.sin(a)*rand(40,110),t:0})}}
 // ---------- ability animations ----------
 // vfx(type,x,y,a,b,c): a short animated effect, drawn by drawVfx. The host sends it to everyone (MP), so all players see the same show.
-const VFX_LIFE={firering:.75,quake:.95,bolt:.38,bloom:1.15,dash:.55,blink:.5,whirl:3,cast:.6,zapring:.45,wind:1,boom:.6};
+const VFX_LIFE={firering:.75,quake:.95,bolt:.38,bloom:1.15,dash:.55,blink:.5,whirl:3,cast:.6,zapring:.45,wind:1,boom:.6,awaken:1.8,rage:1.1,bossdeath:2.4};
 const VFX_GROUND={quake:1,whirl:1,cast:1};
-const VFX_LIGHT={firering:4,bolt:2.6,bloom:3,blink:2.4,zapring:3.2,boom:3.6,whirl:2,meteor:2.6,cast:1.6};
+const VFX_LIGHT={firering:4,bolt:2.6,bloom:3,blink:2.4,zapring:3.2,boom:3.6,whirl:2,meteor:2.6,cast:1.6,awaken:6,rage:4,bossdeath:7};
+// boss moments also dim (or tint) the whole screen for a moment, so the effect pops
+const VFX_SCREEN={awaken:['10,4,20',.55,1.6],rage:['120,10,0',.35,.9],bossdeath:['255,240,200',.45,.7]};
 function vfx(type,x,y,a=0,b=0,c=0){if(!S)return;S.vfx=S.vfx||[];const e={type,x,y,a,b,c,t0:now,life:type==='meteor'?a+.6:VFX_LIFE[type]||.6,seed:Math.random()*99};
   if(S.vfx.length<140)S.vfx.push(e);if(NET.host)netFx(['v',type,x|0,y|0,Math.round(a*100)/100,Math.round(b*100)/100,Math.round(c*100)/100]);
   const q=me();if((type==='quake'||type==='boom')&&q&&Math.hypot(q.x-x,q.y-y)<12*T)S.shake=Math.max(S.shake,type==='quake'?8:5);
+  if(VFX_SCREEN[type]&&q&&Math.hypot(q.x-x,q.y-y)<22*T){const [col,a,life]=VFX_SCREEN[type];S.screenFx={col,a,t0:now,life};if(type!=='rage')S.shake=Math.max(S.shake,type==='bossdeath'?14:10)}
   return e}
 const VCOL=()=>ELEM_KEYS.map(k=>ELEMS[k].col);
 function drawVfx(c,ground,same){
@@ -960,6 +963,24 @@ function drawVfx(c,ground,same){
     else if(e.type==='wind'){// green gusts spiralling up
       c.globalCompositeOperation='source-over';c.lineCap='round';
       for(let i=0;i<4;i++){const ph=k+i*.18,yy=y-10-ph*60,rr=16+i*5;c.strokeStyle=`rgba(150,255,170,${al*(1-i*.15)})`;c.lineWidth=3;c.beginPath();c.ellipse(x,yy,rr,rr*.35,0,now*6+i,now*6+i+3.6);c.stroke()}}
+    else if(e.type==='awaken'){// a guardian awakens: a pillar of light tears up into the sky, runes spin, rubble flies
+      const G=GUARDS[e.a|0],col=G?G.trim:'#c070ff',rgb=`${parseInt(col.slice(1,3),16)},${parseInt(col.slice(3,5),16)},${parseInt(col.slice(5,7),16)}`,up=Math.min(1,age/.35),fade=Math.min(1,(e.life-age)/.6);
+      const w=(26+40*Math.sin(Math.min(1,age/.5)*Math.PI/2))*fade,g=c.createLinearGradient(x-w,0,x+w,0);g.addColorStop(0,`rgba(${rgb},0)`);g.addColorStop(.35,`rgba(${rgb},${.6*fade})`);g.addColorStop(.5,`rgba(255,255,255,${.9*fade})`);g.addColorStop(.65,`rgba(${rgb},${.6*fade})`);g.addColorStop(1,`rgba(${rgb},0)`);
+      c.fillStyle=g;c.fillRect(x-w,y-700*up,w*2,700*up+10);
+      c.strokeStyle=`rgba(${rgb},${fade})`;c.lineWidth=3;for(let r=0;r<3;r++){const rr=(30+r*26)*(1+age*.6),rot=now*(r%2?-2:2)+r;c.beginPath();c.ellipse(x,y,rr,rr*.5,0,0,TAU);c.stroke();
+        c.fillStyle=`rgba(255,255,255,${fade})`;for(let i=0;i<8;i++){const a=rot+i/8*TAU;c.fillRect(x+Math.cos(a)*rr-2,y+Math.sin(a)*rr*.5-2,4,4)}}
+      for(let i=0;i<18;i++){const an=R(i)*TAU,d=(20+R(i+1)*90)*Math.min(1,age*2),h=Math.sin(Math.min(1,age/1.1)*Math.PI)*(40+R(i+2)*70);c.fillStyle=i%3?'#5e5a62':'#8a8690';c.fillRect(x+Math.cos(an)*d-3,y+Math.sin(an)*d*.5-h-3,6,6)}}
+    else if(e.type==='rage'){// rage: a burst of red fire and an expanding scream ring
+      const r=20+120*Math.sqrt(k);c.globalAlpha=Math.min(1,al*2);
+      c.strokeStyle='#ff3a1a';c.lineWidth=8*al+2;c.beginPath();c.ellipse(x,y-10,r,r*.6,0,0,TAU);c.stroke();c.strokeStyle='#ffd34a';c.lineWidth=2;c.beginPath();c.ellipse(x,y-10,r*.9,r*.54,0,0,TAU);c.stroke();
+      for(let i=0;i<20;i++){const an=i/20*TAU,fx=x+Math.cos(an)*r*.5,fy=y+Math.sin(an)*r*.3,h=(20+R(i)*30)*al;for(const [ww,hh,cc] of [[7,1,'#c81e0a'],[4.5,.7,'#ff6a1a'],[2.5,.4,'#ffe066']]){c.fillStyle=cc;c.beginPath();c.moveTo(fx-ww,fy);c.quadraticCurveTo(fx,fy-h*hh*1.2,fx+ww,fy);c.fill()}}
+      c.globalAlpha=1}
+    else if(e.type==='bossdeath'){// a boss falls: blasts ripple through it, then its spirit rises into the sky in a beam of light
+      for(let i=0;i<6;i++){const t0=i*.16,bk=(age-t0)/.6;if(bk<0||bk>1)continue;const bx=x+(R(i)-.5)*e.a*1.4,by=y-10+(R(i+7)-.5)*e.a,br=(18+R(i+3)*22)*Math.sqrt(bk),ba=1-bk;
+        c.fillStyle=`rgba(255,250,220,${ba})`;circ(c,bx,by,br*.5);c.fillStyle=`rgba(255,140,40,${.7*ba})`;circ(c,bx,by,br);c.strokeStyle=`rgba(255,90,20,${ba})`;c.lineWidth=3;c.beginPath();c.arc(bx,by,br*1.3,0,TAU);c.stroke()}
+      if(age>.8){const s=(age-.8)/1.6,sa=1-s,g=c.createLinearGradient(x-30,0,x+30,0);g.addColorStop(0,'rgba(255,240,200,0)');g.addColorStop(.5,`rgba(255,250,230,${.8*sa})`);g.addColorStop(1,'rgba(255,240,200,0)');
+        c.fillStyle=g;c.fillRect(x-30,y-600,60,600);const sy=y-20-s*260;c.fillStyle=`rgba(255,255,255,${sa})`;circ(c,x,sy,9);c.fillStyle=`rgba(200,230,255,${.6*sa})`;circ(c,x,sy+12,6);circ(c,x+Math.sin(now*9)*4,sy+22,4);
+        for(let i=0;i<8;i++){const a=now*3+i/8*TAU;c.fillStyle=`rgba(255,240,180,${sa})`;c.fillRect(x+Math.cos(a)*18-1.5,sy+Math.sin(a)*8-1.5,3,3)}}}
     else if(e.type==='boom'||e.type==='meteor'){// a fireball streaks down from the sky, then explodes
       const delay=e.type==='meteor'?e.a:0;c.globalCompositeOperation='source-over';
       if(age<delay){const t=age/delay,tt=t*t,sx=x-140,sy=y-300,mx=sx+(x-sx)*tt,my=sy+(y-sy)*tt;
@@ -1541,8 +1562,16 @@ function drawBossQueen(c,m,col,B,x,y,bob){
   c.fillStyle=col('#d6f5ff');for(let k=0;k<5;k++){const h=k===2?14:k%2?9:11;c.beginPath();c.moveTo(x-12+k*6,fy-38);c.lineTo(x-9+k*6,fy-38-h);c.lineTo(x-6+k*6,fy-38);c.fill()}// ice crown
   c.globalAlpha=1;
 }
+// every boss stands in a glowing ring with motes drifting up; an enraged one is wreathed in flames
+function drawBossAura(c,m){const B=bossDef(m),x=m.x,y=m.y+m.r*.8,col=m.rage?'#ff3a1a':B.trim,r=m.r*1.7;c.save();
+  c.globalAlpha=.35+.15*Math.sin(now*4);c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.ellipse(x,y,r,r*.4,0,0,TAU);c.stroke();c.globalAlpha=.16;c.fillStyle=col;c.beginPath();c.ellipse(x,y,r,r*.4,0,0,TAU);c.fill();
+  for(let i=0;i<10;i++){const a=now*1.6+i/10*TAU,h=(now*30+i*37)%60;c.globalAlpha=1-h/60;c.fillStyle=col;c.fillRect(x+Math.cos(a)*r-1.5,y+Math.sin(a)*r*.4-h-1.5,3,3)}
+  if(m.rage){c.globalAlpha=.9;for(let i=0;i<12;i++){const a=i/12*TAU+now,fx=x+Math.cos(a)*r*.9,fy=y+Math.sin(a)*r*.36,h=14+8*Math.sin(now*16+i*1.7);
+    for(const [w,hh,cc] of [[5,1,'#c81e0a'],[3.5,.7,'#ff6a1a'],[2,.4,'#ffe066']]){c.fillStyle=cc;c.beginPath();c.moveTo(fx-w,fy);c.quadraticCurveTo(fx+Math.sin(now*20+i)*3,fy-h*hh,fx+w,fy);c.fill()}}}
+  c.restore()}
 function drawMonster(c,m){
   const x=m.x,y=m.y,fl=m.flash>0,W_='#ffffff',col=v=>fl?W_:v,d=m.face,bob=Math.sin(now*8+m.seed)*1.2;
+  if(m.type==='boss')drawBossAura(c,m);
   c.fillStyle='rgba(0,0,0,.28)';
   if(m.type==='cursed'){drawAnimal(c,m,true)}
   else if(m.type==='boss'&&bossDef(m).kind!=='lord'){const B=bossDef(m);if(B.kind==='bone')drawBossBone(c,m,col,B,x,y,bob);else if(B.kind==='ape')drawBossApe(c,m,col,B,x,y,bob);else drawBossQueen(c,m,col,B,x,y,bob)}
@@ -2043,7 +2072,8 @@ function drawBot(c){
 
 // ---------- combat ----------
 function hitMonster(m,dmg,ang,kb=160){
-  if(m.dead)return;m.hp-=dmg;m.flash=.12;m.kx+=Math.cos(ang)*kb;m.ky+=Math.sin(ang)*kb;
+  if(m.dead)return;if(m.type==='boss'){kb*=.15;m.hitT=now}// bosses barely budge
+  m.hp-=dmg;m.flash=.12;m.kx+=Math.cos(ang)*kb;m.ky+=Math.sin(ang)*kb;
   puff(m.x,m.y-6,m.type==='skeleton'?'#e8e3d3':m.type==='bat'?'#7a4aa0':'#8b1e1e',5,90,0,3,.35);ftext(m.x,m.y-m.r*2-6,String(Math.round(dmg)),'#ffe9a8');sfx('hit',m.x,m.y);
   if(now-(m.voiceT||-9)>1.5&&now-(S.hitVoiceT||-9)>.5){m.voiceT=now;S.hitVoiceT=now;monsterSound(m)}
   // a wrecker ignores you until you hurt it (spikes don't count)
@@ -2055,7 +2085,7 @@ function killMonster(m){
   if(m.type==='brute')drop(m.x,m.y,'crystal',1+(Math.random()*2|0));else if(Math.random()<.06)drop(m.x,m.y,'crystal',1);
   if(m.type==='cursed')drop(m.x,m.y,'meat',1);
   {const dg=m.cave?0:BIO(m).danger;if(dg>=3)drop(m.x,m.y,'bones',dg-2);if(dg>=4&&Math.random()<.2*(dg-3))drop(m.x,m.y,Math.random()<.5?'gold':'iron',1)}// more loot in dangerous biomes
-  if(m.type==='boss'){S.bossKills++;drop(m.x,m.y,'gold',5+m.lvl);drop(m.x,m.y,'crystal',4+m.lvl);drop(m.x,m.y,'iron',6);
+  if(m.type==='boss'){vfx('bossdeath',m.x,m.y,m.r*2.5);S.bossKills++;drop(m.x,m.y,'gold',5+m.lvl);drop(m.x,m.y,'crystal',4+m.lvl);drop(m.x,m.y,'iron',6);
     S.player.maxHp+=10;S.player.hp=S.player.maxHp;S.shake=12;sfx('lairdie');sfx('day');puff(m.x,m.y-20,'#d68aff',40,200,0,5,1.2);
     if(m.gi!==undefined)freeBiome(m.gi,m);
     else banner(bossName(m.lvl)+' is defeated!','+10 max health and a pile of loot. The next one will be stronger.')}
@@ -2066,14 +2096,24 @@ function killMonster(m){
 function wakeGuard(G){
   const b=G.b,GD=GUARDS[b],B=BIOMES[b],ax=(G.i%W)*T+16,ay=(G.i/W|0)*T+16;
   for(let k=0;k<24;k++){const a=k/24*TAU,x=ax+Math.cos(a)*2*T,y=ay+Math.sin(a)*2*T;const m=makeMonster('boss',x,y);if(hitTile(m.x,m.y,m.r)!==-1)continue;
-    m.gi=b;m.lvl=GD.k+(B.danger>=4?4:0);m.hp=m.max=GD.hp*MODE.boss;m.dmg=(12+B.danger*5)*MODE.boss;m.speed=44*(1+.05*m.lvl);m.ringT=4;m.sumT=6;m.slamT=2;
+    // MP: tougher for each extra player
+    m.gi=b;m.lvl=GD.k+(B.danger>=4?4:0);m.hp=m.max=GD.hp*MODE.boss*(1+.6*(alive().length-1));m.dmg=(16+B.danger*7)*MODE.boss;m.speed=48*(1+.05*m.lvl);m.ringT=3;m.sumT=5;m.slamT=2;
     const K=BOSSES[GD.k];m.kind=K.kind;
     if(K.kind==='bone'){m.volT=2;m.spikeT=4;m.sumT=8}
     else if(K.kind==='ape'){m.speed*=1.35;m.leapT=3;m.rockT=2;m.roarT=7;m.air=0;m.beat=0}
     else if(K.kind==='queen'){m.fly=true;m.blinkT=3;m.shardT=1.5;m.sumT=8;m.fade=1}
-    S.mons.push(m);vfx('quake',ax,ay,3*T);vfx('boom',ax,ay-10,2.5*T);
-    banner(GD.name,GD.msg+' Defeat it to free the '+B.name+'.');sfx('curse');sfx('growl');sfx('bossroar');return m}
+    S.mons.push(m);vfx('awaken',ax,ay,b);vfx('quake',ax,ay,4*T);bossMinions(m,3+B.danger);
+    banner(GD.name,GD.msg+' Defeat it to free the '+B.name+'. It gets angrier when hurt!');sfx('curse');sfx('growl');sfx('bossroar');return m}
   return null}
+// a boss calls monsters to fight beside it (themed for the biome it lives in)
+function bossMinions(m,n){const bi=bioAt(m.x,m.y);
+  for(let k=0;k<n;k++){const r=Math.random(),type=bi===8?(r<.4?'skeleton':r<.7?'zombie':'bat'):bi===7?(r<.4?'brute':'zombie'):bi===5||bi===3?(r<.6?'skeleton':'zombie'):bi===4||bi===6?(r<.6?'zombie':'bat'):r<.5?'zombie':'skeleton';
+    for(let t=0;t<12;t++){const a=Math.random()*TAU,d=rand(2,4)*T,e=makeMonster(type,m.x+Math.cos(a)*d,m.y+Math.sin(a)*d);if(!MT[type].fly&&hitTile(e.x,e.y,e.r)!==-1)continue;
+      e.minion=true;e.master=m;S.mons.push(e);puff(e.x,e.y-6,'#5a2a7a',8,70,-30,3,.5);break}}}
+// at half health a boss flies into a rage: faster, harder hitting, quicker special attacks, and more minions
+function bossRage(m){m.rage=true;m.speed*=1.3;m.dmg*=1.3;const B=bossDef(m);
+  vfx('rage',m.x,m.y);vfx('zapring',m.x,m.y,4*T);bossMinions(m,m.gi!==undefined?2+BIOMES[m.gi].danger:3);
+  banner(bossLabel(m)+' is enraged!','It moves faster, hits harder and calls for help. Finish it!');sfx('bossroar');sfx('roar');S.shake=Math.max(S.shake,10)}
 // a guardian fell: its altar turns into a beacon of light, the biome is freed
 function freeBiome(b,m){
   const G=S.guards.find(g=>g.b===b);if(!G)return;S.o[G.i]=60;S.mmDirty=true;S.lightsDirty=true;
@@ -2094,12 +2134,12 @@ function spawnBoss(){
   const p=up[Math.random()*up.length|0],lvl=S.bossLvl++;// MP: the boss comes for a random living player
   for(let k=0;k<60;k++){const a=Math.random()*TAU,d=rand(11,15)*T,tx=(p.x+Math.cos(a)*d)/T|0,ty=(p.y+Math.sin(a)*d)/T|0;
     if(solidAt(tx,ty))continue;const m=makeMonster('boss',tx*T+16,ty*T+16);if(hitTile(m.x,m.y,m.r)!==-1)continue;
-    m.lvl=lvl;m.hp=m.max=500*(1+.7*lvl)*MODE.boss;m.dmg=22*(1+.25*lvl)*MODE.boss;m.speed=44*(1+.05*lvl);m.ringT=4;m.sumT=6;m.slamT=2;
+    m.lvl=lvl;m.hp=m.max=800*(1+.7*lvl)*MODE.boss*(1+.5*(alive().length-1));m.dmg=28*(1+.25*lvl)*MODE.boss;m.speed=44*(1+.05*lvl);m.ringT=4;m.sumT=6;m.slamT=2;
     const B=BOSSES[lvl%4];m.kind=B.kind;
     if(B.kind==='bone'){m.volT=2;m.spikeT=4;m.sumT=8}
     else if(B.kind==='ape'){m.speed*=1.35;m.leapT=3;m.rockT=2;m.roarT=7;m.air=0;m.beat=0}
     else if(B.kind==='queen'){m.fly=true;m.blinkT=3;m.shardT=1.5;m.sumT=8;m.fade=1}
-    S.mons.push(m);banner(bossName(lvl),B.msg);sfx('curse');sfx('growl');S.shake=6;return}
+    S.mons.push(m);vfx('awaken',m.x,m.y,0);banner(bossName(lvl),B.msg);sfx('curse');sfx('growl');S.shake=6;return}
   S.bossLvl--;S.bossT=2; // nowhere to stand yet, try again shortly
 }
 function hitAnimal(a,dmg,ang){
@@ -2790,6 +2830,11 @@ function updateMonsters(dt){
     // shard abilities: Fire Ring sets monsters burning, Quake Slam stuns them
     if(m.fireT>0){m.fireT-=dt;m.burnK=(m.burnK||0)-dt;if(m.burnK<=0){m.burnK=.5;puff(m.x,m.y-10,'#ff7a2a',3,40,-40,3,.4);hitMonster(m,m.fireDmg||4,0,0);if(m.dead)continue}}
     if(m.stunT>0){m.stunT-=dt;m.atk=Math.max(m.atk,.3)}
+    if(m.type==='boss'){// bosses shake off stuns fast, rage at half health, and (guardians) heal when left alone
+      if(m.stunT>.5)m.stunT=.5;
+      if(m.rage){for(const k of ['ringT','sumT','slamT','volT','spikeT','leapT','rockT','roarT','blinkT','shardT'])if(m[k]!==undefined)m[k]-=dt*.6}
+      else if(m.hp<m.max*.5&&!S.over)bossRage(m);
+      if(m.gi!==undefined&&now-(m.hitT||-99)>8&&m.hp<m.max)m.hp=Math.min(m.max,m.hp+m.max*.02*dt)}
     // chase you, or a villager who is closer (within 8 tiles)
     // MP: chase the nearest living player (or a closer villager)
     // nobody on its layer (everyone is down a cave, or up top): surface monsters go for the camp, cave monsters wander and fade away
@@ -2843,7 +2888,7 @@ function updateMonsters(dt){
         for(const q of alive())if(Math.hypot(q.x-m.x,q.y-m.y)<95)hurtPlayer(m.dmg*.8,Math.atan2(q.y-m.y,q.x-m.x),q)}}// MP: the slam hits every player in range
     if(!D.fly&&!m.fly&&!m.leap){const i=tileAtWorld(m.x,m.y);if(i>=0&&S.o[i]===13&&m.spk<=0){m.spk=.5;hitMonster(m,14,0,0);S.hp[i]-=6;if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;sfx('break')}}}
     const shaded=home&&Math.hypot(m.x-L.x,m.y-L.y)<(LAIR_R+3)*T;
-    m.burning=!night&&!shaded&&!m.cave&&!BIO(m).gloom&&m.gi===undefined;// no sun in a cave, or under the ash and fog of the gloomy biomes
+    m.burning=!night&&!shaded&&!m.cave&&!BIO(m).gloom&&m.gi===undefined&&!(m.master&&!m.master.dead);// a boss's minions don't burn while it lives// no sun in a cave, or under the ash and fog of the gloomy biomes
     if(m.burning){if(m.doom===undefined)m.doom=rand(.2,2.5);m.doom-=dt;if(m.doom<=0){puff(m.x,m.y-8,'#ff8a2a',16,120,-60,4,.7);
       if(m.type==='boss'){m.dead=true;banner(bossLabel(m)+' fled','The sun drove it away. No loot this time.')}else killMonster(m);continue}}
     else m.doom=undefined;
@@ -3035,7 +3080,8 @@ function update(dt){
       const e=makeMonster(type,tx*T+16,ty*T+16);if(hitTile(e.x,e.y,e.r)!==-1&&!MT[type].fly)continue;S.mons.push(e);puff(e.x,e.y-6,bi===7?'#5a3a2a':'#3a3048',6,50,0,3,.4);break}}
   // guardians: walk near an altar and its guardian wakes up; if everyone wanders far away it goes back to sleep (and heals)
   if(!S.over&&dt>0&&S.guards)for(const G of S.guards){if(S.o[G.i]!==59)continue;const ax=(G.i%W)*T+16,ay=(G.i/W|0)*T+16,m=S.mons.find(x=>x.gi===G.b&&!x.dead);
-    if(!m){if(alive().some(q=>!layerOf(q)&&Math.hypot(q.x-ax,q.y-ay)<7*T))wakeGuard(G)}
+    if(!m){if(alive().some(q=>!layerOf(q)&&Math.hypot(q.x-ax,q.y-ay)<4*T))wakeGuard(G);
+      else for(const q of alive())if(!layerOf(q)&&Math.hypot(q.x-ax,q.y-ay)<10*T&&now-(q['warnG'+G.b]||-99)>30){q['warnG'+G.b]=now;withPlayer(q,()=>toast('A dark presence stirs. '+GUARDS[G.b].name+' sleeps at this altar. Step up to it only when you are ready for a hard fight!',5))}}
     else if(alive().some(q=>!layerOf(q)&&Math.hypot(q.x-ax,q.y-ay)<30*T))m.leashT=0;else if((m.leashT=(m.leashT||0)+dt)>12)m.dead=true}
   // fruit grows back
   if(S.fruitT.length){for(const i of S.fruitT)S.tm[i]-=dt;S.fruitT=S.fruitT.filter(i=>S.tm[i]>0&&FRUIT[S.o[i]])}
@@ -3256,6 +3302,7 @@ function render(){
       const s=2*k;if(cu)ctx.fillRect(sx-k,sy,s,s);else{ctx.fillRect(sx-3*k,sy,s,s);ctx.fillRect(sx+1*k,sy,s,s)}}}
   }
   // floating text, and ability animations that glow above everything, even in the dark
+  if(S.screenFx){const sf=S.screenFx,sa=1-(now-sf.t0)/sf.life;if(sa<=0)S.screenFx=null;else{ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(${sf.col},${sf.a*Math.min(1,sa*1.5)})`;ctx.fillRect(0,0,cv.width,cv.height)}}// boss moments dim or tint the screen
   ctx.setTransform(k,0,0,k,-Math.round(cam.x*k),-Math.round(cam.y*k));drawVfx(ctx,false,same);for(const q of plist())if(!q.dead&&same(q))playerFx(ctx,q);
   // a little arrow around you points to the altar of the biome you are in, until its guardian is beaten
   {const q=me();if(!layerOf(q)&&S.guards&&!q.dead){const bi=bioAt(q.x,q.y),G=S.guards.find(g=>g.b===bi&&S.o[g.i]===59);if(G){const gx=(G.i%W)*T+16,gy=(G.i/W|0)*T+16,d=Math.hypot(gx-q.x,gy-q.y);
@@ -3349,7 +3396,7 @@ function buildSnap(){
     (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
     q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0,Math.max(0,Math.ceil((q.abilT||0)*10)/10),ELEM_KEYS.indexOf(elemOf(q.inv,q.inv.weapon))+1,Math.max(0,Math.ceil((q.armT||0)*10)/10),ELEM_KEYS.indexOf(q.inv.armorElem)+1,FX_KEYS.map(k=>q.fx&&q.fx[k]>0?Math.ceil(q.fx[k]*10)/10:0)]);
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
-    (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0),m.type==='boss'?(m.gi!==undefined?100+m.gi*4+(m.lvl%4):m.lvl):m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
+    (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0)|(m.rage?16:0),m.type==='boss'?(m.gi!==undefined?100+m.gi*4+(m.lvl%4):m.lvl):m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
   s.K=S.marks.map(k=>[k.x|0,k.y|0,k.r,r2(k.t),r2(k.max),k.col]);
   s.A=S.animals.filter(a=>!a.dead&&!a.rider&&!a.vrider&&nearAnyPlayer(a)).map(a=>[eid(a),ATYPES.indexOf(a.type),a.x|0,a.y|0,a.face,a.flash>0?1:0,a.tame?1:0,a.coat||0,a.baby?1:0]);
   s.J=S.proj.filter(pr=>pr.life>0&&nearAnyPlayer(pr)).map(pr=>[eid(pr),PKINDS.indexOf(pr.kind),pr.x|0,pr.y|0,pr.vx|0,pr.vy|0]);
@@ -3433,7 +3480,7 @@ function interpEnts(dt){
       if(!ob){ob=make(e);C[K].set(e[0],ob)}const nx=o?L(o[xi],e[xi]):e[xi],ny=o?L(o[xi+1],e[xi+1]):e[xi+1];ob.moved=Math.hypot(nx-ob.x,ny-ob.y)>.05;ob.x=nx;ob.y=ny;fill(ob,e);out.push(ob);seen.add(e[0])}
     for(const id of C[K].keys())if(!seen.has(id))C[K].delete(id);return out};
   S.mons=sync('M',S.mons,e=>({id:e[0],x:e[2],y:e[3],seed:(e[0]*7.31)%10,kx:0,ky:0,atk:0,dead:false}),(m,e)=>{m.type=MTYPES[e[1]];m.hp=e[4];m.max=e[5];m.face=e[6];const f=e[7];
-    m.flash=f&1?.1:0;m.burning=!!(f&2);m.angry=!!(f&4);m.ringT=f&8?.5:9;if(m.type==='boss')m.lvl=e[8];if(m.type==='cursed')m.kind=ATYPES[e[8]];m.r=e[9];m.air=e[10]||0;m.fade=e[11]===undefined?1:e[11];m.beat=e[12]?1:0});
+    m.flash=f&1?.1:0;m.burning=!!(f&2);m.angry=!!(f&4);m.rage=!!(f&16);m.ringT=f&8?.5:9;if(m.type==='boss')m.lvl=e[8];if(m.type==='cursed')m.kind=ATYPES[e[8]];m.r=e[9];m.air=e[10]||0;m.fade=e[11]===undefined?1:e[11];m.beat=e[12]?1:0});
   S.animals=sync('A',S.animals,e=>({id:e[0],x:e[2],y:e[3],walk:0,dead:false}),(an,e)=>{an.type=ATYPES[e[1]];an.r=ANIMALS[an.type].r;an.face=e[4];an.flash=e[5]?.1:0;an.tame=!!e[6];an.coat=e[7]||0;an.baby=!!e[8];if(an.moved)an.walk+=dt*10});
   S.vill=sync('V',S.vill,e=>({id:e[0],_id:e[0],x:e[2],y:e[3],walk:0,seed:(e[0]*3.7)%99,dead:false}),(v,e)=>{v.role=ROLE_ORDER[e[1]];v.hp=e[4];v.max=e[5];v.face=e[6];const f=e[7];
     v.moving=!!(f&1);v.flash=f&2?.1:0;v.inside=!!(f&4);v.fishing=false;v.perch=!!(f&8);v.swing=f&16?.1:0;v.mode=f&32?'deposit':'work';v.idle=!!(f&64);v.tier=e[8];v.home=e[9];v.bob=e[10]?{x:e[10][0],y:e[10][1]}:null;v.food=e[11];v.mounted=!!(f&128);v.coat=e[12]||0;
