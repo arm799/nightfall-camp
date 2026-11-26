@@ -464,7 +464,12 @@ const bossName=lvl=>lvl>=100?GUARDS[(lvl-100)>>2].name:BOSSES[lvl%4].name+(lvl>=
 const bossLabel=m=>{const gi=guardOf(m);return gi?GUARDS[gi].name:bossName(m.lvl)};
 const isFreed=b=>!!(S&&S.guards&&S.guards.some(g=>g.b===b&&S.o[g.i]===60));
 const freedCount=()=>S.guards?S.guards.filter(g=>S.o[g.i]===60).length:0;
-const ANIMALS={cow:{hp:30,speed:38,r:12,meat:3},pig:{hp:20,speed:48,r:10,meat:2},sheep:{hp:24,speed:40,r:11,meat:2},chicken:{hp:8,speed:66,r:7,meat:1},horse:{hp:45,speed:58,r:13,meat:4}};
+const ANIMALS={cow:{hp:30,speed:38,r:12,meat:3},pig:{hp:20,speed:48,r:10,meat:2},sheep:{hp:24,speed:40,r:11,meat:2},chicken:{hp:8,speed:66,r:7,meat:1},horse:{hp:45,speed:58,r:13,meat:4},
+  // peaceful biome animals (bio = home biome). shy ones run away when you get close.
+  rabbit:{hp:6,speed:80,r:6,meat:1,bio:1,shy:true},deer:{hp:26,speed:70,r:12,meat:3,bio:2,shy:true},camel:{hp:40,speed:34,r:13,meat:4,bio:3},
+  frog:{hp:4,speed:50,r:5,meat:1,bio:4,shy:true},penguin:{hp:14,speed:30,r:8,meat:2,bio:5},snail:{hp:12,speed:14,r:7,meat:1,bio:6},
+  lizard:{hp:10,speed:70,r:7,meat:1,bio:7,shy:true},crow:{hp:5,speed:76,r:6,meat:1,bio:8,shy:true}};
+const BIOME_ANIMALS={};for(const k in ANIMALS)if(ANIMALS[k].bio)BIOME_ANIMALS[ANIMALS[k].bio]=k;
 // horses: feed a wild one apples (X) to tame it, then ride it (X). Coat and mane colors:
 const HORSE_COATS=[['#8a5a32','#3a2414'],['#4a3020','#1e140c'],['#d8c8a8','#f4efe2'],['#2a2420','#0e0c0a'],['#b8b4ae','#5a5650']];
 const HORSE_SPEED=255;
@@ -861,6 +866,7 @@ function newGame(seed,roster,meId,client){
 }
 function spawnAnimal(x,y){
   const types=['cow','cow','pig','pig','sheep','sheep','chicken','chicken','horse'];let t=types[Math.random()*types.length|0];
+  {const b=S.bio[(y/T|0)*W+(x/T|0)],own=BIOME_ANIMALS[b];if(own&&(b>=7||b===3||Math.random()<.45))t=own}// each biome's own peaceful animal
   if(t==='horse'&&S.g[(y/T|0)*W+(x/T|0)]!==2)t='cow';// horses graze on open grass
   S.animals.push(makeAnimal(t,x,y));
 }
@@ -868,7 +874,7 @@ function animalSpot(near,far){
   for(let k=0;k<30;k++){let x,y;
     if(near===undefined){x=rand(0,W*T);y=rand(0,H*T)}else{const p=randomAlive(),a=Math.random()*TAU,d=rand(near,far)*T;x=p.x+Math.cos(a)*d;y=p.y+Math.sin(a)*d}// MP: around any living player
     const tx=x/T|0,ty=y/T|0;if(tx<1||ty<1||tx>=W-1||ty>=H-1)continue;const i=ty*W+tx;
-    if((S.g[i]===2||S.g[i]===3)&&S.o[i]===0&&S.bio[i]<7&&Math.hypot(tx-W/2,ty-H/2)>5)return [tx*T+16,ty*T+16]}// no animals in the volcanic or haunted lands
+    if((S.g[i]===2||S.g[i]===3||(S.g[i]===1&&S.bio[i]===3)||(S.g[i]===4&&S.bio[i]===7))&&S.o[i]===0&&S.bio[i]&&Math.hypot(tx-W/2,ty-H/2)>5)return [tx*T+16,ty*T+16]}// no animals in the volcanic or haunted lands
   return null;
 }
 
@@ -1524,6 +1530,32 @@ function drawAnimal(c,a,cursed){
     case 'pig': c.fillStyle=cu('#d98a96','#3a1a2a');c.fillRect(-7,1+lg,3,6);c.fillRect(-2,1-lg,3,6);c.fillRect(3,1+lg,3,6);
       c.fillStyle=cu('#f2a7b0','#5a2a40');c.fillRect(-9,-7,18,10);c.fillRect(7,-10,8,8);c.fillStyle=cu('#e07a8a','#8a2040');c.fillRect(13,-7,4,4);c.fillRect(7,-12,3,3);
       c.fillStyle=cu('#e07a8a','#5a2a40');c.fillRect(-11,-6,2,2);c.fillRect(-12,-8,2,2);c.fillStyle=eye;c.fillRect(11,-8,2,2);break;
+    // ---- peaceful biome animals ----
+    case 'rabbit':{const hp=Math.abs(lg)>1?2:0;c.fillStyle=cu('#b89a7a','#3a2448');c.fillRect(-6,-4-hp,10,7);c.fillRect(2,-8-hp,6,6);c.fillRect(3,-15-hp,2,8);c.fillRect(6,-14-hp,2,7);
+      c.fillStyle=cu('#f4f1ea','#5a3a6a');c.fillRect(-8,-4-hp,3,3);c.fillStyle=cu('#f2c8c8','#8a2040');c.fillRect(4,-13-hp,1,4);c.fillStyle=eye;c.fillRect(6,-6-hp,2,2);c.fillStyle=cu('#9a7a5a','#2a1838');c.fillRect(-4,3,3,2);c.fillRect(1,3,3,2);break}
+    case 'deer': c.fillStyle=cu('#7a5232','#1e1228');c.fillRect(-9,1+lg,2,9);c.fillRect(-5,1-lg,2,9);c.fillRect(4,1+lg,2,9);c.fillRect(8,1-lg,2,9);
+      c.fillStyle=cu('#a8703e','#3a2448');c.fillRect(-11,-7,21,9);c.fillRect(7,-15,5,10);c.fillRect(10,-17,7,6);c.fillStyle=cu('#f4e8d0','#5a3a6a');c.fillRect(-12,-6,2,4);
+      c.fillStyle=cu('#f4e8d0','#5a3a6a');for(const [sx,sy] of [[-7,-5],[-2,-6],[3,-4]])c.fillRect(sx,sy,2,2);
+      c.strokeStyle=cu('#e8dcc0','#6a4a2a');c.lineWidth=1.5;c.beginPath();c.moveTo(11,-17);c.lineTo(9,-24);c.lineTo(7,-26);c.moveTo(9,-22);c.lineTo(12,-25);c.moveTo(14,-17);c.lineTo(16,-24);c.lineTo(19,-26);c.moveTo(16,-22);c.lineTo(14,-25);c.stroke();
+      c.fillStyle=eye;c.fillRect(14,-15,2,2);c.fillStyle=cu('#2a1a10','#160c1e');c.fillRect(17,-13,2,2);break;
+    case 'camel': c.fillStyle=cu('#a07a4a','#1e1228');c.fillRect(-10,0+lg,3,11);c.fillRect(-5,0-lg,3,11);c.fillRect(4,0+lg,3,11);c.fillRect(9,0-lg,3,11);
+      c.fillStyle=cu('#d0a868','#3a2448');c.fillRect(-12,-8,24,10);c.fillRect(-9,-14,7,7);c.fillRect(1,-13,7,6);c.fillRect(10,-18,5,13);c.fillRect(12,-21,8,5);
+      c.fillStyle=cu('#b8905a','#2a1838');c.fillRect(-12,0,24,2);c.fillStyle=cu('#c84a3a','#5a2040');c.fillRect(-4,-9,10,3);c.fillStyle=cu('#e8c860','#6a4a2a');c.fillRect(-2,-9,2,3);c.fillRect(3,-9,2,3);
+      c.fillStyle=eye;c.fillRect(16,-20,2,2);break;
+    case 'frog':{const hop=Math.abs(Math.sin(a.walk*.6))*4;c.fillStyle=cu('#4a9a3a','#3a2448');ell(c,0,-2-hop,6,4);c.fillStyle=cu('#6ac04a','#4a2d5c');circ(c,3,-6-hop,2.5);circ(c,-1,-6-hop,2.5);
+      c.fillStyle=cu('#3a7a2a','#1e1228');c.fillRect(-6,0-hop,3,2);c.fillRect(3,0-hop,3,2);c.fillStyle='#111';c.fillRect(3,-7-hop,1,1);c.fillRect(-1,-7-hop,1,1);c.fillStyle=cu('#e8e0a0','#5a3a6a');c.fillRect(-2,0-hop,5,1);break}
+    case 'penguin':{const wd=Math.sin(a.walk*.8)*.15;c.rotate(wd);c.fillStyle=cu('#1e2430','#1e1228');ell(c,0,-4,6,9);c.fillStyle=cu('#f4f6fa','#5a3a6a');ell(c,1.5,-2,4,7);
+      c.fillStyle=cu('#1e2430','#1e1228');circ(c,0,-12,4.5);c.fillStyle=cu('#ffb02a','#8a2040');c.fillRect(4,-12,4,2);c.fillRect(-3,4,3,2);c.fillRect(1,4,3,2);c.fillStyle='#fff';c.fillRect(1,-14,2,2);c.fillStyle='#111';c.fillRect(2,-13,1,1);
+      c.fillStyle=cu('#2a3040','#1e1228');c.fillRect(-7,-6,2,7);break}
+    case 'snail': c.fillStyle=cu('#c8b8a0','#3a2448');ell(c,1,3,9,3);c.fillRect(6,-4,3,8);c.strokeStyle=cu('#c8b8a0','#3a2448');c.lineWidth=1;c.beginPath();c.moveTo(7,-4);c.lineTo(6,-9);c.moveTo(8,-4);c.lineTo(10,-9);c.stroke();
+      c.fillStyle='#111';c.fillRect(5,-10,2,2);c.fillRect(9,-10,2,2);c.fillStyle=cu('#8a5ab0','#2a1838');circ(c,-2,-3,6.5);c.strokeStyle=cu('#e0c0ff','#6a4a8a');c.lineWidth=1.5;c.beginPath();c.arc(-2,-3,3.5,0,5);c.stroke();
+      if(!cursed){c.fillStyle=`rgba(200,160,255,${.4+.3*Math.sin(now*3+a.x)})`;circ(c,-2,-3,2)}break;// a glowing shell
+    case 'lizard': c.fillStyle=cu('#3a2a2a','#1e1228');c.fillRect(-6,1+lg,2,3);c.fillRect(4,1-lg,2,3);c.fillStyle=cu('#c8401a','#3a2448');c.fillRect(-7,-3,14,5);c.fillRect(6,-5,6,5);
+      c.beginPath();c.moveTo(-7,-2);c.quadraticCurveTo(-14,-2+lg,-17,-6);c.lineTo(-15,-1);c.lineTo(-7,2);c.fill();c.fillStyle=cu('#ffb02a','#8a2040');for(const sx of [-4,0,4])c.fillRect(sx,-4,2,2);
+      c.fillStyle=cu('#ffd34a','#ff3b30');c.fillRect(9,-4,2,2);break;
+    case 'crow':{const hop=Math.abs(Math.sin(a.walk*.7))*3;c.fillStyle=cu('#1a1a22','#1e1228');ell(c,0,-3-hop,6,4);circ(c,5,-7-hop,3.5);c.fillRect(-8,-5-hop,4,2);
+      c.fillStyle=cu('#2a2a36','#160c1e');c.beginPath();c.moveTo(-3,-6-hop);c.lineTo(3,-6-hop);c.lineTo(-4,-1-hop);c.fill();c.fillStyle=cu('#3a3a40','#1e1228');c.fillRect(7,-7-hop,4,2);
+      c.fillStyle=cu('#b0b0b8','#ff3b30');c.fillRect(6,-8-hop,1,1);c.fillStyle=cu('#3a3a40','#1e1228');c.fillRect(-1,1-hop,1,3);c.fillRect(2,1-hop,1,3);break}
     case 'sheep': c.fillStyle=cu('#3a3030','#1e1228');c.fillRect(-7,1+lg,3,7);c.fillRect(-2,1-lg,3,7);c.fillRect(3,1+lg,3,7);
       c.fillStyle=cu('#f4f1ea','#4b3a5a');circ(c,-5,-3,6);circ(c,1,-6,6);circ(c,5,-2,6);circ(c,-1,0,6);
       c.fillStyle=cu('#3a3030','#2a1a36');c.fillRect(8,-10,7,8);c.fillStyle=eye;c.fillRect(12,-8,2,2);break;
@@ -2614,7 +2646,7 @@ function raftIcon(it,size=40){const c=document.createElement('canvas');c.width=s
 function rodIcon(it,size=40){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);
   x.strokeStyle=it.col;x.lineWidth=3;x.beginPath();x.moveTo(5,28);x.lineTo(24,5);x.stroke();x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=1;
   x.beginPath();x.moveTo(24,5);x.lineTo(26,22);x.stroke();x.fillStyle='#e0413a';x.fillRect(24,21,4,4);x.fillStyle='#fff';x.fillRect(24,24,4,2);return c}
-function animalSound(a){sfx({cow:'moo',pig:'oink',sheep:'baa',chicken:'cluck',horse:'neigh'}[a.type],a.x,a.y)}
+function animalSound(a){sfx({cow:'moo',pig:'oink',sheep:'baa',chicken:'cluck',horse:'neigh',rabbit:'pick',deer:'baa',camel:'moo',frog:'bite',penguin:'cluck',snail:'pick',lizard:'chitter',crow:'shriek'}[a.type],a.x,a.y)}
 const MON_VOICE={zombie:'groan',skeleton:'rattle',bat:'shriek',brute:'roar',boss:'bossroar',cursed:'cursedcall',wrecker:'chitter',
   thornboar:'oink',spider:'chitter',thornling:'rattle',scorpion:'chitter',mummy:'groan',bogslime:'groan',toad:'growl',icewolf:'growl',yeti:'roar',sporeling:'chitter',myconid:'groan',magmaslime:'growl',imp:'shriek',ghost:'cursedcall',wraithknight:'groan'};
 function monsterSound(m){sfx(MON_VOICE[m.type]||'growl',m.x,m.y)}
@@ -2854,7 +2886,7 @@ function updateAnimals(dt){
     a.flash-=dt;a.flee-=dt;a.wt-=dt;if(a.tame)a.flee=0;
     if(a.pen>=0){const c=penXY(a.pen),d=Math.hypot(c.x-a.x,c.y-a.y);a.flee=Math.min(a.flee,.3);if(d>2.4*T){a.dir=Math.atan2(c.y-a.y,c.x-a.x);a.move=true;a.wt=Math.max(a.wt,.6)}}
     const q=nearestPlayer(a.x,a.y)||p,dx=a.x-q.x,dy=a.y-q.y,d=Math.hypot(dx,dy)||1;// MP: shy of the nearest player
-    if(a.type==='chicken'&&d<70&&!S.over)a.flee=Math.max(a.flee,.6);
+    if((a.type==='chicken'||(ANIMALS[a.type].shy&&!a.tame&&!(a.pen>=0)))&&d<(a.type==='chicken'?70:110)&&!S.over)a.flee=Math.max(a.flee,.6);
     let vx=0,vy=0;
     if(a.flee>0){vx=dx/d*a.speed*1.8;vy=dy/d*a.speed*1.8}
     else{if(a.wt<=0){a.wt=rand(1.5,4);a.move=Math.random()<(a.tame?.2:.55);a.dir=Math.random()*TAU}if(a.move){const s=a.speed*(a.tame?.25:.5);vx=Math.cos(a.dir)*s;vy=Math.sin(a.dir)*s}}

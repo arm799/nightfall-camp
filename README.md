@@ -46,6 +46,10 @@ The world has 8 biomes. You find them by exploring: each one looks different, an
 | Volcanic Wastes | Outer island | ★★★★★ | Ash hides the sun: monsters roam and don't burn by day. Lava pools |
 | Haunted Isle | Outer island | ★★★★★ | Fog hides the sun: monsters roam by day. Dead trees and bones |
 
+### Peaceful animals
+
+Each biome also has its own harmless animal you can hunt for meat (some run away when you get close): **rabbits** in the Meadow, **deer** in the Forest, **camels** in the Desert, **frogs** in the Swamp, **penguins** in the Tundra, glowing **snails** on Mushroom Isle, **fire lizards** in the Volcanic Wastes and **crows** on the Haunted Isle. A breeder can catch and breed them too.
+
 ### Biome monsters
 
 Every biome has its own monsters (they show up often there, alongside the usual night monsters):
