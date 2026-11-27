@@ -30,6 +30,7 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | R | Get on or off your raft |
 | G | Fish from your raft |
 | M / N | Sound / music on or off |
+| Esc (or the Menu button under the minimap) | Pause menu: Resume, or Quit to main menu |
 
 ## Biomes
 

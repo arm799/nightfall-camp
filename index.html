@@ -179,7 +179,7 @@ body.touch .slot .cost{font-size:9px}
     <div class="foodrow" id="foodItems"></div>
     <div class="buffs" id="buffs"></div>
   </div>
-  <div id="miniWrap" class="panel"><canvas id="mini" width="180" height="180"></canvas><span id="explored">Explored 0%</span></div>
+  <div id="miniWrap" class="panel"><canvas id="mini" width="180" height="180"></canvas><span id="explored">Explored 0%</span><button class="btn sm ghost" id="menuBtn" title="Pause menu (Esc)" style="padding:2px 8px;font-size:12px">Menu</button></div>
   <div id="hotbar" class="panel"></div>
   <div id="hint"></div>
   <div id="toast" class="panel"></div>
@@ -295,6 +295,13 @@ body.touch .slot .cost{font-size:9px}
     <div class="costs" id="sumCost" style="font-size:16px;gap:12px;display:flex;flex-wrap:wrap;margin:6px 0 10px"></div>
     <p id="sumNote" class="have"></p>
     <button class="btn" id="sumGo">Summon</button>
+  </div>
+</div>
+<div id="pauseMenu" class="overlay" hidden>
+  <div class="card panel" role="dialog" aria-label="Menu" style="max-width:380px;text-align:center">
+    <h1 id="pauseTitle" style="margin-top:0">Paused</h1>
+    <p id="pauseMsg" class="have"></p>
+    <div style="display:grid;gap:10px"><button class="btn" id="pauseResume">Resume</button><button class="btn ghost" id="pauseQuit">Quit to main menu</button></div>
   </div>
 </div>
 <div id="win" class="overlay" hidden>
@@ -3263,7 +3270,7 @@ function readLocalInput(p,dt){
   else I.aim=p.aim;
   I.atk=(ptr.down||ptr.tap||keys.has(' ')||touchAtk)?1:0;
   I.place=S.build&&(ptr.down||ptr.tap)?tileAtWorld(wx,wy):-1;
-  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen||potOpen>=0||forgeOpen>=0||smeltOpen>=0);
+  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen||potOpen>=0||forgeOpen>=0||smeltOpen>=0||!$('pauseMenu').hidden);
   if(!S.over&&dt>0)ptr.tap=false;
 }
 // MP: what used to be the player part of update(), now run once per player (S.player = that player)
@@ -3982,7 +3989,8 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();if(!S||!started)return;
   // holding a key must not toggle build mode, open menus or burn wood over and over
   if(e.repeat&&!(k===' '||k.startsWith('arrow')||'wasd'.includes(k)))return;
-  if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(potOpen>=0)closePot();else if(forgeOpen>=0)closeForge();else if(smeltOpen>=0)closeSmelt();else if(S.build)toggleBuild();return}
+  if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(potOpen>=0)closePot();else if(forgeOpen>=0)closeForge();else if(smeltOpen>=0)closeSmelt();else if(!$('pauseMenu').hidden)closePause();else if(S.build)toggleBuild();else openPause();return}
+  if(!$('pauseMenu').hidden)return;
   if(forgeOpen>=0)return;
   if(smeltOpen>=0){if(k==='escape'||k==='e')closeSmelt();return}
   if(!$('summon').hidden){if(k==='escape'||k==='e')closeSummon();return}
@@ -4057,6 +4065,14 @@ $('tFuel').addEventListener('click',()=>{if(S&&!paused)useKey()});
 $('tInv').addEventListener('click',()=>{if(S&&!paused)openInv()});noFocus($('tInv'));
 // quit to the title screen (in co-op this also leaves the game)
 function quitToMenu(){try{if(window.Net)Net.close()}catch(e){}location.href=location.pathname}
+// the in-game menu: pause (solo), resume, or quit to the title screen
+function openPause(){if(!S||!started||S.over)return;paused=!NET.on;$('pauseTitle').textContent=NET.on?'Menu':'Paused';
+  $('pauseMsg').textContent=NET.on?(NET.host?'Quitting ends the game for everyone (the host runs it).':'Quitting leaves this game. Your friends keep playing.'):'Quitting ends this island. There is no saving, so your progress will be lost.';
+  $('pauseMenu').hidden=false;$('pauseResume').focus()}
+function closePause(){$('pauseMenu').hidden=true;paused=false;last=performance.now()}
+$('menuBtn').addEventListener('click',openPause);noFocus($('menuBtn'));$('pauseResume').addEventListener('click',closePause);
+$('pauseQuit').addEventListener('click',()=>{if($('pauseQuit').dataset.sure){quitToMenu();return}$('pauseQuit').dataset.sure=1;$('pauseQuit').textContent='Click again to quit';setTimeout(()=>{$('pauseQuit').textContent='Quit to main menu';delete $('pauseQuit').dataset.sure},3000)});
+$('pauseMenu').addEventListener('pointerdown',e=>{if(e.target===$('pauseMenu'))closePause()});
 $('overMenu').addEventListener('click',quitToMenu);$('winMenu').addEventListener('click',quitToMenu);
 $('smeltClose').addEventListener('click',closeSmelt);$('smelt').addEventListener('pointerdown',e=>{if(e.target===$('smelt'))closeSmelt()});
 $('sumClose').addEventListener('click',closeSummon);$('summon').addEventListener('pointerdown',e=>{if(e.target===$('summon'))closeSummon()});
