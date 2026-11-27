@@ -31,6 +31,7 @@ body{margin:0;background:var(--night);color:var(--text);font-family:var(--body);
 .ic.ruby{background:#e0245e;transform:rotate(45deg) scale(.8);box-shadow:0 0 0 1px #7a1030}.ic.coal{background:#2b2b2f;box-shadow:0 0 0 2px #6a6a72}.ic.iron{background:#c98a5a}.ic.gold{background:#ffd34a}
 .ic.apple{background:#e0352b;border-radius:50%}.ic.pear{background:#c8d84a;border-radius:40% 40% 50% 50%}.ic.orange{background:#ff9a2a;border-radius:50%}.ic.cherry{background:#b0123a;border-radius:50%;transform:scale(.8)}
 .ic.berries{background:#e0413a;border-radius:50%}.ic.feast,.ic.stew,.ic.fishsoup,.ic.shroomsoup,.ic.salad,.ic.mush{border-radius:0 0 50% 50%;box-shadow:0 0 0 2px #5a3a20}
+.ic.ironore{background:#8a6a5a;box-shadow:0 0 0 2px var(--ink),inset 2px 2px 0 #c98a5a}.ic.goldore{background:#8a8470;box-shadow:0 0 0 2px var(--ink),inset 2px 2px 0 #ffd34a}.ic.rubyore{background:#7a6a70;box-shadow:0 0 0 2px var(--ink),inset 2px 2px 0 #e0245e}
 .ic.mushroom{background:#c8463a;border-radius:50% 50% 15% 15%;box-shadow:inset 0 -3px 0 #efe6d2}.ic.shroomsoup{background:#b89068}.ic.opal{background:linear-gradient(135deg,#f4f0ff,#9ae8e0 45%,#f0a8e0);border-radius:30%}
 .ic.feast{background:#ffd34a}.ic.stew{background:#a0522d}.ic.fishsoup{background:#6ab0d8}.ic.salad{background:#e05a7a}.ic.mush{background:#8a8a5a}
 .buffs{display:flex;flex-wrap:wrap;gap:4px}.buffs:empty{display:none}.buffs span{font-size:12px;padding:1px 6px;border:2px solid var(--ink);background:#262d3e;font-variant-numeric:tabular-nums}.ic.beef{background:#c0393f;border-radius:3px}.ic.pork{background:#f0909c;border-radius:3px}.ic.meat{background:#d9636b;border-radius:3px}.ic.cooked{background:#9a5a2e;border-radius:3px}.ic.fish{background:#8ac4e0;border-radius:50% 20% 20% 50%}.ic.bigfish{background:#3f86c0;border-radius:50% 20% 20% 50%;box-shadow:0 0 0 1px #1f4a70}
@@ -263,7 +264,7 @@ body.touch .slot .cost{font-size:9px}
     <h1 id="overTitle">You fell</h1>
     <div class="stats-line" id="overStats"></div>
     <p id="overMsg"></p>
-    <button class="btn" id="againBtn">New island</button>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="againBtn">New island</button><button class="btn ghost" id="overMenu">Quit to main menu</button></div>
   </div>
 </div>
 
@@ -302,7 +303,15 @@ body.touch .slot .cost{font-size:9px}
     <p>Every guardian has fallen and the whole island is free. The sun shines on every biome.</p>
     <div class="stats-line" id="winStats"></div>
     <p class="have">The nights still come, so you can keep playing, build up your camp and hunt the night bosses.</p>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="winKeep">Keep playing</button><button class="btn ghost" id="winNew">New island</button></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="winKeep">Keep playing</button><button class="btn ghost" id="winNew">New island</button><button class="btn ghost" id="winMenu">Quit to main menu</button></div>
+  </div>
+</div>
+<div id="smelt" class="overlay" hidden>
+  <div class="card panel" role="dialog" aria-label="Smelter" style="max-width:520px">
+    <header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="font-family:var(--display);margin:0;font-size:22px;color:var(--ember)">Smelter</h2><button class="btn sm ghost" id="smeltClose">Close</button></header>
+    <p class="have">Raw ore can't be used until it is smelted. Each ore burns <b>1 coal</b> as fuel and comes out as a usable bar or gem.</p>
+    <div id="smeltFuel" class="have"></div>
+    <div id="smeltList" style="display:grid;gap:8px"></div>
   </div>
 </div>
 <div id="forge" class="overlay" hidden>
@@ -373,6 +382,7 @@ const BUILDS=[
   {ob:50,name:'Barracks',cost:{wood:18,stone:16},hp:420,solid:1},
   {ob:51,name:'Watch Tower',cost:{wood:16,stone:8},hp:260,solid:1},
   {ob:52,name:'Cooking Pot',cost:{wood:6,stone:10},hp:110,solid:1},
+  {ob:66,name:'Smelter',cost:{stone:14,wood:6},hp:300,solid:1},
   {ob:58,name:'Forge',cost:{stone:20,iron:6,coal:6},hp:320,solid:1},
   // the rest must be unlocked once at a Builder's Bench (bp = blueprint cost)
   {ob:11,name:'Stone Wall',cost:{stone:4},hp:500,solid:1,bp:{stone:10}},
@@ -398,7 +408,7 @@ const HOMES={42:{name:'House',cap:2,roles:['logger','farmer','miner'],empty:'Nob
   50:{name:'Barracks',cap:3,roles:['soldier'],empty:'No soldiers yet. Barracks fit 3.'},
   51:{name:'Watch Tower',cap:2,roles:['archer'],empty:'No archers yet. A watch tower fits 2.'}};
 const BUILD_TIPS={42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
-  50:'Click it to move in soldiers. Fits 3.',51:'Click it to move in archers. At night they shoot monsters from the top.',52:'Click it to cook 4 ingredients into a special meal with buffs.',58:'Click it to put shards into a weapon and give it an ability move (V).',61:'Fires huge bolts that pierce through monsters, from far away.',62:'Blasts nearby monsters with a ring of fire and sets them burning.',63:'Chills monsters near it so they move at half speed.',64:'Makes wood over time. Pick it up next to it.',65:'Digs up stone (and sometimes coal) over time.',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
+  50:'Click it to move in soldiers. Fits 3.',51:'Click it to move in archers. At night they shoot monsters from the top.',52:'Click it to cook 4 ingredients into a special meal with buffs.',58:'Click it to put shards into a weapon and give it an ability move (V).',66:'Click it to smelt raw iron, gold and ruby into usable bars and gems. Burns 1 coal per ore.',61:'Fires huge bolts that pierce through monsters, from far away.',62:'Blasts nearby monsters with a ring of fire and sets them burning.',63:'Chills monsters near it so they move at half speed.',64:'Makes wood over time. Pick it up next to it.',65:'Digs up stone (and sometimes coal) over time.',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
 const UPGRADES=[
   {id:'heart',name:'Heart Charm',max:3,cost:{gold:2,bones:8},desc:'+20 max health and a full heal.'},
   {id:'lantern',name:'Lantern',max:1,cost:{wood:6,crystal:2},desc:'You glow much brighter at night.'},
@@ -492,7 +502,9 @@ const OBJHP={29:2,30:3,1:5,31:8,2:4,3:6,39:12,4:1,6:1,20:4,21:6,22:6,24:1,53:1,5
 // mushrooms: 53 grows in forests and on grass, 54 glows on cave floors. Walk over them; hit them to pick them. They grow back.
 const MUSH_REGROW=150;
 const LAIR_HP=400, LAIR_R=8;
-const ORE={20:{k:'coal'},21:{k:'iron'},22:{k:'gold'},39:{k:'ruby'},55:{k:'opal'}};
+// iron, gold and ruby come out of the rock raw: smelt them at a Smelter (1 coal each) to make usable bars and gems
+const ORE={20:{k:'coal'},21:{k:'ironore'},22:{k:'goldore'},39:{k:'rubyore'},55:{k:'opal'}};
+const SMELT={ironore:'iron',goldore:'gold',rubyore:'ruby'};
 // ---------- biomes ----------
 // S.bio[i] = which biome a surface tile is in (0 = sea / cave). The main island: a calm Meadow around camp, ringed by
 // Forest, Desert, Swamp and Tundra. The outer islands are the hardest: Mushroom Isle, Volcanic Wastes and Haunted Isle.
@@ -634,9 +646,9 @@ const BASES={
   roost: {name:'Bat Roost',   guards:['bat','bat','zombie'],tower:36,towers:4,hut:34,huts:1,wall:0,msg:'Roosts keep releasing bats. Smash them first.'},
   hollow:{name:'Witch Hollow',guards:['cursed','skeleton'],tower:35,towers:3,hut:38,huts:2,wall:33,gaps:3,gapW:.45,msg:'Hex totems fire cursed orbs.'},
 };
-const RES_COL={wood:'#b07a43',stone:'#9ea3ab',coal:'#3a3a40',iron:'#c98a5a',gold:'#ffd34a',crystal:'#86dcff',ruby:'#e0245e',opal:'#c8f0ea',bones:'#efe9d8',berries:'#e0413a',meat:'#d9636b',cooked:'#9a5a2e',fish:'#8ac4e0',bigfish:'#3f86c0',
+const RES_COL={wood:'#b07a43',stone:'#9ea3ab',coal:'#3a3a40',iron:'#c98a5a',gold:'#ffd34a',crystal:'#86dcff',ruby:'#e0245e',opal:'#c8f0ea',ironore:'#8a6a5a',goldore:'#b8a050',rubyore:'#9a3a52',bones:'#efe9d8',berries:'#e0413a',meat:'#d9636b',cooked:'#9a5a2e',fish:'#8ac4e0',bigfish:'#3f86c0',
   apple:'#e0352b',pear:'#c8d84a',orange:'#ff9a2a',cherry:'#b0123a',mushroom:'#c8463a',shroomsoup:'#b89068',beef:'#c0393f',pork:'#f0909c',feast:'#ffd34a',stew:'#a0522d',fishsoup:'#6ab0d8',salad:'#e05a7a',mush:'#8a8a5a'};
-const RES_KEYS=['wood','stone','coal','iron','gold','crystal','ruby','opal','bones'];
+const RES_KEYS=['wood','stone','coal','ironore','iron','goldore','gold','crystal','rubyore','ruby','opal','bones'];
 const FOOD_KEYS=['berries','fish','bigfish','meat','cooked','apple','pear','orange','cherry','mushroom','beef','pork','feast','stew','fishsoup','shroomsoup','salad','mush'];
 // hunting: cows give beef, pigs give pork, the rest give raw meat. Cook any of them by a fire.
 const MEAT_OF={cow:'beef',pig:'pork'};
@@ -660,9 +672,9 @@ function mealFor(items){const n={meat:0,fish:0,fruit:0,shroom:0};for(const k of 
 // food: [how much it fills you, health it gives]. Eat (F) picks the first one you have, in this order (apples late: horses love them).
 const FOOD_VAL={cooked:[40,15],berries:[12,4],cherry:[10,6],orange:[16,4],pear:[14,3],fish:[10,2],mushroom:[9,5],apple:[14,3],meat:[15,0],beef:[18,0],pork:[16,0],bigfish:[25,4],
   feast:[100,60],stew:[70,40],fishsoup:[55,35],shroomsoup:[50,45],salad:[45,30],mush:[35,15]};// meals last: F eats plain food first
-const RES_NAME={feast:'Camp Feast',stew:'Hearty Stew',fishsoup:'Fish Soup',shroomsoup:'Mushroom Soup',mushroom:'mushrooms',salad:'Fruit Salad',mush:'Mystery Mush',beef:'raw beef',pork:'raw pork',meat:'raw meat',cooked:'cooked meat',fish:'fish',bigfish:'big fish'};
+const RES_NAME={ironore:'iron ore',goldore:'gold ore',rubyore:'raw ruby',feast:'Camp Feast',stew:'Hearty Stew',fishsoup:'Fish Soup',shroomsoup:'Mushroom Soup',mushroom:'mushrooms',salad:'Fruit Salad',mush:'Mystery Mush',beef:'raw beef',pork:'raw pork',meat:'raw meat',cooked:'cooked meat',fish:'fish',bigfish:'big fish'};
 ELEM_KEYS.forEach(k=>{RES_NAME[k+'shard']=ELEMS[k].name+' Shard';RES_COL[k+'shard']=ELEMS[k].col});
-const ABBR={wood:'w',stone:'s',coal:'c',iron:'i',gold:'g',crystal:'cr',ruby:'r',opal:'o',bones:'b',berries:'be'};
+const ABBR={wood:'w',stone:'s',coal:'c',iron:'i',gold:'g',crystal:'cr',ruby:'r',opal:'o',bones:'b',berries:'be',ironore:'io',goldore:'go',rubyore:'ro'};
 
 // ---------- noise ----------
 function h2(x,y,s){let h=(Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,982451653))|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296}
@@ -870,7 +882,7 @@ function newGame(seed,roster,meId,client){
   S={...w,seed,time:.05,day:1,kills:0,spawnT:2,mons:[],proj:[],parts:[],texts:[],drops:[],regrow:[],animals:[],
     visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
     phase:'day',notified:{},shake:0,revealT:0,mmT:0,mmDirty:true,lightsDirty:true,lights:[],towers:[],farms:[],
-    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1},vill:[],houses:[],
+    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1,66:1},vill:[],houses:[],
     tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],fruitT:[],vfx:[],
     fireIdx:(H/2)*W+W/2,fireLv:1,fireXp:0,
     cam:{x:0,y:0},over:false,exCount:0,hudT:0,tileHit:{i:-1,t:0},hintStep:0,hintT:3};
@@ -1336,6 +1348,13 @@ function drawObj(c,ob,x,y,hpr,variant){
       if(free){c.fillStyle='#ff9ab0';for(const [fx,fy] of [[2,24],[30,22],[-2,18],[34,26],[10,30],[24,30]])c.fillRect(x+fx,y+fy,3,3)}// flowers around a freed altar
       else{c.fillStyle=`rgba(60,20,80,${.25+pu*.2})`;ell(c,x+16,y+21,22+pu*4,7)}// dark aura while its guardian lives
       break;}
+    case 66: {// smelter: a round brick furnace with a tall chimney, molten metal pouring into a mould
+      const pu=(Math.sin(now*6+(variant||0))+1)/2;c.fillStyle='rgba(0,0,0,.28)';ell(c,x+16,y+29,15,4);
+      c.fillStyle='#8a4a32';c.beginPath();c.moveTo(x+3,y+28);c.lineTo(x+5,y+4);c.quadraticCurveTo(x+16,y-6,x+27,y+4);c.lineTo(x+29,y+28);c.fill();
+      c.fillStyle='#a85a3a';for(let k=0;k<4;k++)for(let j=0;j<3;j++)c.fillRect(x+6+j*8+(k%2)*4,y+6+k*5,6,2);
+      c.fillStyle='#5a5e66';c.fillRect(x+20,y-14,6,16);c.fillStyle='#6f737b';c.fillRect(x+19,y-16,8,3);c.fillStyle=`rgba(200,200,210,${.3+pu*.2})`;circ(c,x+23,y-20-pu*4,3);circ(c,x+26,y-27-pu*3,2.5);
+      c.fillStyle='#2a1810';c.beginPath();c.ellipse(x+15,y+20,7,6,0,Math.PI,0);c.fill();c.fillRect(x+8,y+20,14,6);c.fillStyle=`rgb(255,${130+pu*80|0},40)`;c.fillRect(x+10,y+19,10,7);c.fillStyle='#ffe08a';c.fillRect(x+12,y+21+pu,6,2);
+      c.fillStyle='#ff9a2a';c.fillRect(x+21,y+22,2,5);c.fillStyle='#3a3d44';c.fillRect(x+19,y+26,10,3);c.fillStyle='#ffb84a';c.fillRect(x+20,y+26,7,1);break;}
     case 58: {// forge: a stone furnace with a glowing mouth, and an anvil in front
       const pu=(Math.sin(now*5+(variant||0))+1)/2;c.fillStyle='rgba(0,0,0,.28)';ell(c,x+16,y+29,16,4);
       c.fillStyle='#5d6068';c.fillRect(x+3,y-2,22,30);c.fillStyle='#6f737b';for(let k=0;k<5;k++)c.fillRect(x+3+(k%2)*5,y+k*6,22-(k%2)*5,2);
@@ -1834,7 +1853,7 @@ function toolIcon(t,size=32){const c=document.createElement('canvas');c.width=si
   if(t.kind==='axe'){x.fillStyle=hc;x.fillRect(2,-12,8,10);x.fillRect(8,-14,3,14);x.fillStyle=dk;x.fillRect(2,-12,2,10)}
   else{x.fillStyle=hc;x.beginPath();x.moveTo(-13,-6);x.quadraticCurveTo(0,-15,13,-6);x.lineTo(11,-4);x.quadraticCurveTo(0,-10,-11,-4);x.fill();x.fillStyle=dk;x.fillRect(-3,-11,6,5)}
   return c}
-function objIcon(ob,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);if(ob===17||ob===18||ob===41||ob===42||ob===49||ob===50||ob===51||ob===58||ob===61||ob===62||ob===63||ob===64||ob===65){x.translate(5,ob===42||ob===49||ob===50||ob===58||ob===61||ob===62||ob===64||ob===65?9:ob===63?20:ob===51?24:14);x.scale(.68,.68)}drawObj(x,ob,0,ob===12?2:0,1,0);return c}
+function objIcon(ob,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);if(ob===17||ob===18||ob===41||ob===42||ob===49||ob===50||ob===51||ob===58||ob===61||ob===62||ob===63||ob===64||ob===65||ob===66){x.translate(5,ob===42||ob===49||ob===50||ob===58||ob===66||ob===61||ob===62||ob===64||ob===65?9:ob===63?20:ob===51?24:14);x.scale(.68,.68)}drawObj(x,ob,0,ob===12?2:0,1,0);return c}
 function costStr(c){return Object.entries(c).map(([k,v])=>v+ABBR[k]).join(' ')}
 function costLong(c){return Object.entries(c).map(([k,v])=>v+' '+k).join(', ')}
 // in-game buttons must not keep keyboard focus, or Space would click them again
@@ -1925,6 +1944,23 @@ function cookPot(i,items){
   if(!hasCost(need)){toast("You don't have those ingredients any more.",2);sfx('deny');return}
   pay(need);const m=mealFor(items);S.res[m]++;const x=(i%W)*T+16,y=(i/W|0)*T+10;puff(x,y-6,'#f4f1ea',14,60,-60,4,.9);puff(x,y,MEALS[m].col,8,70,-40,3,.6);sfx('craft');
   ftext(x,y-24,MEALS[m].name+'!',MEALS[m].col);toast(MEALS[m].name+' is ready! It is in your inventory ('+(isTouch?'Bag':'E')+').',3)}
+// ---------- the Smelter: raw ore + 1 coal -> a usable bar or gem ----------
+let smeltOpen=-1;
+function openSmelt(i){if(!S||S.over)return;smeltOpen=i;paused=!NET.on;$('smelt').hidden=false;renderSmelt();$('smeltClose').focus()}// MP: doesn't pause co-op
+function closeSmelt(){smeltOpen=-1;paused=false;$('smelt').hidden=true;last=performance.now()}
+function renderSmelt(){if(smeltOpen<0)return;const R=me().inv.res,L=$('smeltList');L.innerHTML='';
+  $('smeltFuel').innerHTML=`<b class="ic coal"></b> Coal (fuel): <b>${R.coal}</b>${R.coal?'':' . Mine coal (dark rocks on the surface) to fuel the smelter.'}`;
+  for(const k in SMELT){const out=SMELT[k],have=R[k],n=Math.min(have,R.coal),row=document.createElement('div');row.className='item';
+    row.innerHTML=`<span></span><div class="meta"><b>${RES_NAME[k][0].toUpperCase()+RES_NAME[k].slice(1)} → ${out[0].toUpperCase()+out.slice(1)}</b><small>You have ${have} ${RES_NAME[k]} and ${R[out]} ${out}.</small></div>`;
+    row.firstChild.appendChild(resIcon(k,40));const bx=document.createElement('div');bx.style.cssText='display:flex;gap:6px';
+    for(const [lbl,cnt] of [['Smelt 1',1],['Smelt all',n]]){const b=document.createElement('button');b.className='btn sm'+(cnt>1||lbl==='Smelt 1'?'':' ghost');b.textContent=lbl+(lbl==='Smelt all'&&n>1?' ('+n+')':'');b.disabled=n<1;noFocus(b);
+      b.onclick=()=>{if(NET.client){netAct(['smelt',smeltOpen,k,cnt]);setTimeout(renderSmelt,300);return}doSmelt(smeltOpen,k,cnt);renderSmelt()};bx.appendChild(b)}
+    row.appendChild(bx);L.appendChild(row)}}
+// runs as the smelting player (MP: the host checks distance and pays from that player's pack)
+function doSmelt(i,k,n){if(S.o[i]!==66||!SMELT[k])return;const p=S.player,x=(i%W)*T+16,y=(i/W|0)*T+16;if(Math.hypot(p.x-x,p.y-y)>6*T)return;
+  n=Math.max(0,Math.min(n|0,S.res[k],S.res.coal,99));if(!n){toast(S.res.coal?'No '+RES_NAME[k]+' to smelt.':'You need coal to fuel the smelter.',2);sfx('deny');return}
+  S.res[k]-=n;S.res.coal-=n;S.res[SMELT[k]]+=n;puff(x,y-4,'#ff9a2a',10+n,80,-60,3,.6);puff(x+7,y-26,'#c8c8d0',6,40,-40,4,.9);sfx('fuel');sfx('craft');
+  ftext(x,y-30,'+'+n+' '+SMELT[k],RES_COL[SMELT[k]]);if(!S.notified.smelted){S.notified.smelted=1;toast('Smelted! Now you can use it to craft.',2.5)}}
 // ---------- the Forge ----------
 let forgeOpen=-1,forgeW=0,forgeE=null;
 function openForge(i){if(!S||S.over)return;forgeOpen=i;forgeW=S.weapon;forgeE=null;paused=!NET.on;$('forge').hidden=false;renderForge();$('forgeClose').focus()}// MP: doesn't pause co-op
@@ -2179,8 +2215,8 @@ const TUT=[
     t:'Build a Crafting Table: tap Build, pick the table, then tap the ground near you. Tap Build again to stop.',done:s=>s.tut.table},
   {k:'Step away, then stand right next to the table and face it (point your mouse at it). The crafting menu opens by itself.',
     t:'Step away, then stand right next to the table and walk toward it so you face it. The crafting menu opens by itself.',done:s=>s.tut.opened,target:'table'},
-  {k:'Make a Stone Pickaxe at the table (4 wood, 6 stone). Each pickaxe mines the next ore: stone mines coal and iron, iron mines gold, gold mines crystal.',
-    t:'Make a Stone Pickaxe at the table (4 wood, 6 stone). Each pickaxe mines the next ore: stone mines coal and iron, iron mines gold, gold mines crystal.',done:s=>s.tools.pick>=2,target:'rock'},
+  {k:'Make a Stone Pickaxe at the table (4 wood, 6 stone). Each pickaxe mines the next ore: stone mines coal and iron, iron mines gold, gold mines crystal. Raw iron, gold and ruby must be smelted at a Smelter, with coal as fuel.',
+    t:'Make a Stone Pickaxe at the table (4 wood, 6 stone). Each pickaxe mines the next ore: stone mines coal and iron, iron mines gold, gold mines crystal. Raw iron, gold and ruby must be smelted at a Smelter, with coal as fuel.',done:s=>s.tools.pick>=2,target:'rock'},
   {k:'Watch your food bar! Hunt a cow, pig, sheep or chicken to get meat.',t:'Watch your food bar! Hunt a cow, pig, sheep or chicken to get meat.',
     done:s=>s.res.meat+s.res.beef+s.res.pork+s.res.cooked>=1||s.tut.ate,target:'animal'},
   {k:'Stand next to the campfire. Your meat cooks by itself. Then press F to eat it.',t:'Stand next to the campfire. Your meat cooks by itself. Then tap Eat.',done:s=>s.tut.ate,target:'fire'},
@@ -2895,6 +2931,7 @@ function harvest(i){
       toast((tr?tr.name:ROCK_NAME[ob])+' needs a '+TIER_NAME[need]+(tr?' Axe':' Pickaxe')+' or better. Craft tools with '+(isTouch?'Craft.':'C.'),3)}return}
   const power=TOOL_POW[have],amt=Math.min(power,S.hp[i]);S.hp[i]-=power;
   const col=tr?'#6b4428':ob===2?'#9ea3ab':ORE[ob]?RES_COL[ORE[ob].k]:'#86dcff';puff(x,y,col,5,80,200,3,.4);if(tr)puff(x,y-8,'#3f8a44',3,60,150,3,.5);sfx(tr?'chop':'mine');
+  if(SMELT[(ORE[ob]||{}).k]&&!S.notified.smelt){S.notified.smelt=1;toast('Raw '+RES_NAME[ORE[ob].k]+'! Ore has to be smelted before you can use it. Build a Smelter (build mode) and smelt it with coal as fuel.',6)}
   if(tr)drop(x,y,'wood',Math.ceil(amt*tr.wood));else if(ob===2)drop(x,y,'stone',amt);else if(ob===39||ob===55)drop(x,y,ORE[ob].k,Math.max(1,Math.round(amt/4)));else if(ORE[ob])drop(x,y,ORE[ob].k,amt);
   if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;
     if(SHARD_OF[ob]&&Math.random()<SHARD_CHANCE){const el=SHARD_OF[ob],E=ELEMS[el];drop(x,y,el+'shard',1);puff(x,y-8,E.col,14,90,-40,3,.7);ftext(x,y-34,E.name+' Shard!',E.col);sfx('craft');
@@ -3202,6 +3239,7 @@ function rebuildLights(){
     else if(o===59){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+8,r:2.4*T,fire:false})}
     else if(o===60){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+8,r:5*T,fire:true,safe:8*T})}// a freed altar: big light, and monsters won't spawn near it
     else if(o===62){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+8,r:2.4*T,fire:true,safe:3*T})}// the flame turret's pilot light
+    else if(o===66){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+18,r:2.4*T,fire:true,safe:3.5*T})}// the smelter's furnace glows
     else if(o===58){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+18,r:2.6*T,fire:true,safe:4*T})}// the forge's furnace glows
     else if(o===54){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+20,r:1.5*T,fire:false})}// glowing cave mushrooms
     else if(o===7||o===12||o===3||o===16||o===18||(o===39&&S.cid[i])){const x=(i%W)*T+16,y=(i/W|0)*T+16;
@@ -3225,7 +3263,7 @@ function readLocalInput(p,dt){
   else I.aim=p.aim;
   I.atk=(ptr.down||ptr.tap||keys.has(' ')||touchAtk)?1:0;
   I.place=S.build&&(ptr.down||ptr.tap)?tileAtWorld(wx,wy):-1;
-  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen||potOpen>=0||forgeOpen>=0);
+  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen||potOpen>=0||forgeOpen>=0||smeltOpen>=0);
   if(!S.over&&dt>0)ptr.tap=false;
 }
 // MP: what used to be the player part of update(), now run once per player (S.player = that player)
@@ -3659,6 +3697,7 @@ function updateHud(dt){
     $('tSkill').classList.toggle('on',!!M&&!(q.abilT>0));$('tGuard').classList.toggle('on',!!A&&!(q.armT>0))}
   if(potOpen>=0&&NET.on){S.potT=(S.potT||0)-.1;if(S.potT<=0){S.potT=.8;renderPot()}}
   if(forgeOpen>=0&&NET.on){S.forgeT=(S.forgeT||0)-.1;if(S.forgeT<=0){S.forgeT=.8;renderForge()}}
+  if(smeltOpen>=0&&NET.on){S.smeltT=(S.smeltT||0)-.1;if(S.smeltT<=0){S.smeltT=.6;renderSmelt()}}
   if(invOpen&&NET.on){S.invT=(S.invT||0)-.1;if(S.invT<=0){S.invT=.6;renderInv()}}
   $('foodFill').style.width=p.food+'%';$('foodTxt').textContent=p.food<=0?'Starving!':'Food '+Math.ceil(p.food);
   {const L=layerOf(me()),bi=L?0:bioAt(me().x,me().y),B=BIOMES[bi],fr=bi&&isFreed(bi),tot=(S.guards||[]).length;
@@ -3667,7 +3706,7 @@ function updateHud(dt){
   updateHotbarAfford();
   // walking up to a guardian altar pops up the summon screen (once each time you come close)
   {const q=me();let near=null;if(S.guards&&!q.dead&&!layerOf(q))for(const G of S.guards){if(S.o[G.i]!==59)continue;if(Math.hypot(q.x-((G.i%W)*T+16),q.y-((G.i/W|0)*T+16))<3.2*T)near=G}
-    if(near&&S.sumSeen!==near.i&&$('summon').hidden&&!S.mons.some(m=>guardOf(m)===near.b&&!m.dead)&&!invOpen&&potOpen<0&&forgeOpen<0&&$('craft').hidden&&$('house').hidden){S.sumSeen=near.i;openSummon(near.b)}
+    if(near&&S.sumSeen!==near.i&&$('summon').hidden&&!S.mons.some(m=>guardOf(m)===near.b&&!m.dead)&&!invOpen&&potOpen<0&&forgeOpen<0&&smeltOpen<0&&$('craft').hidden&&$('house').hidden){S.sumSeen=near.i;openSummon(near.b)}
     if(!near)S.sumSeen=-1}
   // the boss bar shows the nearest boss on your layer (guardians far away don't count)
   const boss=(()=>{const q=me(),L=layerOf(q);let b=null,bd=26*T;for(const m of S.mons)if(m.type==='boss'&&!m.dead&&layerOf(m)===L){const d=Math.hypot(m.x-q.x,m.y-q.y);if(d<bd){bd=d;b=m}}return b})();
@@ -3761,6 +3800,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
     else if(k==='craft'){const L=document.createElement('div');renderCraft(L,document.createElement('div'));const b=L.querySelector('button[data-k="'+key(a[1])+'"]');if(b&&!b.disabled)b.onclick()}
     else if(k==='abil')useAbility();
     else if(k==='summon')summonGuard(a[1]|0);
+    else if(k==='smelt')doSmelt(a[1]|0,key(a[2]),a[3]|0);
     else if(k==='armab')useArmorAbility();
     else if(k==='forge'){const i=a[1]|0;if(S.o[i]!==58||!near(i,6))return;forgeWeapon(i,a[2]|0,key(a[3]))}
     else if(k==='pot'){const i=a[1]|0;if(S.o[i]!==52||!near(i,6))return;cookPot(i,(Array.isArray(a[2])?a[2]:[]).slice(0,4).map(String))}
@@ -3942,8 +3982,9 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();if(!S||!started)return;
   // holding a key must not toggle build mode, open menus or burn wood over and over
   if(e.repeat&&!(k===' '||k.startsWith('arrow')||'wasd'.includes(k)))return;
-  if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(potOpen>=0)closePot();else if(forgeOpen>=0)closeForge();else if(S.build)toggleBuild();return}
+  if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(potOpen>=0)closePot();else if(forgeOpen>=0)closeForge();else if(smeltOpen>=0)closeSmelt();else if(S.build)toggleBuild();return}
   if(forgeOpen>=0)return;
+  if(smeltOpen>=0){if(k==='escape'||k==='e')closeSmelt();return}
   if(!$('summon').hidden){if(k==='escape'||k==='e')closeSummon();return}
   if(invOpen){if(k==='e'||k==='i'||k==='tab'){e.preventDefault();closeInv()}return}
   if(potOpen>=0){if(k==='e'){closePot();openInv()}return}
@@ -3978,6 +4019,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'){if(e.button===2){if(S.build)removeAt(i);else ptr.block=true;return}if(e.button!==0)return}
   else if(S.build&&isBuilt(i)){removeAt(i);return}
   // clicking a house (or its roof) opens the villager menu
+  if(!S.build&&i>=0&&S.o[i]===66){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openSmelt(i);else toast('Walk closer to the smelter.',1.5);return}
   if(!S.build&&i>=0&&S.o[i]===58){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openForge(i);else toast('Walk closer to the forge.',1.5);return}
   if(!S.build&&i>=0&&S.o[i]===52){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openPot(i);else toast('Walk closer to the pot to cook.',1.5);return}
   if(!S.build&&i>=0){const hi=HOMES[S.o[i]]?i:(i+W<W*H&&HOMES[S.o[i+W]]?i+W:-1);
@@ -4013,6 +4055,10 @@ noFocus($('tRaft'));noFocus($('tFish'));
 for(const id of ['eatBtn','fuelBtn','tBuild','tCraft','tSwap','tEat','tFuel'])noFocus($(id));
 $('tFuel').addEventListener('click',()=>{if(S&&!paused)useKey()});
 $('tInv').addEventListener('click',()=>{if(S&&!paused)openInv()});noFocus($('tInv'));
+// quit to the title screen (in co-op this also leaves the game)
+function quitToMenu(){try{if(window.Net)Net.close()}catch(e){}location.href=location.pathname}
+$('overMenu').addEventListener('click',quitToMenu);$('winMenu').addEventListener('click',quitToMenu);
+$('smeltClose').addEventListener('click',closeSmelt);$('smelt').addEventListener('pointerdown',e=>{if(e.target===$('smelt'))closeSmelt()});
 $('sumClose').addEventListener('click',closeSummon);$('summon').addEventListener('pointerdown',e=>{if(e.target===$('summon'))closeSummon()});
 $('sumGo').addEventListener('click',()=>{const b=sumOpen;if(!b)return;if(NET.client)netAct(['summon',b]);else summonGuard(b);closeSummon()});
 $('winKeep').addEventListener('click',()=>{$('win').hidden=true;paused=false;last=performance.now()});$('winNew').addEventListener('click',()=>{$('win').hidden=true;start()});

@@ -135,6 +135,10 @@ Craft armor at a Crafting Table (C). You always wear your best armor once it's m
 
 In co-op, armor belongs to whoever made it, and a belt in your own color shows over it.
 
+## Smelting
+
+Iron, gold and ruby come out of the rock **raw** (iron ore, gold ore, raw ruby) and can't be used until you smelt them. Build a **Smelter** (14 stone, 6 wood, unlocked from the start), click it, and smelt: each ore burns **1 coal** as fuel and comes out as a usable bar or gem. Mine coal from the dark rocks on the surface. Miner villagers bring back raw ore too. (Loot from chests, monsters and bosses is already usable.)
+
 ## Shards, the Forge and ability moves
 
 Every ore rock you finish mining has a 1 in 4 chance to drop a **shard** (miner villagers find them too). Build a **Forge** (20 stone, 6 iron, 6 coal), click it, pick a weapon and a shard, and put in **3 shards**: the weapon takes that element (for example a *Water Iron Sword*). Hold it and press **V** (or the **Skill** button) for its ability move. Forging again with a different shard swaps the element.
@@ -197,6 +201,7 @@ Hunting: cows give **beef**, pigs give **pork**, other animals give raw meat. Co
 In co-op:
 - **Shared:** the campfire, buildings and blueprints.
 - **Your own:** everything you carry (wood, stone, ore, food...), plus weapons, tools, shield, raft and fishing rod. You pick up what you gather, and you build and craft with your own items. Villagers belong to whoever hired them: they eat from and bring loot to that player.
+- **Quit:** the death and victory screens have a **Quit to main menu** button.
 - **Death:** if you fall during the day, you wake up at the campfire at dusk. If you fall at night, you wake up at dawn. (During eternal night you wake up after 45 seconds.) The game ends only if everyone is down at the same time.
 - **Menus:** crafting and house menus don't pause the game.
 - **Bolt:** the tutorial bot is off in co-op.
