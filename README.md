@@ -20,7 +20,8 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | WASD | Move |
 | Click / Space | Attack, gather and hunt |
 | Q | Dash: a quick burst where you are moving (or aiming). Nothing can hurt you mid-dash |
-| Mouse wheel / 1-9 | Switch weapon |
+| Mouse wheel / 1-9, 0 | Switch weapon, or eat the food in that hotbar slot |
+| Drag hotbar slots | Reorder them. Drag food from the inventory (I) onto the hotbar, or off it to remove it. Weapons appear once crafted. |
 | Shift / Right-click | Block with your shield |
 | B | Build mode |
 | C | Craft |
