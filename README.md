@@ -19,6 +19,8 @@ Play **solo**, or **online co-op with 2–4 friends**.
 |---|---|
 | WASD | Move |
 | Click / Space | Attack, gather and hunt |
+| Q | Dash: a quick burst where you are moving (or aiming). Nothing can hurt you mid-dash |
+| Mouse wheel / 1-9 | Switch weapon |
 | Shift / Right-click | Block with your shield |
 | B | Build mode |
 | C | Craft |
@@ -142,7 +144,7 @@ Iron, gold and ruby come out of the rock **raw** (iron ore, gold ore, raw ruby) 
 
 ## Shards, the Forge and ability moves
 
-Every ore rock you finish mining has a 1 in 4 chance to drop a **shard** (miner villagers find them too). Build a **Forge** (20 stone, 6 iron, 6 coal), click it, pick a weapon and a shard, and put in **3 shards**: the weapon takes that element (for example a *Water Iron Sword*). Hold it and press **V** (or the **Skill** button) for its ability move. Forging again with a different shard swaps the element.
+Every ore rock you finish mining has a small chance (about 1 in 12) to drop a **shard** (miner villagers find them too). Build a **Forge** (20 stone, 6 iron, 6 coal), click it, pick a weapon and a shard, and put in **one shard**: the weapon takes that element (for example a *Water Iron Sword*). Hold it and press **V** (or the **Skill** button) for its ability move. Forging again with a different shard swaps the element.
 
 | Ore | Shard | Weapon | Ability move (V) | Ready again after |
 |---|---|---|---|---|
@@ -152,6 +154,8 @@ Every ore rock you finish mining has a 1 in 4 chance to drop a **shard** (miner 
 | Crystal | Water | Water ... | **Tidal Wave**: a wave rolls forward through monsters and washes them away | 7 s |
 | Ruby | Life | Life ... | **Healing Bloom**: heals you, your friends and villagers nearby. Its hits also heal you a little | 16 s |
 | Opal | Void | Void ... | **Shadow Dash**: dash forward through monsters, hurting all of them. Nothing can hit you mid-dash | 6 s |
+
+**Forged weapons also change every normal hit**: they swing with a trail in their element's color, and each hit adds an effect. Fire sets monsters burning, Earth knocks them far back (sometimes stunning them), Storm sparks to a nearby monster, Water chills them (half speed), Life heals you a little, and Void can land critical hits. Bows and staffs carry the element on their shots too.
 
 Abilities hit harder with stronger weapons. Shard weapons glow in their element's color, and the ability's countdown shows under your food bar. Every move has its own animation (rings of fire, cracking ground with lava, jagged lightning, meteors falling from the sky, a spinning whirlpool, blooming petals, void afterimages...), and they glow in the dark.
 
