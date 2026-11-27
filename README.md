@@ -69,7 +69,7 @@ They sometimes drop a shard of their biome's element.
 
 ### Guardians: free the island to win
 
-Every biome has a **guardian** sleeping at a stone altar, marked by a tall beam of light in the biome's color. When you're in a biome, a small arrow around you points to its altar, and altars you've seen show on the minimap (purple diamonds). Getting close gives you a warning; step right up to the altar and its guardian wakes, day or night. If everyone runs far away, it goes back to sleep and heals.
+Every biome has a **guardian** sleeping at a stone altar, marked by a tall beam of light in the biome's color. When you're in a biome, a small arrow around you points to its altar, and altars you've seen show on the minimap (purple diamonds). Walk up to an altar and a shrine screen shows the guardian, its signature attack and the **ores you must offer to summon it** (iron and coal for Bramblejaw, up to opal and ruby for the Lich King). Press Summon when you are ready; it wakes day or night. If everyone runs far away, it goes back to sleep and heals.
 
 **Guardians are hard.** They arrive with a pack of minions, hit hard, barely flinch from knockback and shake off stuns quickly, and they heal if you stop hitting them for a while. At half health they become **enraged**: faster, stronger, quicker special attacks and a second wave of minions. Bring good gear, food and shard abilities, and keep moving. In co-op every extra player gives them 60% more health. Night bosses are tougher now too, and rage the same way.
 
@@ -86,7 +86,7 @@ Every biome has a **guardian** sleeping at a stone altar, marked by a tall beam 
 
 Beat a guardian and its biome is **freed**: its monsters are no tougher than the Meadow's, the extra monsters, hunger, mud and gloom go away, and the altar becomes a golden beacon that lights the area and keeps monsters from spawning near it. Guardians drop shards, gold and gems, and give +10 max health. The HUD shows how many biomes you've freed. **Free all 8 to beat the game!** You can keep playing afterwards.
 
-**Opal** is the rarest ore. It's only deep in caves, mostly the ones under the outer islands, and needs the Crystal Pickaxe. Use it for **Opal Armor** (takes 70% off every hit) and the **Opal Blade** (85 damage).
+**Ruby** is found in every cave, including the main island's. **Opal** is the rarest ore and only exists on the small outer islands: deep in their caves, plus a few rare opal rocks on their surface. It and needs the Crystal Pickaxe. Use it for **Opal Armor** (takes 70% off every hit) and the **Opal Blade** (85 damage).
 
 **Mushrooms** grow on the ground in forests, swamps and on Mushroom Isle, and glowing ones on cave floors. Hit them to pick them; they grow back. Eat them, or put 2+ in a Cooking Pot for **Mushroom Soup** (Regen and Tough).
 
@@ -98,6 +98,18 @@ Beat a guardian and its biome is **freed**: its monsters are no tougher than the
   - **The surface while you're below:** night monsters and bosses only come for players on the surface. While you're down a cave, surface monsters head for your camp instead.
 - **Fruit trees:** apple, pear, orange and cherry trees. Hit one to shake its fruit down; it grows more later. Fruit is food.
 - **Horses:** wild horses graze on open grass. Feed one 1-3 apples (X next to it) to tame it, then press X to ride. Horses run much faster than you walk. Press X to get off, and your horse waits where you left it. In co-op, a tamed horse belongs to whoever tamed it. If one of your soldiers or archers has borrowed your horse, press X next to it to take it back.
+
+### More buildings (unlock them at a Builder's Bench)
+
+| Building | What it does |
+|---|---|
+| Ballista | Fires huge bolts that pierce several monsters, from 12 tiles away |
+| Flame Turret | Blasts monsters near it with a ring of fire and sets them burning |
+| Frost Tower | Chills monsters within 5 tiles so they move at half speed |
+| Sawmill | Makes 3 wood every 25 seconds |
+| Quarry | Makes 3 stone (sometimes coal) every 30 seconds |
+
+Guardians each have their own look (Bramblejaw's thorn crown, the Druid's antlers, the Pharaoh's headdress, the Witch's hat, the Frost Queen's ice crown, the Titan's mushrooms, the Tyrant's fire crown, the Lich King's crown and floating crystal) and a signature attack: thorn rings, root traps, a sandstorm, poison pools, ice spikes, spore bombs, meteor rain, or a bone prison with life drain. Their minions come from their own biome.
 
 ## Villagers
 

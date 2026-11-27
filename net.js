@@ -58,6 +58,8 @@ window.NFC_CONFIG = {
     peer.on('error', e => {
       // that room code is taken: try another
       if (e.type === 'unavailable-id' && tries < 5) { peer.destroy(); Net.host(h, tries + 1); return; }
+      // the free matchmaking server dropped us mid-game: players stay connected, so just quietly reconnect
+      if (/network|socket|server-error|disconnected/.test(e.type || '') && Net.code) { setTimeout(() => { try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (_) {} }, 2000); return; }
       h.onError && h.onError(e);
     });
     // lost the signalling server (not the players): reconnect so new players can still join
