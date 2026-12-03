@@ -25,7 +25,7 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | Drag hotbar slots | Reorder them. Drag food from the inventory (I) onto the hotbar, or off it to remove it. Weapons appear once crafted. |
 | Shift / Right-click | Block with your shield |
 | B | Build mode |
-| C | Craft |
+| C | Craft. Click (or tap) a Crafting Table or Builder's Bench next to you to use it, like the Smelter, Forge and Cooking Pot |
 | E / I / Tab | Inventory (eat a chosen food or meal, switch weapons, see your gear) |
 | V | Ability move of a shard weapon (made at a Forge) |
 | Z | Armor move of shard armor (made at a Forge) |
@@ -125,6 +125,7 @@ Guardians each have their own look (Bramblejaw's thorn crown, the Druid's antler
 | Watch Tower (fits 2) | Archer | Sleeps by day, shoots monsters from the top of the tower at night. If a tame horse is free nearby, rides out with you instead (faster, 50% more damage) |
 | Stable (fits 1) | Breeder | Catches wild animals (horses too), keeps them in front of the stable and breeds them. When the pen gets crowded, extra animals become beef, pork and meat for your stores. Foals born in the pen are tame and yours to ride |
 | Naturalist Hut (fits 2) | Naturalist | Plants a new tree near the hut about every 30 seconds, which brings the greenhouse gas down. Needs no saplings |
+| Training Yard (fits 3) | Knight | The strongest fighter: lots of health, heavy armor and a big sword that knocks monsters back. Follows War Banner orders |
 
 ## Armor
 
@@ -183,6 +184,43 @@ Abilities hit harder with stronger weapons. Shard weapons glow in their element'
 | Water | 25% slower hunger | **Healing Rain**: heal 8 health a second for 5 s | 24 s |
 | Life | Heal 1 health a second | **Second Wind**: heal half your health at once | 40 s |
 | Void | 15% chance to dodge a hit | **Phase Shift**: nothing can hurt you for 3 s | 25 s |
+
+## Game modes
+
+Pick one on the title screen.
+
+| Mode | What it is |
+|---|---|
+| Survival | The normal game: survive the nights, beat the guardians and free the island. Choose Easy, Medium or Hard |
+| Peaceful | No monsters at all: no night waves, no cave or biome monsters, no lair guards or night bosses. Guardians still wait at their altars, and only fight if you summon them, so you can still win |
+| Versus | Fight a bot on the same island. Choose its level: Easy, Medium, Hard or Death |
+
+### Versus
+
+The bot has its own camp far across the island (the blinking red dot on the minimap): a big red campfire behind a spiked palisade with four gates, enemy towers that shoot arrows, and war tents (barracks).
+
+- **Raids:** every couple of minutes the bot sends raiders to your campfire. The raids grow over time and add archers, then knights, then battering rams that smash walls. More barracks alive means bigger raids, and barracks keep guards at home.
+- **Your campfire has health** (shown under the meters). Raiders and rams attack it. Adding wood repairs it. If it is destroyed, the bot wins.
+- **Win** by burning the enemy campfire. Hit it yourself, or build an army: Barracks (soldiers), a Training Yard (knights) and Watch Towers (archers), then click a **War Banner** and choose **Attack the enemy camp**. Your army marches over, fights the bot's soldiers, smashes its towers and walls, then the campfire.
+- In Versus the night monsters are much weaker and fewer, and your fighters never sleep.
+
+| Bot | Raids every | First raid | Campfire | Towers | What it sends |
+|---|---|---|---|---|---|
+| Easy | ~3 min | ~4 min | 1500 | 2 | Small raids, archers later |
+| Medium | ~2 min | ~3.5 min | 2600 | 3 | Archers, then knights and rams |
+| Hard | ~1.7 min | 3 min | 4000 | 4 | Archers from the start, knights soon |
+| Death | ~1.2 min | 2.3 min | 6500 | 6 | Big raids, knights and rams early, rebuilds its towers |
+
+Versus works in online co-op too: all players are on the same team against the bot.
+
+## New buildings
+
+| Building | What it does |
+|---|---|
+| War Banner | Click it to give your soldiers, knights and archers orders: **Follow me**, **Guard this banner** (day and night), or **Attack the enemy camp** (Versus) |
+| Training Yard | Houses 3 knights (unlock at a Builder's Bench) |
+| Well | Heals anyone standing next to it, and puts out burning trees within 8 tiles |
+| Windmill | Makes 2 bread every 35 seconds (unlock at a Builder's Bench). Bread fills 30 food |
 
 ## Greenhouse gas and natural disasters
 
