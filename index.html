@@ -501,6 +501,7 @@ const MT={
   raidarcher:{hp:42,speed:60,dmg:8,r:10,wall:8,drop:[1,2],army:1,shoot:1,name:'Raider Archer'},
   raidknight:{hp:170,speed:52,dmg:18,r:12,wall:40,drop:[3,4],army:1,name:'Enemy Knight'},
   ram:{hp:300,speed:34,dmg:0,r:15,wall:110,drop:[2,3],army:1,ram:1,name:'Battering Ram'},
+  botworker:{hp:40,speed:58,dmg:4,r:9,wall:0,drop:[1,2],army:1,worker:1,name:'Enemy Worker'},
   // ---- biome monsters (bio = home biome). ai: charge (wind up, then dash), leap (pounce), shoot (keeps its distance and fires),
   // burrow (travels underground, can't be hit, bursts out next to you), explode (runs up and bursts), blink (teleports around you).
   // split: breaks into two small ones when killed. hit:'slow' = its bite/shot slows you. pack: comes in a group. trail: leaves burning ground.
@@ -1946,15 +1947,20 @@ function drawRaider(c,m,col,x,y){const f=m.face||1,mv=Math.sin(now*10+m.seed)*1.
     c.fillStyle=col('#5a3a20');c.fillRect(-18,-4,36,8);c.fillStyle=col('#3a2a1a');circ(c,-12,6,5);circ(c,12,6,5);c.fillStyle=col('#7a7e88');circ(c,-12,6,2);circ(c,12,6,2);
     c.fillStyle=col('#6b4428');c.fillRect(-20+p,-14,40,7);c.fillStyle=col('#9aa2ad');c.fillRect(18+p,-16,7,11);c.fillStyle=col('#7a1414');c.beginPath();c.moveTo(-16,-4);c.lineTo(0,-22);c.lineTo(16,-4);c.fill();
     c.fillStyle=col('#a41e1e');c.beginPath();c.moveTo(0,-22);c.lineTo(16,-4);c.lineTo(8,-4);c.fill();c.restore();return}
-  const kn=m.type==='raidknight',s=kn?1.25:1;c.save();c.translate(x,y);c.scale(s,s);
+  if(D.worker){c.save();c.translate(x,y);c.fillStyle=col('#2a2028');c.fillRect(-4,2+mv,3,6-mv);c.fillRect(1,2-mv,3,6+mv);c.fillStyle=col('#a84a3a');c.fillRect(-6,-5,12,9);c.fillStyle=col('#5a2a20');c.fillRect(-6,1,12,2);
+    c.fillStyle=col('#d8a07a');c.fillRect(-5,-14,10,9);c.fillStyle='#1a1a1a';c.fillRect(-2+f,-11,2,2);c.fillRect(2+f,-11,2,2);c.fillStyle=col('#7a1414');c.fillRect(-5,-17,10,3);
+    if(m.carry>0){const cc=m.cargo==='wood'?'#8a5a30':m.cargo==='stone'?'#9ea3ab':m.cargo==='iron'?'#c98a5a':'#ffd34a';c.fillStyle=col('#c9b38a');c.fillRect(-f*9-4,-8,8,9);c.fillStyle=cc;c.fillRect(-f*9-3,-10,6,3)}
+    c.translate(f*7,-1);c.scale(f,1);if(sw)c.rotate(-1.1);c.fillStyle=col('#6b4428');c.fillRect(0,-9,2,11);c.fillStyle=col('#9ea3ab');c.fillRect(2,-9,4,4);c.restore();
+    if(m.hp<m.max){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-10,y-24,20,3);c.fillStyle='#ff5a4a';c.fillRect(x-10,y-24,20*Math.max(0,m.hp/m.max),3)}return}
+  const kn=m.type==='raidknight',s=kn?1.25:1,gc=BOT_GEAR[m.gear!==undefined?m.gear:(S.botGear||0)].col;c.save();c.translate(x,y);c.scale(s,s);
   c.fillStyle=col('#2a2028');c.fillRect(-4,2+mv,3,6-mv);c.fillRect(1,2-mv,3,6+mv);
   c.fillStyle=col(kn?'#4a4e58':'#8a1e1e');c.fillRect(-6,-5,12,9);c.fillStyle=col(kn?'#2a2e38':'#5a1010');c.fillRect(-6,1,12,2);c.fillStyle=col('#ffd34a');c.fillRect(-1,1,2,2);
   c.fillStyle=col('#d8a07a');c.fillRect(-5,-14,10,9);
-  c.fillStyle=col(kn?'#5a5e68':'#3a3a42');c.fillRect(-6,-17,12,kn?8:5);if(kn){c.fillStyle='#1a1a1a';c.fillRect(-4+f,-13,8,1);c.fillStyle=col('#b01818');c.fillRect(-1,-22,3,6)}
+  c.fillStyle=col(gc);c.fillRect(-6,-17,12,kn?8:5);if(kn){c.fillStyle='#1a1a1a';c.fillRect(-4+f,-13,8,1);c.fillStyle=col('#b01818');c.fillRect(-1,-22,3,6)}
   else{c.fillStyle='#1a1a1a';c.fillRect(-2+f,-11,2,2);c.fillRect(2+f,-11,2,2);c.fillStyle=col('#b01818');c.fillRect(-6,-13,12,1)}
   c.translate(f*7,-1);c.scale(f,1);if(sw)c.rotate(-1.1);
   if(m.type==='raidarcher'){c.strokeStyle=col('#5a3a20');c.lineWidth=2;c.beginPath();c.arc(1,-3,8,-1.2,1.2);c.stroke();c.strokeStyle='#e8e0c8';c.lineWidth=1;c.beginPath();c.moveTo(1+Math.cos(1.2)*8,-3-Math.sin(1.2)*8);c.lineTo(1+Math.cos(1.2)*8,-3+Math.sin(1.2)*8);c.stroke()}
-  else{c.fillStyle=col('#3a2a1a');c.fillRect(-1,0,3,3);c.fillStyle=col(kn?'#dfe3ea':'#b8bcc4');c.fillRect(0,kn?-15:-11,2,kn?15:11);if(kn){c.fillStyle=col('#7a1414');c.fillRect(-12,-4,6,9)}}
+  else{c.fillStyle=col('#3a2a1a');c.fillRect(-1,0,3,3);c.fillStyle=col(gc);c.fillRect(0,kn?-15:-11,2,kn?15:11);if(kn){c.fillStyle=col('#7a1414');c.fillRect(-12,-4,6,9)}}
   c.restore();
   if(m.hp<m.max){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-11,y-(kn?30:25),22,3);c.fillStyle='#ff5a4a';c.fillRect(x-11,y-(kn?30:25),22*Math.max(0,m.hp/m.max),3)}}
 function drawMonster(c,m){
@@ -3163,44 +3169,95 @@ function setupPvp(){const f=S.fireIdx,fx=f%W,fy=f/W|0;let best=-1,bs=-1e9;
   S.o[best]=7;S.fire2=best;S.camp=null;S.mmDirty=true;S.lightsDirty=true}
 function placeTeams(){for(const q of plist())if(teamOf(q)===1){const c=tileXY(S.fire2),k=q.k||0;q.x=c.x+((k>>1)%2?1.5:-1.5)*T;q.y=c.y+2.5*T}}
 // the bot builds its camp far away on the same island: a big campfire, a ring of spiked palisades with four gates, towers and barracks
-function setupBot(){const B=BOTS[S.vs],f=S.fireIdx,fx=f%W,fy=f/W|0;let best=-1,bs=-1e9;
+// The bot plays like you do: it starts with nothing but its campfire and two workers. Workers chop trees and mine
+// rock and ore and carry the loot home. The bot spends it on walls, barracks, towers, better gear and soldiers,
+// and raids once its army is big enough. Kill its workers to starve it; smash its barracks to stop its army.
+const BOT_GEAR=[{name:'Wooden',mul:.7,col:'#a06a36'},{name:'Stone',mul:.9,col:'#9ea3ab',cost:{stone:25,wood:10}},{name:'Iron',mul:1.1,col:'#dfe3ea',cost:{iron:14,wood:10}},
+  {name:'Gold',mul:1.35,col:'#ffd34a',cost:{gold:10,iron:10}},{name:'Ruby',mul:1.6,col:'#e0245e',cost:{gold:18,iron:20,stone:20}}];
+const BOT_COST={worker:{wood:8},wall:{wood:3},barracks:{wood:30,stone:10},tower:{wood:18,stone:14},
+  raider:{wood:6},raidarcher:{wood:9},raidknight:{iron:6,wood:4},ram:{wood:24,iron:6}};
+const BOT_ECON={easy:{gather:.55,work0:1,workMax:3},medium:{gather:1,work0:2,workMax:5},hard:{gather:1.35,work0:2,workMax:7},death:{gather:1.9,work0:3,workMax:9},pvp:{gather:1,work0:0,workMax:0}};
+function setupBot(){const B=BOTS[S.vs],E=BOT_ECON[S.vs],f=S.fireIdx,fx=f%W,fy=f/W|0;let best=-1,bs=-1e9;
   const landLine=(x,y)=>{let n=0;for(let k=1;k<40;k++){const i=Math.round(fy+(y-fy)*k/40)*W+Math.round(fx+(x-fx)*k/40);if(S.g[i]!==0&&S.g[i]!==6)n++}return n/39};
   for(let tries=0;tries<2&&best<0;tries++)for(let k=0;k<5000;k++){const x=9+Math.random()*(W-18)|0,y=9+Math.random()*(H-18)|0,d=Math.hypot(x-fx,y-fy);if(d<(tries?40:55)||d>125)continue;
     let ok=true;for(let yy=y-7;yy<=y+7&&ok;yy++)for(let xx=x-7;xx<=x+7;xx++){const i=yy*W+xx;if(S.g[i]===0||S.g[i]===6||S.cid[i]||S.o[i]===23||EB[S.o[i]]||S.o[i]===57){ok=false;break}}
     if(!ok||(S.guards||[]).some(g=>Math.hypot(g.i%W-x,(g.i/W|0)-y)<14)||S.lairs.some(l=>Math.hypot(l.x/T-x,l.y/T-y)<16))continue;
-    const ll=landLine(x,y);if(ll<(tries?.75:.92))continue;const sc=-Math.abs(d-80)+ll*40+Math.random()*8;if(sc>bs){bs=sc;best=y*W+x}}
+    const ll=landLine(x,y);if(ll<(tries?.75:.92))continue;let res=0;for(let yy=y-14;yy<=y+14;yy+=2)for(let xx=x-14;xx<=x+14;xx+=2){const o=S.o[yy*W+xx];if(TREES[o]||o===2||ORE[o])res++}
+    const sc=-Math.abs(d-80)+ll*40+Math.min(res,40)*.5+Math.random()*8;if(sc>bs){bs=sc;best=y*W+x}}
   if(best<0)return;const cx=best%W,cy=best/W|0;
   for(let yy=cy-7;yy<=cy+7;yy++)for(let xx=cx-7;xx<=cx+7;xx++){const i=yy*W+xx;if(Math.hypot(xx-cx,yy-cy)<=7.3&&S.o[i]&&S.o[i]!==44&&S.o[i]!==43)S.o[i]=0}
   EB[69].hp=B.fire;S.o[best]=69;S.hp[best]=B.fire;
-  const bld=[],put=(x,y,o)=>{const i=y*W+x;if(S.g[i]===0||S.g[i]===6||S.o[i])return-1;S.o[i]=o;S.hp[i]=EB[o].hp;S.tm[i]=rand(0,2);bld.push(i);return i};
-  for(let a=0;a<80;a++){const an=a/80*TAU;if(Math.abs(Math.cos(an))>.965||Math.abs(Math.sin(an))>.965)continue;put(Math.round(cx+Math.cos(an)*6),Math.round(cy+Math.sin(an)*6*.9),37)}// palisade with four gates
-  const towers=[];for(let k=0;k<B.towers;k++){const an=k/B.towers*TAU+.4,i=put(Math.round(cx+Math.cos(an)*4),Math.round(cy+Math.sin(an)*3.6),74);if(i>=0)towers.push(i)}
-  for(let k=0;k<B.barracks;k++){const an=k/B.barracks*TAU+2;put(Math.round(cx+Math.cos(an)*2.4),Math.round(cy+Math.sin(an)*2.2),75)}
-  S.foe={i:best,x:cx*T+16,y:cy*T+16,bld,towers,raidT:B.first,wave:0,alive:true,guardT:3};S.mmDirty=true;S.lightsDirty=true}
-// a bot soldier: raiders (swords), archers, knights (tough) and battering rams (smash buildings and the campfire)
-function makeArmy(type,x,y){const B=BOTS[S.vs],D=MT[type],w=S.foe?S.foe.wave:0,m=makeMonster(type,x,y);
-  m.hp=m.max=D.hp*B.hp*(1+.06*w);m.dmg=D.dmg*B.dmg*(1+.03*w);m.speed=D.speed;m.army=true;return m}
+  // planned spots: the bot builds on these over time (and rebuilds them when you smash them)
+  const ok=(x,y)=>{const i=y*W+x;return S.g[i]!==0&&S.g[i]!==6?i:-1},walls=[],tows=[],bars=[];
+  for(let a=0;a<80;a++){const an=a/80*TAU;if(Math.abs(Math.cos(an))>.965||Math.abs(Math.sin(an))>.965)continue;const i=ok(Math.round(cx+Math.cos(an)*6),Math.round(cy+Math.sin(an)*6*.9));if(i>=0&&!walls.includes(i))walls.push(i)}
+  for(let k=0;k<B.towers;k++){const an=k/B.towers*TAU+.4,i=ok(Math.round(cx+Math.cos(an)*4),Math.round(cy+Math.sin(an)*3.6));if(i>=0)tows.push(i)}
+  for(let k=0;k<B.barracks;k++){const an=k/B.barracks*TAU+2,i=ok(Math.round(cx+Math.cos(an)*2.4),Math.round(cy+Math.sin(an)*2.2));if(i>=0)bars.push(i)}
+  S.foe={i:best,x:cx*T+16,y:cy*T+16,bld:walls.concat(tows,bars),walls,tows,bars,res:{wood:0,stone:0,iron:0,gold:0},gear:0,wave:0,alive:true,thinkT:2,since:0,told:{}};
+  for(let k=0;k<E.work0;k++)spawnBot('botworker');S.mmDirty=true;S.lightsDirty=true}
+// a bot unit: workers, raiders (swords), archers, knights (tough) and battering rams. Its gear decides how strong it is.
+function makeArmy(type,x,y){const B=BOTS[S.vs],D=MT[type],b=S.foe,g=b?b.gear:0,G=BOT_GEAR[g],w=b?b.wave:0,m=makeMonster(type,x,y);
+  m.hp=m.max=D.hp*B.hp*(D.worker?1:G.mul)*(1+.04*w);m.dmg=D.dmg*B.dmg*(D.worker?1:G.mul);m.speed=D.speed;m.army=true;m.gear=g;return m}
 function botSpot(r0,r1){const b=S.foe;for(let k=0;k<30;k++){const a=Math.random()*TAU,d=rand(r0,r1)*T,x=b.x+Math.cos(a)*d,y=b.y+Math.sin(a)*d;if(!solidAt(x/T|0,y/T|0))return{x,y}}return{x:b.x,y:b.y+T*2}}
-function launchRaid(){const b=S.foe,B=BOTS[S.vs],bar=b.bld.filter(j=>S.o[j]===75).length;
-  const n=Math.min(18,Math.max(1,Math.round(B.size+B.grow*(b.wave-1))+bar-1));let ram=false;
-  for(let k=0;k<n;k++){const type=b.wave>=B.ram&&k===0?'ram':b.wave>=B.knight&&k%4===1?'raidknight':b.wave>=B.archer&&k%3===2?'raidarcher':'raider';if(type==='ram')ram=true;
-    const s=botSpot(1.5,3.5),m=makeArmy(type,s.x,s.y);if(hitTile(m.x,m.y,m.r)!==-1)continue;S.mons.push(m);puff(m.x,m.y-6,'#8a1e1e',6,60,0,3,.4)}
-  banner('Raid '+b.wave+'!',n+' raiders are marching on your campfire'+(ram?', with a battering ram':'')+'. Defend it!');sfx('roar');
-  // the bot rebuilds a lost tower now and then
-  if(B.rebuild&&b.wave%B.rebuild===0){const j=b.towers.find(i=>S.o[i]!==74&&!S.o[i]||S.o[i]===24);if(j!==undefined){S.o[j]=74;S.hp[j]=EB[74].hp;S.mmDirty=true;if(!b.bld.includes(j))b.bld.push(j)}}}
+function spawnBot(type){const s=botSpot(1.2,3),m=makeArmy(type,s.x,s.y);if(hitTile(m.x,m.y,m.r)!==-1){m.x=S.foe.x;m.y=S.foe.y+T*1.5}
+  if(type==='botworker')m.worker=true;else m.guard=true;m.carry=0;S.mons.push(m);puff(m.x,m.y-6,'#8a1e1e',6,60,0,3,.4);return m}
+// a worker: find a tree, rock or ore near the bot's camp, work it, carry the loot home
+const BOT_LOOT=o=>TREES[o]?'wood':o===2?'stone':ORE[o]?({ironore:'iron',iron:'iron',goldore:'gold',gold:'gold',rubyore:'gold',ruby:'gold',opal:'gold'}[ORE[o].k]||'stone'):null;
+function workerAI(m,D,dt){const b=S.foe,E=BOT_ECON[S.vs];m.swing=Math.max(0,(m.swing||0)-dt);m.burning=false;
+  if(m.chillT>0)m.chillT-=dt;const sp=m.speed*(m.stunT>0?0:1)*(m.chillT>0?.5:1);
+  const go=(gx,gy)=>{const dx=gx-m.x,dy=gy-m.y,d=Math.hypot(dx,dy)||1;m.face=dx>0?1:-1;let tx=dx/d,ty=dy/d;
+    if(m.detour>0){m.detour-=dt;const a=Math.atan2(ty,tx)+m.dd*1.35;tx=Math.cos(a);ty=Math.sin(a)}
+    const res=moveEntity(m,(tx*sp+m.kx)*dt,(ty*sp+m.ky)*dt,false),dc=Math.max(0,1-dt*9);m.kx*=dc;m.ky*=dc;
+    if(res.blocked&&res.hit!==m.tgt&&m.detour<=0){m.detour=rand(.5,1.1);m.dd=Math.random()<.5?-1:1}
+    m.prog=(m.prog||0)+dt;if(m.prog>7){m.prog=0;if(m.lastD!==undefined&&m.lastD-d<T)wade(m,Math.atan2(dy,dx));m.lastD=d}return d};
+  if(m.carry>=8||(m.carry>0&&m.home)){m.home=true;if(go(b.x,b.y+T)<1.6*T){b.res[m.cargo]=(b.res[m.cargo]||0)+m.carry;m.carry=0;m.home=false;m.tgt=-1}return}
+  if(m.tgt===undefined||m.tgt<0||!BOT_LOOT(S.o[m.tgt])){m.tgt=-1;m.findT=(m.findT||0)-dt;if(m.findT>0){go(b.x+Math.cos(now+m.seed)*2*T,b.y+Math.sin(now+m.seed)*2*T);return}m.findT=2;
+    const bx=b.x/T|0,by=b.y/T|0,taken=new Set(S.mons.filter(o=>o.worker&&o!==m).map(o=>o.tgt));let bd=1e9;
+    for(const R of [18,32,45]){for(let y=by-R;y<=by+R;y++)for(let x=bx-R;x<=bx+R;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;const k=BOT_LOOT(S.o[i]);if(!k||S.cid[i]||taken.has(i))continue;
+      const d=Math.hypot(x*T+16-m.x,y*T+16-m.y)*(k===b.want||(k==='stone'&&(b.want==='iron'||b.want==='gold')&&now-(b.noOre||-99)<60)?.25:1);if(d<bd){bd=d;m.tgt=i}}if(m.tgt>=0&&BOT_LOOT(S.o[m.tgt])===b.want)break}
+    if(m.tgt>=0&&BOT_LOOT(S.o[m.tgt])!==b.want&&(b.want==='iron'||b.want==='gold'))b.noOre=now;// no ore around: mine stone and dig it into ore
+    if(m.tgt<0)return}
+  const c=tileXY(m.tgt);if(go(c.x,c.y)>m.r+24)return;
+  m.atk-=0;if(m.atk>0)return;m.atk=1.1;m.swing=.25;const o=S.o[m.tgt],k=BOT_LOOT(o);if(!k){m.tgt=-1;return}
+  if(m.cargo&&m.cargo!==k&&m.carry>0){m.home=true;return}m.cargo=k;m.carry+=2*E.gather;S.hp[m.tgt]-=1;S.tileHit={i:m.tgt,t:.2};sfx(TREES[o]?'chop':'mine',c.x,c.y);puff(c.x,c.y,TREES[o]?'#6b4428':'#9ea3ab',3,60,180,3,.3);
+  if(S.hp[m.tgt]<=0){S.o[m.tgt]=0;S.mmDirty=true;if(TREES[o])addGhg(GHG.tree,c.x,c.y);if(o===3||o===39)S.lightsDirty=true;m.tgt=-1}}
+// the bot's brain: every couple of seconds, spend loot on the next thing it needs
+function botThink(){const b=S.foe,B=BOTS[S.vs],E=BOT_ECON[S.vs],r=b.res,can=c=>{for(const k in c)if((r[k]||0)<c[k])return false;return true},pay=c=>{for(const k in c)r[k]-=c[k]};
+  const put=(i,o)=>{S.o[i]=o;S.hp[i]=EB[o].hp;S.tm[i]=rand(0,2);S.mmDirty=true;const c=tileXY(i);puff(c.x,c.y,'#c9b38a',8,70,150,3,.5);sfx('build',c.x,c.y)};
+  const free=arr=>arr.find(i=>!S.o[i]||S.o[i]===24||S.o[i]===5),cnt=(arr,o)=>arr.filter(i=>S.o[i]===o).length;
+  const workers=S.mons.filter(m=>m.worker&&!m.dead).length,bar=cnt(b.bars,75),tow=cnt(b.tows,74),wantW=Math.min(E.workMax,E.work0+bar+b.gear);
+  const tell=(k,msg)=>{if(!b.told[k]){b.told[k]=1;toast(msg,3.5)}};
+  // what to gather next: whatever it is shortest of for its next goals
+  {const g0=cnt(b.bars,75)===0?BOT_COST.barracks:b.gear<4?BOT_GEAR[b.gear+1].cost:cnt(b.tows,74)<b.tows.length?BOT_COST.tower:{wood:40},need=Object.assign({wood:20},g0);let wk=null,lo=1;for(const k in need){const v=(r[k]||0)/need[k];if(v<lo){lo=v;wk=k}}b.want=wk||(r.wood<r.stone?"wood":"stone");
+    // no ore anywhere near? its miners dig deep instead: spare stone turns into iron, spare iron into gold
+    b.digT=(b.digT||0)+1.5*E.gather;if(b.digT>=6){b.digT=0;if(need.iron&&r.stone>=12&&r.iron<need.iron){r.stone-=4;r.iron+=1}if(need.gold&&r.iron>=(need.iron||0)+4&&r.gold<need.gold){r.iron-=3;r.gold+=1}else if(need.gold&&r.stone>=16&&r.gold<need.gold&&r.iron<(need.iron||0)+4){r.stone-=4;r.iron+=1}}}
+  if(workers<wantW&&can(BOT_COST.worker)){pay(BOT_COST.worker);spawnBot('botworker')}
+  else if(bar===0&&can(BOT_COST.barracks)){const i=free(b.bars);if(i!==undefined){pay(BOT_COST.barracks);put(i,75);tell('bar','The bot built a barracks. It will start training soldiers!')}}
+  else if(b.gear<4&&bar>0&&can(BOT_GEAR[b.gear+1].cost)){pay(BOT_GEAR[b.gear+1].cost);b.gear++;tell('g'+b.gear,'The bot upgraded to '+BOT_GEAR[b.gear].name+' gear. Its soldiers are tougher now!')}
+  else if(tow<b.tows.length&&bar>0&&can(BOT_COST.tower)){const i=free(b.tows);if(i!==undefined){pay(BOT_COST.tower);put(i,74);tell('tow','The bot built a tower to guard its camp.')}}
+  else if(bar>0&&can(BOT_COST.wall)){for(let n=0;n<3&&can(BOT_COST.wall);n++){const i=free(b.walls);if(i===undefined)break;pay(BOT_COST.wall);put(i,37)}}
+  if(bar<b.bars.length&&tow>=1&&can(BOT_COST.barracks)){const i=free(b.bars);if(i!==undefined){pay(BOT_COST.barracks);put(i,75)}}
+  // train soldiers at its barracks
+  const home=S.mons.filter(m=>m.guard&&!m.dead).length;
+  const goal=bar===0?BOT_COST.barracks:b.gear<4&&!can(BOT_GEAR[b.gear+1].cost)?BOT_GEAR[b.gear+1].cost:cnt(b.tows,74)<b.tows.length?BOT_COST.tower:{};// keep what it is saving up for
+  const spare=c=>{for(const k in c)if((r[k]||0)-c[k]<(goal[k]||0)*.6)return false;return true};
+  if(bar>0&&home<4+4*bar){const g=b.gear,rr=Math.random(),hasRam=S.mons.some(m=>m.type==='ram'&&m.guard&&!m.dead);
+    const type=g>=3&&!hasRam&&can(BOT_COST.ram)?'ram':g>=2&&rr<.35?'raidknight':g>=1&&rr<.7?'raidarcher':'raider';
+    if(can(BOT_COST[type])&&(spare(BOT_COST[type])||home<2)){pay(BOT_COST[type]);spawnBot(type)}}}
+function launchRaid(){const b=S.foe,bar=b.bars.filter(i=>S.o[i]===75).length;let keep=bar,n=0,ram=false;
+  for(const m of S.mons){if(!m.guard||m.dead)continue;if(keep>0&&m.type!=='ram'){keep--;continue}m.guard=false;m.raid=true;n++;if(m.type==='ram')ram=true}
+  b.wave++;b.since=0;b.warned=false;banner('Raid '+b.wave+'!',n+' '+BOT_GEAR[b.gear].name.toLowerCase()+'-gear raiders are marching on your campfire'+(ram?', with a battering ram':'')+'. Defend it!');sfx('roar')}
 function updateBot(dt){const b=S.foe;if(!b||!b.alive||S.over||NET.client)return;const B=BOTS[S.vs];
   // towers shoot at you and your villagers
   for(const j of b.bld){if(S.o[j]!==74)continue;S.tm[j]-=dt;if(S.tm[j]>0)continue;const x=(j%W)*T+16,y=(j/W|0)*T-18;let tg=null,bd=8*T;
     for(const q of alive()){if(layerOf(q))continue;const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;tg=q}}
     for(const v of S.vill){if(v.dead||v.inside||v.perch)continue;const d=Math.hypot(v.x-x,v.y-y);if(d<bd){bd=d;tg=v}}
     if(!tg){S.tm[j]=.4;continue}S.tm[j]=rand(1.3,1.8);const a=Math.atan2(tg.y-4-y,tg.x-x);
-    S.proj.push({x,y,vx:Math.cos(a)*330,vy:Math.sin(a)*330,dmg:9*B.dmg,owner:'m',life:1.4,kind:'arrow',pierce:1,r:4,hit:new Set(),vill:true});sfx('bow',x,y)}
-  // barracks keep a few guards at home
-  b.guardT-=dt;if(b.guardT<=0){b.guardT=14;const bar=b.bld.filter(j=>S.o[j]===75).length,g=S.mons.filter(m=>m.guard&&!m.dead).length;
-    if(g<bar*2){const s=botSpot(1,3),m=makeArmy(b.wave>=B.archer&&Math.random()<.4?'raidarcher':'raider',s.x,s.y);m.guard=true;if(hitTile(m.x,m.y,m.r)===-1)S.mons.push(m)}}
-  // raids
-  b.raidT-=dt;if(b.raidT<20&&!b.warned){b.warned=true;toast('A raid will leave the enemy camp in 20 seconds!',3.5)}
-  if(b.raidT<=0){b.wave++;b.warned=false;b.raidT=B.raid*rand(.9,1.1);launchRaid()}}
+    S.proj.push({x,y,vx:Math.cos(a)*330,vy:Math.sin(a)*330,dmg:9*B.dmg*BOT_GEAR[b.gear].mul,owner:'m',life:1.4,kind:'arrow',pierce:1,r:4,hit:new Set(),vill:true});sfx('bow',x,y)}
+  b.thinkT-=dt;if(b.thinkT<=0){b.thinkT=1.5;botThink()}
+  // raid when the army at home is big enough (or it has waited a long time)
+  b.since+=dt;const bar=b.bars.filter(i=>S.o[i]===75).length,home=S.mons.filter(m=>m.guard&&!m.dead).length,size=Math.round(B.size+B.grow*b.wave)+bar;
+  if(home>=size-1&&!b.warned&&b.since>=(b.wave?30:B.first)-20){b.warned=true;toast('The bot\'s army is almost ready to raid!',3.5)}
+  if(b.since>=(b.wave?30:B.first)&&(home>=size||(b.since>=B.raid*1.8&&home>=bar+2)))launchRaid()}
 // your campfire has health in Versus: raiders and rams attack it, and adding wood repairs it
 function hitCamp(dmg){if(!S.vs||S.over)return;S.campHp=Math.max(0,S.campHp-dmg);const f=fireXY();puff(f.x,f.y-6,'#ff7a2a',6,90,-40,3,.4);sfx('hit',f.x,f.y);ftext(f.x+rand(-12,12),f.y-30,'-'+Math.round(dmg),'#ff6a5a');
   if(now-(S.campWarn||-99)>12){S.campWarn=now;toast('Raiders are attacking your campfire! Add wood to repair it.',3)}
@@ -3210,7 +3267,7 @@ function vsWin(){const b=S.foe;if(!b||!b.alive)return;b.alive=false;S.vsWon=true
   for(const j of b.bld)if(EB[S.o[j]]){S.o[j]=0;const c=tileXY(j);puff(c.x,c.y,'#6a4a4a',10,100,200,4,.6)}S.mmDirty=true;S.lightsDirty=true;
   netFx(['vswin']);showWin()}
 // a bot soldier's brain: fight your people near it, otherwise march on your campfire (guards stay home)
-function armyMob(m,D,dt){
+function armyMob(m,D,dt){if(D.worker){workerAI(m,D,dt);return}
   const f=fireXY(),b=S.foe,home=m.guard&&b?b:null;let tg=null,bd=D.ram?0:(D.shoot?8.5:6.5)*T;
   if(!D.ram){for(const q of alive()){if(layerOf(q))continue;const d=Math.hypot(q.x-m.x,q.y-m.y);if(d<bd&&(!home||Math.hypot(q.x-home.x,q.y-home.y)<11*T)){bd=d;tg=q}}
     for(const v of S.vill){if(v.dead||v.inside||v.perch)continue;const d=Math.hypot(v.x-m.x,v.y-m.y);if(d<bd&&(!home||Math.hypot(v.x-home.x,v.y-home.y)<11*T)){bd=d;tg=v}}}
@@ -4260,11 +4317,12 @@ function updateHud(dt){
   if(invOpen&&NET.on){S.invT=(S.invT||0)-.1;if(S.invT<=0){S.invT=.6;renderInv()}}
   $('foodFill').style.width=p.food+'%';$('foodTxt').textContent=p.food<=0?'Starving!':'Food '+Math.ceil(p.food);
   {const g=S.ghg||0,gf=$('ghgFill');gf.style.width=g+'%';gf.style.setProperty('--gw',(g>0?100/g*100:100)+'%');$('ghgTxt').textContent='Greenhouse gas '+Math.round(g)+'%';$('ghgBar').classList.toggle('hi',g>=80);
-    {const v=$('vsTxt');v.hidden=!S.vs;if(S.vs){const bi=botIdx(),eh=bi>=0?Math.max(0,S.hp[bi]):0,em=EB[69].hp,raid=S.foe?S.foe.raidT:S.raidLeft||0,wave=S.foe?S.foe.wave:S.botWave||0;
+    {const v=$('vsTxt');v.hidden=!S.vs;if(S.vs){const bi=botIdx(),eh=bi>=0?Math.max(0,S.hp[bi]):0,em=EB[69].hp,raid=S.foe?S.mons.filter(m=>m.guard&&!m.dead).length:S.raidLeft||0,wave=S.foe?S.foe.wave:S.botWave||0;
       const bar=(lbl,h,m,col)=>`<div class="vb"><i style="width:${Math.max(0,Math.min(100,h/m*100))}%;background:${col}"></i><span>${lbl} ${Math.ceil(h)} / ${m}</span></div>`,mm=Math.max(0,Math.ceil(raid));
       const mt=teamOf(me()),od=ordOf(mt),ost=od==='attack'?'attacking':od==='guard'?'guarding':'following you';
       const html=S.pvp?bar(TEAM_NAMES[mt]+' campfire (yours)',S.teamHp[mt],S.campMax,TEAM_COLS[mt])+bar(TEAM_NAMES[1-mt]+' campfire',S.teamHp[1-mt],S.campMax,TEAM_COLS[1-mt])+`<span style="text-align:center;color:${TEAM_COLS[mt]}">You are ${TEAM_NAMES[mt]} team · Army: ${ost}</span>`
-        :bar('Your campfire',S.campHp,S.campMax,'#e0803a')+bar('Enemy campfire',eh,em,'#c02020')+`<span style="text-align:center;color:#ffb07a">${bi<0?'Enemy camp destroyed!':'Raid '+(wave+1)+' in '+(mm/60|0)+':'+String(mm%60).padStart(2,'0')} · Army: ${ost}</span>`;
+        :bar('Your campfire',S.campHp,S.campMax,'#e0803a')+bar('Enemy campfire',eh,em,'#c02020')+(()=>{const g=S.foe?S.foe.gear:S.botGear||0,wk=S.foe?S.mons.filter(m=>m.worker&&!m.dead).length:S.botWorkers||0,G=BOT_GEAR[g];
+          return `<span style="text-align:center;color:#ffb07a">${bi<0?'Enemy camp destroyed!':`Bot: <b style="color:${G.col}">${G.name} gear</b> · ${wk} worker${wk===1?'':'s'} · army ${raid}`}</span><span style="text-align:center;color:#ffb07a">Raids so far: ${wave} · Your army: ${ost}</span>`})();
       if(v.innerHTML!==html)v.innerHTML=html}}
     const dk=S.dis?S.dis.k:S.disK,dl=S.dis?Math.ceil(S.dis.t):S.disLeft;$('disTxt').textContent=dk?DISASTERS[dk].name+(dk==='wildfire'?'':' '+dl+'s'):''}
   {const L=layerOf(me()),bi=L?0:bioAt(me().x,me().y),B=BIOMES[bi],fr=bi&&isFreed(bi),tot=(S.guards||[]).length;
@@ -4315,7 +4373,7 @@ const rosterOf=()=>plist().map(q=>({id:q.id,name:q.name,col:q.col}));
 
 // ----- host: snapshot (about 15 times a second). Format is documented in README.md -----
 function buildSnap(){
-  const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters,Math.round(S.ghg*10)/10,S.dis?DIS_KEYS.indexOf(S.dis.k)+1:0,S.dis?Math.ceil(S.dis.t):0,S.foe&&S.foe.alive?S.foe.i:-1,Math.ceil(S.campHp||0),S.foe?Math.ceil(S.foe.raidT):0,S.vsLost?1:0,ORDERS.indexOf(S.pvp?S.orderT[0]:S.order),S.foe?S.foe.wave:0,S.pvp?Math.ceil(S.teamHp[0]):0,S.pvp?Math.ceil(S.teamHp[1]):0,S.pvp?ORDERS.indexOf(S.orderT[1]):0]};
+  const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters,Math.round(S.ghg*10)/10,S.dis?DIS_KEYS.indexOf(S.dis.k)+1:0,S.dis?Math.ceil(S.dis.t):0,S.foe&&S.foe.alive?S.foe.i:-1,Math.ceil(S.campHp||0),S.foe?S.mons.filter(m=>m.guard&&!m.dead).length:0,S.vsLost?1:0,ORDERS.indexOf(S.pvp?S.orderT[0]:S.order),S.foe?S.foe.wave:0,S.pvp?Math.ceil(S.teamHp[0]):0,S.pvp?Math.ceil(S.teamHp[1]):0,S.pvp?ORDERS.indexOf(S.orderT[1]):0,S.foe?S.foe.gear:0,S.foe?S.mons.filter(m=>m.worker&&!m.dead).length:0]};
   s.P=plist().map(q=>[q.id,q.x|0,q.y|0,r2(q.aim),Math.ceil(q.hp),q.maxHp,Math.ceil(q.food),
     (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
     q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0,Math.max(0,Math.ceil((q.abilT||0)*10)/10),ELEM_KEYS.indexOf(elemOf(q.inv,q.inv.weapon))+1,Math.max(0,Math.ceil((q.armT||0)*10)/10),ELEM_KEYS.indexOf(q.inv.armorElem)+1,FX_KEYS.map(k=>q.fx&&q.fx[k]>0?Math.ceil(q.fx[k]*10)/10:0)]);
@@ -4387,7 +4445,7 @@ function applyRoster(roster){const keep=new Set();roster.forEach((q,k)=>{keep.ad
   for(const id in S.players)if(!keep.has(id))delete S.players[id]}
 function applySnap(s){
   s.rt=performance.now();const w=s.w;
-  S.time=w[0];S.day=w[1];S.fuel=w[2];if(S.fireLv!==w[3]){S.fireLv=w[3];S.lightsDirty=true}S.fireXp=w[4];S.eternal=!!w[5];S.kills=w[7];S.ghg=w[9]||0;S.disK=w[10]?DIS_KEYS[w[10]-1]:null;S.disLeft=w[11]||0;S.botI=w[12]===undefined?-1:w[12];S.campHp=w[13]||0;S.raidLeft=w[14]||0;S.vsLost=!!w[15];if(S.pvp){S.orderT=[ORDERS[w[16]]||'follow',ORDERS[w[20]]||'follow'];S.teamHp=[w[18]||0,w[19]||0]}else if(w[16]>=0)S.order=ORDERS[w[16]];S.botWave=w[17]||0;S.marks=(s.K||[]).map(k=>({x:k[0],y:k[1],r:k[2],t:k[3],max:k[4],col:k[5]}));
+  S.time=w[0];S.day=w[1];S.fuel=w[2];if(S.fireLv!==w[3]){S.fireLv=w[3];S.lightsDirty=true}S.fireXp=w[4];S.eternal=!!w[5];S.kills=w[7];S.ghg=w[9]||0;S.disK=w[10]?DIS_KEYS[w[10]-1]:null;S.disLeft=w[11]||0;S.botI=w[12]===undefined?-1:w[12];S.campHp=w[13]||0;S.raidLeft=w[14]||0;S.botGear=w[21]||0;S.botWorkers=w[22]||0;S.vsLost=!!w[15];if(S.pvp){S.orderT=[ORDERS[w[16]]||'follow',ORDERS[w[20]]||'follow'];S.teamHp=[w[18]||0,w[19]||0]}else if(w[16]>=0)S.order=ORDERS[w[16]];S.botWave=w[17]||0;S.marks=(s.K||[]).map(k=>({x:k[0],y:k[1],r:k[2],t:k[3],max:k[4],col:k[5]}));
   S.phase=S.time<.55?'day':S.time<.6?'dusk':S.time<.93?'night':'dawn';
   if(s.r){S.res=s.r;if(!$('craft').hidden)renderCraft();if(!$('house').hidden)renderHouse()}
   if(s.bp){S.bp=s.bp;renderHotbar()}

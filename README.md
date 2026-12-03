@@ -197,19 +197,24 @@ Pick one on the title screen.
 
 ### Versus
 
-The bot has its own camp far across the island (the blinking red dot on the minimap): a big red campfire behind a spiked palisade with four gates, enemy towers that shoot arrows, and war tents (barracks).
+The bot has its own camp far across the island (the blinking red dot on the minimap). **It starts with nothing but its campfire and a couple of workers, and has to gather and build just like you:**
 
-- **Raids:** every couple of minutes the bot sends raiders to your campfire. The raids grow over time and add archers, then knights, then battering rams that smash walls. More barracks alive means bigger raids, and barracks keep guards at home.
+- **Workers** (red shirts) walk out, chop trees and mine rock and ore, and carry the loot home. Kill them to slow the bot down. If there is no ore nearby, its miners dig stone into iron and gold, slowly.
+- **It spends its loot** on more workers, a barracks, spiked palisade walls, towers and more barracks. It rebuilds anything you smash.
+- **It upgrades its gear** from Wooden to Stone, Iron, Gold and Ruby. Better gear makes its soldiers and towers stronger, and you can see the gear color on their helmets and swords. Archers come with Stone gear, knights with Iron, battering rams with Gold.
+- **It trains soldiers** at its barracks and **raids** your campfire once its army at home is big enough. Some soldiers always stay home to guard.
+- The HUD shows its gear, workers and army size, and the game warns you when it upgrades or is about to raid.
 - **Your campfire has health** (shown under the meters). Raiders and rams attack it. Adding wood repairs it. If it is destroyed, the bot wins.
-- **Win** by burning the enemy campfire. Hit it yourself, or build an army: Barracks (soldiers), a Training Yard (knights) and Watch Towers (archers), then click a **War Banner** and choose **Attack the enemy camp**. Your army marches over, fights the bot's soldiers, smashes its towers and walls, then the campfire.
+- **Win** by burning the enemy campfire. Hit it yourself, or build an army: Barracks (soldiers), a Training Yard (knights) and Watch Towers (archers), then click a **War Banner** and choose **Attack the enemy camp**. Your army marches over, fights the bot's soldiers, smashes its towers and walls, then the campfire. Attacking early, before it has walls and towers, is a good plan.
 - In Versus the night monsters are much weaker and fewer, and your fighters never sleep.
 
-| Bot | Raids every | First raid | Campfire | Towers | What it sends |
+| Bot | Workers | Gathers | First raid no sooner than | Campfire | Towers / barracks |
 |---|---|---|---|---|---|
-| Easy | ~3 min | ~4 min | 1500 | 2 | Small raids, archers later |
-| Medium | ~2 min | ~3.5 min | 2600 | 3 | Archers, then knights and rams |
-| Hard | ~1.7 min | 3 min | 4000 | 4 | Archers from the start, knights soon |
-| Death | ~1.2 min | 2.3 min | 6500 | 6 | Big raids, knights and rams early, rebuilds its towers |
+| Easy | 1, up to 3 | slowly | ~4 min | 1500 | 2 / 1 |
+| Medium | 2, up to 5 | normal | ~3.5 min | 2600 | 3 / 2 |
+| Hard | 2, up to 7 | fast | 3 min | 4000 | 4 / 2 |
+| Death | 3, up to 9 | very fast | 2.3 min | 6500 | 6 / 3 |
+
 
 Versus works in online co-op too: all players are on the same team against the bot.
 ### Player vs player
