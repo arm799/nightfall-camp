@@ -193,7 +193,7 @@ Pick one on the title screen.
 |---|---|
 | Survival | The normal game: survive the nights, beat the guardians and free the island. Choose Easy, Medium or Hard |
 | Peaceful | No monsters at all: no night waves, no cave or biome monsters, no lair guards or night bosses. Guardians still wait at their altars, and only fight if you summon them, so you can still win |
-| Versus | Fight a bot on the same island. Choose its level: Easy, Medium, Hard or Death |
+| Versus | Fight a bot on the same island (Easy, Medium, Hard or Death), or other players online (Players: Blue team vs Red team) |
 
 ### Versus
 
@@ -212,6 +212,17 @@ The bot has its own camp far across the island (the blinking red dot on the mini
 | Death | ~1.2 min | 2.3 min | 6500 | 6 | Big raids, knights and rams early, rebuilds its towers |
 
 Versus works in online co-op too: all players are on the same team against the bot.
+### Player vs player
+
+In the Versus bot row, pick **Players**, then **Host game** and share the room code (2 to 4 players). Players split into two teams in join order: the **Blue** team keeps the main campfire, and the **Red** team gets its own campfire far across the island.
+
+- Each campfire has 4000 health and a team flag. Adding wood next to your own campfire repairs it.
+- You can only build in your own camp. Your buildings, villagers and towers belong to your team.
+- Sword and arrow hits, soldiers, knights, archers and towers (arrow, ruby and ballista) all fight the other team's players and villagers. Player hits on other players do half damage.
+- Each team has its own War Banner orders. **Attack the enemy camp** sends your army to smash the other team's buildings and burn its campfire.
+- When a campfire burns out, its team loses: they see the defeat screen and the other team sees **Victory!**
+- Night monsters still come for everyone, but much weaker, like in Versus against a bot.
+
 
 ## New buildings
 
