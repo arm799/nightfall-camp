@@ -21,6 +21,7 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | Click / Space | Attack, gather and hunt |
 | Q | Dash: a quick burst where you are moving (or aiming). Nothing can hurt you mid-dash |
 | Mouse wheel / 1-9, 0 | Switch weapon, or eat the food in that hotbar slot |
+| T | Plant a sapling in front of you |
 | Drag hotbar slots | Reorder them. Drag food from the inventory (I) onto the hotbar, or off it to remove it. Weapons appear once crafted. |
 | Shift / Right-click | Block with your shield |
 | B | Build mode |
@@ -123,6 +124,7 @@ Guardians each have their own look (Bramblejaw's thorn crown, the Druid's antler
 | Barracks (fits 3) | Soldier | Sleeps by day, fights next to you at night. Grabs a free tame horse nearby and rides it: faster, and hits 50% harder |
 | Watch Tower (fits 2) | Archer | Sleeps by day, shoots monsters from the top of the tower at night. If a tame horse is free nearby, rides out with you instead (faster, 50% more damage) |
 | Stable (fits 1) | Breeder | Catches wild animals (horses too), keeps them in front of the stable and breeds them. When the pen gets crowded, extra animals become beef, pork and meat for your stores. Foals born in the pen are tame and yours to ride |
+| Naturalist Hut (fits 2) | Naturalist | Plants a new tree near the hut about every 30 seconds, which brings the greenhouse gas down. Needs no saplings |
 
 ## Armor
 
@@ -181,6 +183,28 @@ Abilities hit harder with stronger weapons. Shard weapons glow in their element'
 | Water | 25% slower hunger | **Healing Rain**: heal 8 health a second for 5 s | 24 s |
 | Life | Heal 1 health a second | **Second Wind**: heal half your health at once | 40 s |
 | Void | 15% chance to dodge a hit | **Phase Shift**: nothing can hurt you for 3 s | 25 s |
+
+## Greenhouse gas and natural disasters
+
+The **Greenhouse gas** meter under your food bar goes from 0% to 100%.
+
+| Goes up | Goes down |
+|---|---|
+| Chopping down a tree (+3%), by you or a logger | Planting a sapling with T (-4%) |
+| Smelting (+1.5% per ore) | A naturalist planting a tree (-3%) |
+| Forging a shard into a weapon or armor (+8%) | |
+| A tree burning down in a wildfire (+0.5%) | |
+
+Trees no longer grow back on their own. Every tree you chop drops 1 or 2 **saplings**: plant them on open ground and they grow into a small tree, then a bigger one. Build a **Naturalist Hut** and move a naturalist in, and they plant trees for you.
+
+From day 2, every 25 seconds there is a chance of a **natural disaster**. Below 15% there are none; the chance grows quickly as the meter fills (about 1 in 7 at 50%, 3 in 5 at 100%).
+
+| Disaster | What happens |
+|---|---|
+| Wildfire | Trees near you catch fire. Fire spreads to trees next to them, burns anyone standing in it, and the trees are gone afterwards |
+| Lightning storm | The sky darkens and lightning strikes the glowing circles around you. Strikes can set trees on fire |
+| Earthquake | The ground shakes, rocks fall around you, and buildings in your camp get damaged |
+| Heatwave | 90 seconds of hunger twice as fast, and berry bushes near you dry up |
 
 ## Cooking Pot
 

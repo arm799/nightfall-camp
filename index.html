@@ -38,6 +38,8 @@ body{margin:0;background:var(--night);color:var(--text);font-family:var(--body);
 .foodbar i{background:linear-gradient(#ffc46b,#d9822b)}
 .firebar{background:#2a1a10}.firebar i{background:linear-gradient(#ffd34a,#ff7a2a)}
 .firebar.low{animation:pulse 1s steps(2) infinite}
+.ghgbar{background:#14221a}.ghgbar i{background:linear-gradient(90deg,#5ac85a,#e8c84a 50%,#e0503a)!important;background-size:var(--gw,100%) 100%!important}.ghgbar.hi{animation:pulse 1s steps(2) infinite}
+#disTxt{font-size:11px;color:#ffb07a;text-align:center;margin-top:2px}#disTxt:empty{display:none}
 @keyframes pulse{50%{border-color:var(--blood)}}
 .note{margin:0;padding:8px 10px;background:#3a1a1a;border:2px solid var(--blood);font-size:14px;line-height:1.35}
 .foodrow{display:flex;align-items:center;gap:8px}
@@ -179,6 +181,8 @@ body.touch .slot .cost{font-size:9px}
     <div class="sky" title="Time of day"><i id="skyMark"></i></div>
     <div class="foodrow"><div class="hpbar firebar" id="fireBar" style="flex:1"><i id="fireFill"></i><span id="fireTxt">Campfire 100%</span></div><button class="eat" id="fuelBtn" title="Add wood to the campfire (X)">Fuel</button></div>
     <div class="foodrow"><div class="hpbar foodbar" style="flex:1"><i id="foodFill"></i><span id="foodTxt">Food 100</span></div><button class="eat" id="eatBtn" title="Eat (F)">Eat</button></div>
+    <div class="hpbar ghgbar" id="ghgBar" title="Greenhouse gas. Chopping trees, smelting and forging fill it; planting trees (T) empties it. The fuller it is, the more natural disasters happen."><i id="ghgFill"></i><span id="ghgTxt">Greenhouse gas 0%</span></div>
+    <div id="disTxt"></div>
     <div id="res"></div>
     <div class="foodrow" id="foodItems"></div>
     <div class="buffs" id="buffs"></div>
@@ -210,6 +214,7 @@ body.touch .slot .cost{font-size:9px}
       <button class="tb" id="tSkill">Skill</button>
       <button class="tb" id="tGuard">Guard</button>
       <button class="tb" id="tDash">Dash</button>
+      <button class="tb" id="tPlant">Plant</button>
     </div>
   </div>
 </div>
@@ -231,6 +236,7 @@ body.touch .slot .cost{font-size:9px}
       <kbd>V</kbd><span>Weapon ability (forge shards into a weapon at a Forge)</span>
       <kbd>Z</kbd><span>Armor ability (forge shards into your armor)</span>
       <kbd>Q</kbd><span>Dash: a quick burst where you are moving. Nothing can hurt you mid-dash</span>
+      <kbd>T</kbd><span>Plant a sapling in front of you. Trees bring the greenhouse gas down</span>
       <kbd>X</kbd><span>Next to a horse: feed it apples to tame it, then ride it (X again to get off). Next to the campfire: add wood. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>
       <kbd>C</kbd><span>Craft (stand next to a Crafting Table)</span>
       <kbd>Wheel</kbd><span>Next weapon (or the next building in build mode)</span>
@@ -397,6 +403,7 @@ const BUILDS=[
   {ob:52,name:'Cooking Pot',cost:{wood:6,stone:10},hp:110,solid:1},
   {ob:66,name:'Smelter',cost:{stone:14,wood:6},hp:300,solid:1},
   {ob:58,name:'Forge',cost:{stone:20,iron:6,coal:6},hp:320,solid:1},
+  {ob:68,name:'Naturalist Hut',cost:{wood:16,stone:6,berries:4},hp:260,solid:1},
   // the rest must be unlocked once at a Builder's Bench (bp = blueprint cost)
   {ob:11,name:'Stone Wall',cost:{stone:4},hp:500,solid:1,bp:{stone:10}},
   {ob:13,name:'Spikes',cost:{wood:3,stone:3},hp:90,bp:{wood:8,stone:6}},
@@ -419,8 +426,9 @@ const BY_OB={};BUILDS.forEach(b=>BY_OB[b.ob]=b);
 const HOMES={42:{name:'House',cap:2,roles:['logger','farmer','miner'],empty:'Nobody lives here yet. A house fits 2 villagers.'},
   49:{name:'Stable',cap:1,roles:['breeder'],empty:'No breeder yet. A breeder catches wild animals, keeps them in front of the stable and breeds them.'},
   50:{name:'Barracks',cap:3,roles:['soldier'],empty:'No soldiers yet. Barracks fit 3.'},
-  51:{name:'Watch Tower',cap:2,roles:['archer'],empty:'No archers yet. A watch tower fits 2.'}};
-const BUILD_TIPS={42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
+  51:{name:'Watch Tower',cap:2,roles:['archer'],empty:'No archers yet. A watch tower fits 2.'},
+  68:{name:'Naturalist Hut',cap:2,roles:['naturalist'],empty:'No naturalist yet. A naturalist plants trees around the hut, which brings the greenhouse gas down. The hut fits 2.'}};
+const BUILD_TIPS={68:'Click it to move in a naturalist. They plant trees nearby, which lowers the greenhouse gas.',42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
   50:'Click it to move in soldiers. Fits 3.',51:'Click it to move in archers. At night they shoot monsters from the top.',52:'Click it to cook 4 ingredients into a special meal with buffs.',58:'Click it to put shards into a weapon and give it an ability move (V).',66:'Click it to smelt raw iron, gold and ruby into usable bars and gems. Burns 1 coal per ore.',61:'Fires huge bolts that pierce through monsters, from far away.',62:'Blasts nearby monsters with a ring of fire and sets them burning.',63:'Chills monsters near it so they move at half speed.',64:'Makes wood over time. Pick it up next to it.',65:'Digs up stone (and sometimes coal) over time.',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
 const UPGRADES=[
   {id:'heart',name:'Heart Charm',max:3,cost:{gold:2,bones:8},desc:'+20 max health and a full heal.'},
@@ -511,7 +519,7 @@ const BIOME_ANIMALS={};for(const k in ANIMALS)if(ANIMALS[k].bio)BIOME_ANIMALS[AN
 // horses: feed a wild one apples (X) to tame it, then ride it (X). Coat and mane colors:
 const HORSE_COATS=[['#8a5a32','#3a2414'],['#4a3020','#1e140c'],['#d8c8a8','#f4efe2'],['#2a2420','#0e0c0a'],['#b8b4ae','#5a5650']];
 const HORSE_SPEED=255;
-const OBJHP={29:2,30:3,1:5,31:8,2:4,3:6,39:12,4:1,6:1,20:4,21:6,22:6,24:1,53:1,54:1};
+const OBJHP={29:2,30:3,1:5,31:8,2:4,3:6,39:12,4:1,6:1,20:4,21:6,22:6,24:1,53:1,54:1,67:1};
 // mushrooms: 53 grows in forests and on grass, 54 glows on cave floors. Walk over them; hit them to pick them. They grow back.
 const MUSH_REGROW=150;
 const LAIR_HP=400, LAIR_R=8;
@@ -661,7 +669,8 @@ const BASES={
 };
 const RES_COL={wood:'#b07a43',stone:'#9ea3ab',coal:'#3a3a40',iron:'#c98a5a',gold:'#ffd34a',crystal:'#86dcff',ruby:'#e0245e',opal:'#c8f0ea',ironore:'#8a6a5a',goldore:'#b8a050',rubyore:'#9a3a52',bones:'#efe9d8',berries:'#e0413a',meat:'#d9636b',cooked:'#9a5a2e',fish:'#8ac4e0',bigfish:'#3f86c0',
   apple:'#e0352b',pear:'#c8d84a',orange:'#ff9a2a',cherry:'#b0123a',mushroom:'#c8463a',shroomsoup:'#b89068',beef:'#c0393f',pork:'#f0909c',feast:'#ffd34a',stew:'#a0522d',fishsoup:'#6ab0d8',salad:'#e05a7a',mush:'#8a8a5a'};
-const RES_KEYS=['wood','stone','coal','ironore','iron','goldore','gold','crystal','rubyore','ruby','opal','bones'];
+const RES_KEYS=['wood','stone','coal','ironore','iron','goldore','gold','crystal','rubyore','ruby','opal','bones','sapling'];
+RES_COL.sapling='#5aa84a';
 const FOOD_KEYS=['berries','fish','bigfish','meat','cooked','apple','pear','orange','cherry','mushroom','beef','pork','feast','stew','fishsoup','shroomsoup','salad','mush'];
 // hunting: cows give beef, pigs give pork, the rest give raw meat. Cook any of them by a fire.
 const MEAT_OF={cow:'beef',pig:'pork'};
@@ -687,7 +696,8 @@ const FOOD_VAL={cooked:[40,15],berries:[12,4],cherry:[10,6],orange:[16,4],pear:[
   feast:[100,60],stew:[70,40],fishsoup:[55,35],shroomsoup:[50,45],salad:[45,30],mush:[35,15]};// meals last: F eats plain food first
 const RES_NAME={ironore:'iron ore',goldore:'gold ore',rubyore:'raw ruby',feast:'Camp Feast',stew:'Hearty Stew',fishsoup:'Fish Soup',shroomsoup:'Mushroom Soup',mushroom:'mushrooms',salad:'Fruit Salad',mush:'Mystery Mush',beef:'raw beef',pork:'raw pork',meat:'raw meat',cooked:'cooked meat',fish:'fish',bigfish:'big fish'};
 ELEM_KEYS.forEach(k=>{RES_NAME[k+'shard']=ELEMS[k].name+' Shard';RES_COL[k+'shard']=ELEMS[k].col});
-const ABBR={wood:'w',stone:'s',coal:'c',iron:'i',gold:'g',crystal:'cr',ruby:'r',opal:'o',bones:'b',berries:'be',ironore:'io',goldore:'go',rubyore:'ro'};
+RES_NAME.sapling='saplings';
+const ABBR={sapling:'sp',wood:'w',stone:'s',coal:'c',iron:'i',gold:'g',crystal:'cr',ruby:'r',opal:'o',bones:'b',berries:'be',ironore:'io',goldore:'go',rubyore:'ro'};
 
 // ---------- noise ----------
 function h2(x,y,s){let h=(Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,982451653))|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296}
@@ -895,7 +905,7 @@ function newGame(seed,roster,meId,client){
   S={...w,seed,time:.05,day:1,kills:0,spawnT:2,mons:[],proj:[],parts:[],texts:[],drops:[],regrow:[],animals:[],
     visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
     phase:'day',notified:{},shake:0,revealT:0,mmT:0,mmDirty:true,lightsDirty:true,lights:[],towers:[],farms:[],
-    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1,66:1},vill:[],houses:[],
+    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1,66:1,68:1},ghg:0,disT:60,dis:null,burn:[],vill:[],houses:[],
     tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],fruitT:[],vfx:[],
     fireIdx:(H/2)*W+W/2,fireLv:1,fireXp:0,
     cam:{x:0,y:0},bar:[],over:false,exCount:0,hudT:0,tileHit:{i:-1,t:0},hintStep:0,hintT:3};
@@ -927,7 +937,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return Math.abs(d)};
 const isBuilt=i=>i>=0&&!!BY_OB[S.o[i]];
 function solidAt(tx,ty,pl){if(tx<0||ty<0||tx>=W||ty>=H)return true;const i=ty*W+tx;if(pl===true&&S.player.raft)return S.g[i]!==0;if(S.g[i]===0||S.g[i]===6)return true;const b=S.o[i];
-  if(b===15)return !pl;return b===1||b===2||b===3||b===6||b===7||b===10||b===11||b===14||(b>=16&&b<=18)||(b>=20&&b!==24&&b!==43&&b!==44&&b!==53&&b!==54)}
+  if(b===15)return !pl;return b===1||b===2||b===3||b===6||b===7||b===10||b===11||b===14||(b>=16&&b<=18)||(b>=20&&b!==24&&b!==43&&b!==44&&b!==53&&b!==54&&b!==67)}
 function hitTile(x,y,r,pl){
   const x0=Math.floor((x-r)/T),x1=Math.floor((x+r)/T),y0=Math.floor((y-r)/T),y1=Math.floor((y+r)/T);
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(solidAt(tx,ty,pl)){
@@ -953,9 +963,9 @@ function ftext(x,y,txt,col){if(NET.host)netFx(['t',x|0,y|0,txt,col]);S.texts.pus
 function drop(x,y,k,n){for(let j=0;j<n;j++){const a=Math.random()*TAU;S.drops.push({x,y,k,vx:Math.cos(a)*rand(40,110),vy:Math.sin(a)*rand(40,110),t:0})}}
 // ---------- ability animations ----------
 // vfx(type,x,y,a,b,c): a short animated effect, drawn by drawVfx. The host sends it to everyone (MP), so all players see the same show.
-const VFX_LIFE={firering:.75,quake:.95,bolt:.38,bloom:1.15,dash:.55,blink:.5,whirl:3,cast:.6,zapring:.45,wind:1,boom:.6,pdash:.35,slash:.5,impact:.32,awaken:1.8,rage:1.1,bossdeath:2.4};
+const VFX_LIFE={firering:.75,quake:.95,bolt:.38,bloom:1.15,dash:.55,blink:.5,whirl:3,cast:.6,zapring:.45,wind:1,boom:.6,pdash:.35,slash:.5,impact:.32,treefire:7,awaken:1.8,rage:1.1,bossdeath:2.4};
 const VFX_GROUND={quake:1,whirl:1,cast:1};
-const VFX_LIGHT={slash:2.6,impact:1.4,firering:4,bolt:2.6,bloom:3,blink:2.4,zapring:3.2,boom:3.6,whirl:2,meteor:2.6,cast:1.6,awaken:6,rage:4,bossdeath:7};
+const VFX_LIGHT={treefire:3.4,slash:2.6,impact:1.4,firering:4,bolt:2.6,bloom:3,blink:2.4,zapring:3.2,boom:3.6,whirl:2,meteor:2.6,cast:1.6,awaken:6,rage:4,bossdeath:7};
 // boss moments also dim (or tint) the whole screen for a moment, so the effect pops
 const VFX_SCREEN={awaken:['10,4,20',.55,1.6],rage:['120,10,0',.35,.9],bossdeath:['255,240,200',.45,.7]};
 function vfx(type,x,y,a=0,b=0,c=0){if(!S)return;S.vfx=S.vfx||[];const e={type,x,y,a,b,c,t0:now,life:type==='meteor'?a+.6:VFX_LIFE[type]||.6,seed:Math.random()*99};
@@ -1041,6 +1051,14 @@ function drawVfx(c,ground,same){
         else if(ek==='earth'){c.fillStyle=i%2?'#8a6a48':'#c9a46a';c.fillRect(px-s/2,py-s/2-Math.sin(k*Math.PI)*20*R(i+70),s,s)}
         else if(ek==='life'){c.save();c.translate(px,py-age*40);c.rotate(an+now*4);c.fillStyle=i%3?'#7ce88c':'#ffaad2';c.beginPath();c.ellipse(0,0,s,s*.45,0,0,TAU);c.fill();c.restore()}
         else{c.fillStyle=i%2?'#e8d0ff':'#7a3ad0';const q=s*.8;c.beginPath();c.moveTo(px,py-q*2);c.lineTo(px+q*.5,py-q*.5);c.lineTo(px+q*2,py);c.lineTo(px+q*.5,py+q*.5);c.lineTo(px,py+q*2);c.lineTo(px-q*.5,py+q*.5);c.lineTo(px-q*2,py);c.lineTo(px-q*.5,py-q*.5);c.closePath();c.fill()}}
+      c.globalAlpha=1}
+    else if(e.type==='treefire'){// a tree on fire: tall licking flames over the canopy, embers and black smoke; it dies down at the end
+      const fade=Math.min(1,age*3,(e.life-age)*1.5),gr=Math.min(1,age*1.5);c.globalCompositeOperation='source-over';
+      for(let i=0;i<5;i++){const sx=x+(R(i+40)-.5)*28,sy=y-30-((age*30+R(i+41)*60)%70),sr=6+((age*30+R(i+41)*60)%70)*.18;c.fillStyle=`rgba(40,36,36,${.35*fade*(1-((age*30+R(i+41)*60)%70)/70)})`;circ(c,sx,sy,sr)}
+      const tongue=(fx,fy,w,h,wob,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(fx-w,fy);c.quadraticCurveTo(fx-w*.6+wob,fy-h*.55,fx+wob*.6,fy-h);c.quadraticCurveTo(fx+w*.7+wob*.3,fy-h*.5,fx+w,fy);c.closePath();c.fill()};
+      c.globalAlpha=fade;for(let i=0;i<7;i++){const fx=x+(i-3)*4.5+(R(i)-.5)*4,fy=y+8-Math.abs(i-3)*2,h=(22+R(i+9)*20)*gr*(1+.2*Math.sin(now*24+i*1.7)),wob=Math.sin(now*18+i)*4;
+        tongue(fx,fy,6,h,wob,'#c8280c');tongue(fx,fy,4,h*.72,wob,'#ff7a1a');tongue(fx,fy,2.2,h*.42,wob*.6,'#ffe066')}
+      for(let i=0;i<6;i++){const t=(age*1.3+R(i+20))%1;c.fillStyle=`rgba(255,${180+R(i+21)*60|0},80,${(1-t)*fade})`;c.fillRect(x+(R(i+22)-.5)*30+Math.sin(now*3+i)*5,y-10-t*60,2,2)}
       c.globalAlpha=1}
     else if(e.type==='impact'){// a starburst where a move hits a monster
       const col=VCOL()[e.a|0]||'#ffffff',r=6+26*Math.sqrt(k);c.globalCompositeOperation='source-over';
@@ -1248,7 +1266,7 @@ function setHint(){
   if(isTouch)return;
   $('hint').innerHTML=S.build
     ?'<b>Click</b> place · <b>Right-click</b> remove · <b>1–0</b>, <b>Q</b> or wheel pick piece · <b>B</b> back to weapons'
-    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–9</b> / wheel weapons · <b>Q</b> dash · <b>F</b> eat · <b>E</b> inventory · <b>V</b> / <b>Z</b> abilities · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> sound';
+    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–9</b> / wheel weapons · <b>Q</b> dash · <b>T</b> plant · <b>F</b> eat · <b>E</b> inventory · <b>V</b> / <b>Z</b> abilities · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> sound';
 }
 
 // ---------- drawing primitives ----------
@@ -1351,6 +1369,22 @@ function drawObj(c,ob,x,y,hpr,variant){
       c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+27,13,5);c.fillStyle='#7a7e87';c.fillRect(x+4,y+10,24,17);c.fillRect(x+7,y+6,18,4);
       c.fillStyle='#959aa3';c.fillRect(x+7,y+8,10,4);c.fillStyle='#60646c';c.fillRect(x+4,y+24,24,3);
       c.fillStyle=nug[0];for(const [a,b] of [[8,13],[18,10],[13,18],[22,17],[8,21]])c.fillRect(x+a,y+b,4,3);c.fillStyle=nug[1];for(const [a,b] of [[8,13],[18,10],[22,17]])c.fillRect(x+a,y+b,2,1);break;}
+    case 67: {// a freshly planted sapling: a little mound, a thin stem and a few leaves that sway
+      const sw=Math.sin(now*2+(variant||0))*1.5;c.fillStyle='rgba(0,0,0,.22)';ell(c,x+16,y+27,8,3);c.fillStyle='#6b4a2a';ell(c,x+16,y+26,7,3);
+      c.strokeStyle='#5a3a20';c.lineWidth=2;c.beginPath();c.moveTo(x+16,y+26);c.quadraticCurveTo(x+16,y+18,x+16+sw,y+12);c.stroke();
+      c.fillStyle='#3f8a44';ell(c,x+11+sw,y+17,5,2.5);ell(c,x+21+sw,y+15,5,2.5);c.fillStyle='#6ac85a';ell(c,x+16+sw,y+11,4,3.5);c.fillStyle='#b8f0a0';c.fillRect(x+15+sw,y+9,2,2);break;}
+    case 68: {// the Naturalist Hut: a log cabin with a mossy roof, a planter box and a leaf sign
+      c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+29,16,4);
+      c.fillStyle='#7a5230';c.fillRect(x+2,y+8,28,21);c.fillStyle='#5e3e22';for(let k=0;k<5;k++)c.fillRect(x+2,y+10+k*4,28,1);
+      c.fillStyle='#3f7a3a';c.beginPath();c.moveTo(x-3,y+11);c.lineTo(x+16,y-9);c.lineTo(x+35,y+11);c.fill();
+      c.fillStyle='#5aa84a';c.beginPath();c.moveTo(x+16,y-9);c.lineTo(x+35,y+11);c.lineTo(x+25,y+11);c.fill();
+      c.fillStyle='#7cd06a';for(let k=0;k<6;k++)ell(c,x+2+k*6,y+10,3.5,2);ell(c,x+16,y-8,3,2);
+      c.fillStyle='#4a2e18';c.fillRect(x+12,y+17,8,12);c.fillStyle='#ffd34a';c.fillRect(x+18,y+23,1,2);
+      const vs=S&&S.vill?S.vill.filter(v=>v.home===variant&&!v.dead):[],lit=vs.some(v=>v.inside);
+      c.fillStyle=lit?'#ffd86a':'#8ac8a0';c.fillRect(x+4,y+14,6,6);c.fillStyle='#4a2e18';c.fillRect(x+6,y+14,1,6);c.fillRect(x+4,y+16,6,1);
+      c.fillStyle='#8a5a30';c.fillRect(x+22,y+24,9,5);c.fillStyle='#3f8a44';ell(c,x+24,y+22,2.5,3);ell(c,x+29,y+21,2.5,3.5);c.fillStyle='#ff9ab0';c.fillRect(x+26,y+19,2,2);
+      c.fillStyle='#3f8a44';c.beginPath();c.ellipse(x+26,y+14,4,2.5,-.5,0,TAU);c.fill();c.fillStyle='#2a5a2a';c.fillRect(x+25,y+13,3,1);
+      if(S&&S.vill&&variant)for(let k=0;k<2;k++){c.fillStyle=k<vs.length?'#7ce88c':'rgba(255,255,255,.35)';c.fillRect(x+11+k*7,y-17,5,5)}break;}
     case 42: {c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+29,16,4);
       c.fillStyle='#c9a46a';c.fillRect(x+2,y+8,28,21);c.fillStyle='#b08a52';c.fillRect(x+2,y+25,28,4);
       c.fillStyle='#a8323a';c.beginPath();c.moveTo(x-3,y+11);c.lineTo(x+16,y-10);c.lineTo(x+35,y+11);c.fill();
@@ -1914,7 +1948,7 @@ function toolIcon(t,size=32){const c=document.createElement('canvas');c.width=si
   if(t.kind==='axe'){x.fillStyle=hc;x.fillRect(2,-12,8,10);x.fillRect(8,-14,3,14);x.fillStyle=dk;x.fillRect(2,-12,2,10)}
   else{x.fillStyle=hc;x.beginPath();x.moveTo(-13,-6);x.quadraticCurveTo(0,-15,13,-6);x.lineTo(11,-4);x.quadraticCurveTo(0,-10,-11,-4);x.fill();x.fillStyle=dk;x.fillRect(-3,-11,6,5)}
   return c}
-function objIcon(ob,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);if(ob===17||ob===18||ob===41||ob===42||ob===49||ob===50||ob===51||ob===58||ob===61||ob===62||ob===63||ob===64||ob===65||ob===66){x.translate(5,ob===42||ob===49||ob===50||ob===58||ob===66||ob===61||ob===62||ob===64||ob===65?9:ob===63?20:ob===51?24:14);x.scale(.68,.68)}drawObj(x,ob,0,ob===12?2:0,1,0);return c}
+function objIcon(ob,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);if(ob===17||ob===18||ob===41||ob===42||ob===68||ob===49||ob===50||ob===51||ob===58||ob===61||ob===62||ob===63||ob===64||ob===65||ob===66){x.translate(5,ob===42||ob===68||ob===49||ob===50||ob===58||ob===66||ob===61||ob===62||ob===64||ob===65?9:ob===63?20:ob===51?24:14);x.scale(.68,.68)}drawObj(x,ob,0,ob===12?2:0,1,0);return c}
 function costStr(c){return Object.entries(c).map(([k,v])=>v+ABBR[k]).join(' ')}
 function costLong(c){return Object.entries(c).map(([k,v])=>v+' '+k).join(', ')}
 // in-game buttons must not keep keyboard focus, or Space would click them again
@@ -1995,6 +2029,8 @@ function resIcon(k,size=32){const c=document.createElement('canvas');c.width=siz
   x.fillStyle='rgba(0,0,0,.25)';ell(x,16,27,10,3);
   if(k==='wood'){x.fillStyle='#8a5a30';x.fillRect(5,12,22,10);x.fillStyle='#b07a43';x.fillRect(5,12,22,3);x.fillStyle='#d8b07a';circ(x,25,17,5);x.fillStyle='#a06a36';circ(x,25,17,2.5)}
   else if(k==='crystal'||k==='ruby'){x.fillStyle=col;x.beginPath();x.moveTo(16,4);x.lineTo(25,15);x.lineTo(16,27);x.lineTo(7,15);x.fill();x.fillStyle='rgba(255,255,255,.5)';x.beginPath();x.moveTo(16,6);x.lineTo(20,14);x.lineTo(16,14);x.fill()}
+  else if(k==='sapling'){x.fillStyle='#8a5a30';x.fillRect(9,22,14,6);x.fillStyle='#6b4428';x.fillRect(9,22,14,2);x.fillStyle='#5a3a20';x.fillRect(15,12,2,11);
+    x.fillStyle='#3f8a44';ell(x,11,13,5,3);ell(x,21,10,5,3);x.fillStyle=col;ell(x,16,7,4,4);x.fillStyle='#9ae08a';x.fillRect(15,5,2,2)}
   else if(k==='bones'){x.fillStyle=col;x.fillRect(9,14,14,4);circ(x,8,13,3);circ(x,8,19,3);circ(x,24,13,3);circ(x,24,19,3)}
   else if(k==='berries'){x.fillStyle='#3f8a44';x.fillRect(14,5,3,6);x.fillStyle=col;circ(x,12,16,5);circ(x,20,15,5);circ(x,16,22,5);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(10,13,2,2)}
   else if(k==='meat'||k==='cooked'||k==='beef'||k==='pork'){x.fillStyle=col;ell(x,16,16,10,7);x.fillStyle=k==='cooked'?'#c08050':k==='beef'?'#e8707a':'#ffc4cc';ell(x,14,15,6,4);x.fillStyle='#efe9d8';x.fillRect(24,10,5,3)}
@@ -2062,7 +2098,7 @@ function renderSmelt(){if(smeltOpen<0)return;const R=me().inv.res,L=$('smeltList
 function doSmelt(i,k,n){if(S.o[i]!==66||!SMELT[k])return;const p=S.player,x=(i%W)*T+16,y=(i/W|0)*T+16;if(Math.hypot(p.x-x,p.y-y)>6*T)return;
   n=Math.max(0,Math.min(n|0,S.res[k],S.res.coal,99));if(!n){toast(S.res.coal?'No '+RES_NAME[k]+' to smelt.':'You need coal to fuel the smelter.',2);sfx('deny');return}
   S.res[k]-=n;S.res.coal-=n;S.res[SMELT[k]]+=n;puff(x,y-4,'#ff9a2a',10+n,80,-60,3,.6);puff(x+7,y-26,'#c8c8d0',6,40,-40,4,.9);sfx('fuel');sfx('craft');
-  ftext(x,y-30,'+'+n+' '+SMELT[k],RES_COL[SMELT[k]]);if(!S.notified.smelted){S.notified.smelted=1;toast('Smelted! Now you can use it to craft.',2.5)}}
+  ftext(x,y-30,'+'+n+' '+SMELT[k],RES_COL[SMELT[k]]);addGhg(GHG.smelt*n,x,y-14);if(!S.notified.smelted){S.notified.smelted=1;toast('Smelted! Now you can use it to craft.',2.5)}}
 // ---------- the Forge ----------
 let forgeOpen=-1,forgeW=0,forgeE=null;
 function openForge(i){if(!S||S.over)return;forgeOpen=i;forgeW=S.weapon;forgeE=null;paused=!NET.on;$('forge').hidden=false;renderForge();$('forgeClose').focus()}// MP: doesn't pause co-op
@@ -2095,11 +2131,11 @@ function forgeWeapon(i,wi,el){
   if(wi===-1){// armor
     if(S.o[i]!==58||!ELEMS[el]||!S.armor)return;const k=el+'shard';if(S.res[k]<FORGE_SHARDS){toast('You need a '+ELEMS[el].name+' Shard.',2);sfx('deny');return}
     S.res[k]-=FORGE_SHARDS;S.armorElem=el;const E=ELEMS[el],A=ARMOR_MOVES[el],x=(i%W)*T+16,y=(i/W|0)*T+10;
-    puff(x,y,E.col,18,90,-50,4,.9);puff(x,y+6,'#ffd34a',8,120,0,3,.5);sfx('build');sfx('magic');ftext(x,y-26,E.adj+' '+ARMORS[S.armor].name+'!',E.col);
+    puff(x,y,E.col,18,90,-50,4,.9);puff(x,y+6,'#ffd34a',8,120,0,3,.5);sfx('build');sfx('magic');addGhg(GHG.forge,x,y-14);ftext(x,y-26,E.adj+' '+ARMORS[S.armor].name+'!',E.col);
     toast('You forged '+E.adj+' '+ARMORS[S.armor].name+'! '+A.passive+' Press '+(isTouch?'Guard':'Z')+' for '+A.move+'.',5);return}
   if(S.o[i]!==58||!ELEMS[el]||!S.owned[wi])return;const k=el+'shard';if(S.res[k]<FORGE_SHARDS){toast('You need a '+ELEMS[el].name+' Shard.',2);sfx('deny');return}
   S.res[k]-=FORGE_SHARDS;S.elem=Object.assign({},S.elem,{[wi]:el});const E=ELEMS[el],x=(i%W)*T+16,y=(i/W|0)*T+10;
-  puff(x,y,E.col,18,90,-50,4,.9);puff(x,y+6,'#ffd34a',8,120,0,3,.5);sfx('build');sfx('magic');ftext(x,y-26,E.adj+' '+WEAPONS[wi].name+'!',E.col);
+  puff(x,y,E.col,18,90,-50,4,.9);puff(x,y+6,'#ffd34a',8,120,0,3,.5);sfx('build');sfx('magic');addGhg(GHG.forge,x,y-14);ftext(x,y-26,E.adj+' '+WEAPONS[wi].name+'!',E.col);
   toast('You forged the '+E.adj+' '+WEAPONS[wi].name+'! Hold it and press '+(isTouch?'Skill':'V')+' for '+wMove(wi,el).move+'.',4)}
 // a forged weapon's element on every normal hit: fire burns, earth knocks back hard (and sometimes stuns), storm sparks to a nearby monster,
 // water chills (half speed), life heals you a little, void can crit (handled where the hit is made)
@@ -2578,9 +2614,10 @@ const ROLES={
   soldier: {name:'Soldier', shirt:'#5d646e',hat:'#9aa2ad',hp:150,spd:96,desc:'Sleeps by day. At night they wake up and fight monsters next to you. Grabs a free tame horse nearby and rides it: faster, and hits harder.'},
   miner:   {name:'Miner',   shirt:'#6a4a2a',hat:'#ffae4a',hp:80, spd:70,desc:'Mines stone and ore with the pickaxe you give them.'},
   breeder: {name:'Breeder', shirt:'#8a5a2e',hat:'#d8b060',hp:70, spd:80,desc:'Lives in the stable. Catches wild animals, keeps them in front of the stable and breeds them, horses too. Extra animals become beef, pork and meat for your stores.'},
+  naturalist:{name:'Naturalist',shirt:'#4a8a4a',hat:'#8a6a3a',hp:70,spd:74,desc:'Lives in the Naturalist Hut. Plants a new tree near the hut every half minute, which brings the greenhouse gas down. Needs no saplings.'},
   archer:  {name:'Archer',  shirt:'#3a6a3a',hat:'#2a4a2a',hp:70, spd:80,desc:'Lives in a watch tower. Rests by day; at night they climb up and shoot monsters that come near. If a tame horse is free nearby they ride out with you instead, faster and hitting harder.'},
 };
-const ROLE_ORDER=['logger','farmer','soldier','miner','breeder','archer'];
+const ROLE_ORDER=['logger','farmer','soldier','miner','breeder','archer','naturalist'];
 // what you pay to move a villager in, and the tool tier they get (a copy of your best tool)
 function roleOffer(role){
   if(role==='logger'){const t=Math.max(1,S.tools.axe);return {tier:t,cost:TOOLS.find(x=>x.kind==='axe'&&x.lvl===t).cost,gear:TIER_NAME[t]+' Axe'}}
@@ -2589,6 +2626,7 @@ function roleOffer(role){
   if(role==='soldier')return {tier:1,cost:{wood:10,stone:10,bones:5},gear:'Sword and armor'};
   if(role==='farmer')return {tier:1,cost:{wood:6,berries:3},gear:'Basket'};
   if(role==='archer')return {tier:1,cost:{wood:14,bones:6},gear:'Bow and quiver'};
+  if(role==='naturalist')return {tier:1,cost:{wood:6,berries:4},gear:'Seed bag and trowel'};
   return {tier:1,cost:{wood:8,berries:4},gear:'Rope and bucket'};
 }
 let houseOpen=-1;
@@ -2710,7 +2748,7 @@ function updateVillagers(dt){
       if(v.tgt<0||!TREES[S.o[v.tgt]]){v.tgt=vFind(v,i=>TREES[S.o[i]]&&TREES[S.o[i]].tier<=v.tier,24);v.t=.6;if(v.tgt<0){if(carried(v))v.mode='deposit';else vWander(v,dt);continue}}
       vWorkAt(v,dt,1.8,c=>{const i=v.tgt,ob=S.o[i],tr=TREES[ob];if(!tr)return;const pow=TOOL_POW[v.tier],amt=Math.min(pow,S.hp[i]);S.hp[i]-=pow;S.tileHit={i,t:.2};
         addCarry(v,'wood',Math.ceil(amt*tr.wood));puff(c.x,c.y,'#6b4428',4,70,180,3,.35);sfx('chop',c.x,c.y);
-        if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;addCarry(v,'wood',tr.bonus);S.regrow.push({i,ob,t:220});puff(c.x,c.y,'#6b4428',10,110,220,4,.5);v.tgt=-1}
+        if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;addCarry(v,'wood',tr.bonus);treeFelled(i,ob,c.x,c.y,(k,n)=>addCarry(v,k,n));puff(c.x,c.y,'#6b4428',10,110,220,4,.5);v.tgt=-1}
         if((v.carry.wood||0)>=10)v.mode='deposit'})}
     else if(v.role==='miner'){
       if(v.tgt<0||!(PICK_REQ[S.o[v.tgt]]<=v.tier)){v.tgt=vFind(v,i=>PICK_REQ[S.o[i]]&&PICK_REQ[S.o[i]]<=v.tier,24);v.t=.6;if(v.tgt<0){if(carried(v))v.mode='deposit';else vWander(v,dt);continue}}
@@ -2736,6 +2774,7 @@ function updateVillagers(dt){
       if(vGrabHorse(v,dt))continue;
       const pn=nearestPlayer(v.x,v.y)||fireXY();if(Math.hypot(pn.x-v.x,pn.y-v.y)>3*T)vMove(v,pn.x-T,pn.y,dt);else v.moving=false;archerShoot(v,dt)}
     else if(v.role==='breeder')breederStep(v,dt);
+    else if(v.role==='naturalist')naturalistStep(v,dt);
   }  S.vill=S.vill.filter(v=>!v.dead);
 }
 // soldiers and archers grab a free tame horse (theirs or their player's) within 14 tiles. Returns true while walking to it.
@@ -2748,7 +2787,7 @@ function vGrabHorse(v,dt){
   const a=v.horseTgt;if(vMove(v,a.x,a.y,dt)<v.r+a.r+8){v.horse=a;a.vrider=v;v.horseTgt=null;sfx('neigh',a.x,a.y);ftext(v.x,v.y-30,'Mounted up!','#ffd34a')}
   return true}
 function vDismount(v){const a=v.horse;v.horseTgt=null;if(!a)return;v.horse=null;a.vrider=null;a.x=v.x+18;a.y=v.y;a.move=false;a.wt=4;a.kx=a.ky=0}
-const homeName=role=>role==='breeder'?'stable':role==='soldier'?'barracks':role==='archer'?'watch tower':'house';
+const homeName=role=>role==='naturalist'?'Naturalist Hut':role==='breeder'?'stable':role==='soldier'?'barracks':role==='archer'?'watch tower':'house';
 // archers fire arrows at the nearest monster in range (9 tiles)
 function archerShoot(v,dt){
   if(v.atk>0)return;const L=layerOf(v);let best=null,bd=9*T;
@@ -2788,6 +2827,17 @@ function breederStep(v,dt){
   // otherwise tend the pen
   if(!v.goal||Math.hypot(v.goal.x-v.x,v.goal.y-v.y)<6||(v.t-=dt)<=0){const an=Math.random()*TAU;v.goal={x:pc.x+Math.cos(an)*1.5*T,y:pc.y+Math.sin(an)*T};v.t=4}
   v.idle=true;vMove(v,v.goal.x,v.goal.y,dt)}
+// the naturalist walks out from the hut and plants a sapling every 30 s, on open ground away from your buildings
+function naturalistStep(v,dt){
+  if(v.home<0||S.o[v.home]!==68){vWander(v,dt);return}
+  v.plantT=(v.plantT===undefined?8:v.plantT)-dt;
+  if(v.tgt>=0&&!plantable(v.tgt))v.tgt=-1;
+  if(v.tgt<0){if(v.plantT>0){vWander(v,dt);return}
+    const hx=v.home%W,hy=v.home/W|0,f=S.fireIdx,fx=f%W,fy=f/W|0;
+    v.tgt=vFind(v,i=>{const x=i%W,y=i/W|0;if(Math.hypot(x-hx,y-hy)<2.5||Math.hypot(x-fx,y-fy)<5||((x*7+y*13)%3)||!plantable(i))return false;
+      for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++){const j=yy*W+xx;if(isBuilt(j)||S.o[j]===7||S.o[j]===67)return false}return true},14);
+    v.t=1.2;if(v.tgt<0){v.plantT=10;vWander(v,dt);return}}
+  vWorkAt(v,dt,1.2,c=>{const i=v.tgt;v.tgt=-1;v.plantT=30;if(!plantable(i)||anyPlayerNear(c.x,c.y,.7*T))return;plantAt(i,v);ftext(v.x,v.y-28,'Planted a tree!','#8ae08a')})}
 function drawVillager(c,v){// riding soldiers and archers sit on a horse
   if(!(v.horse||v.mounted)||v.perch||v.inside)return drawVillager0(c,v);
   drawAnimal(c,{type:'horse',x:v.x,y:v.y+7,face:v.face||1,walk:v.walk,coat:v.horse?v.horse.coat:(v.coat||0),tame:true,flash:0,hp:1,max:1,r:13},false);
@@ -2806,6 +2856,7 @@ function drawVillager0(c,v){
   else if(v.role==='farmer'){c.fillRect(x-8,y-15,16,2);c.fillRect(x-4,y-19,8,4)}
   else if(v.role==='soldier'){c.fillRect(x-6,y-17,12,5);c.fillStyle='#6a717a';c.fillRect(x-6,y-13,12,1);c.fillStyle='#9aa2ad';c.fillRect(x-6,y-5,12,3)}
   else if(v.role==='miner'){c.fillRect(x-6,y-17,12,4);c.fillStyle='#fff3b0';c.fillRect(x-1+f*2,y-16,3,2)}
+  else if(v.role==='naturalist'){c.fillRect(x-8,y-15,16,2);c.fillRect(x-5,y-19,10,4);c.fillStyle='#3f8a44';c.beginPath();c.ellipse(x+3,y-20,3,1.6,-.6,0,TAU);c.fill();c.fillStyle='#6ac85a';c.fillRect(x-5,y-16,10,1)}
   else {c.fillRect(x-5,y-17,10,3);c.fillRect(x+(f>0?3:-8),y-15,5,2)}
   // what they hold
   c.save();c.translate(x+f*7,y-1);c.scale(f,1);if(v.swing>0)c.rotate(-(v.swing/.18)*1.2+.6);
@@ -2814,6 +2865,7 @@ function drawVillager0(c,v){
   else if(v.role==='soldier'){c.fillStyle='#4a2e18';c.fillRect(-1,0,3,3);c.fillStyle='#dfe3ea';c.fillRect(0,-11,2,11)}
   else if(v.role==='farmer'){c.fillStyle='#8b5a2b';c.fillRect(-1,-1,6,5);c.fillStyle='#e0413a';c.fillRect(0,-2,2,2);c.fillRect(3,-2,2,2)}
   else if(v.role==='archer'){c.strokeStyle='#9a6a3a';c.lineWidth=2;c.beginPath();c.arc(1,-3,8,-1.2,1.2);c.stroke();c.strokeStyle='#e8e0c8';c.lineWidth=1;c.beginPath();c.moveTo(1+Math.cos(1.2)*8,-3-Math.sin(1.2)*8);c.lineTo(1+Math.cos(1.2)*8,-3+Math.sin(1.2)*8);c.stroke()}
+  else if(v.role==='naturalist'){c.fillStyle='#5a3a20';c.fillRect(0,-7,2,9);c.fillStyle='#3f8a44';c.beginPath();c.ellipse(-1,-8,3,1.5,0,0,TAU);c.ellipse(3,-9,3,1.5,0,0,TAU);c.fill();c.fillStyle='#8a5a30';c.fillRect(-2,1,6,3)}
   else if(v.role==='breeder'){c.strokeStyle='#c9a46a';c.lineWidth=1.5;c.beginPath();c.arc(3,-2,4,0,TAU);c.stroke();c.fillStyle='#9aa2ad';c.fillRect(-2,1,5,4)}
   else {c.fillStyle='#6b4428';c.fillRect(0,-8,2,12)}
   c.restore();
@@ -3040,6 +3092,69 @@ function attack(){
     if(d<Math.min(w.range,56)+18&&angDiff(Math.atan2(cy-p.y,cx-p.x),p.aim)<Math.max(w.arc/2,.5)+.35&&d<bd){bd=d;best=i}}
   if(best>=0)harvest(best);
 }
+// ---------- greenhouse gas and nature ----------
+// Chopping trees, smelting and forging fill the meter; planting trees empties it. A fuller meter means more natural disasters.
+// Trees never grow back on their own: plant saplings (T), or move a naturalist into a Naturalist Hut.
+const GHG={tree:3,smelt:1.5,forge:8,plant:-4,naturalist:-3,burn:.5};
+function addGhg(n,x,y){if(NET.client||!S)return;const was=S.ghg;S.ghg=clamp(S.ghg+n,0,100);
+  if(x!==undefined&&Math.abs(n)>=1)ftext(x,y-40,(n>0?'+':'')+Math.round(n)+'% gas',n>0?'#d8a070':'#8ae08a');
+  if(n>0&&!S.notified.ghg){S.notified.ghg=1;toast('Greenhouse gas went up! Chopping trees, smelting and forging fill the meter, and a full meter brings natural disasters. Plant saplings ('+(isTouch?'Plant':'T')+') to bring it down.',7)}
+  if(was<50&&S.ghg>=50)banner('The air feels heavy','Greenhouse gas is at 50%. Natural disasters are getting more likely. Plant trees!');
+  if(was<80&&S.ghg>=80)banner('The planet is warming fast','Greenhouse gas is at 80%. Disasters are coming often. Plant trees, or build a Naturalist Hut.')}
+// a tree came down: no regrowth, a sapling or two to plant, and more gas
+function treeFelled(i,ob,x,y,give){if(!TREES[ob])return;addGhg(GHG.tree,x,y);if(give)give('sapling',Math.random()<.5?2:1)}
+const plantable=i=>{if(i<0||i>=W*H||S.o[i]!==0||S.cid[i])return false;const g=S.g[i];return g!==0&&g!==6&&!solidAt(i%W,i/W|0)};
+function plantAt(i,by){S.o[i]=67;S.hp[i]=1;S.mmDirty=true;S.regrow.push({i,ob:30,from:67,t:70});const c=tileXY(i);
+  puff(c.x,c.y+6,'#6ac85a',10,60,-40,3,.6);puff(c.x,c.y+8,'#8a5a30',6,50,60,3,.4);sfx('pick',c.x,c.y);addGhg(by?GHG.naturalist:GHG.plant,c.x,c.y)}
+// T: plant a sapling on the tile in front of you
+function plantTree(){
+  if(!S||S.over)return;const p=S.player;if(p.dead)return;
+  const tx=Math.floor((p.x+Math.cos(p.aim)*T)/T),ty=Math.floor((p.y+8+Math.sin(p.aim)*T)/T),i=ty*W+tx;
+  if(NET.client){if(!S.res.sapling)return plantTree0(p,i);netAct(['plant',i]);return}
+  plantTree0(p,i)}
+function plantTree0(p,i){
+  if(!S.res.sapling){if(now-(p.plantWarn||-9)>2){p.plantWarn=now;toast('You have no saplings. Chopped-down trees drop them.',2.5)}sfx('deny');return}
+  const c=tileXY(i);if(Math.hypot(c.x-p.x,c.y-p.y)>2.2*T||!plantable(i)||isBuilt(i)){toast('You can only plant on open ground right in front of you.',2);sfx('deny');return}
+  if(layerOf(p)){toast('Trees need sunlight. Plant them outside the caves.',2);sfx('deny');return}
+  S.res.sapling--;plantAt(i,null);if(!S.notified.plant){S.notified.plant=1;toast('You planted a sapling! It grows into a tree after a while, and the greenhouse gas went down.',4)}}
+const DISASTERS={wildfire:{name:'Wildfire!',desc:'Trees are burning. Stay away from the flames!'},storm:{name:'Lightning storm!',desc:'Watch for the glowing circles: lightning strikes there!'},
+  quake:{name:'Earthquake!',desc:'Rocks are falling and buildings are shaking apart!'},heat:{name:'Heatwave!',desc:'You get hungry twice as fast, and berry bushes dry up.'}};
+const DIS_KEYS=Object.keys(DISASTERS);
+// sets a tree on fire: it burns for a few seconds, may spread to trees next to it, and then is gone
+function igniteTree(i){if(!TREES[S.o[i]]||S.burn.some(b=>b.i===i)||S.burn.length>=45)return;const c=tileXY(i);S.burn.push({i,t:7,sp:2.2,h:0});vfx('treefire',c.x,c.y,7)}
+function surfacePlayers(){return alive().filter(q=>!layerOf(q))}
+function startDisaster(k){
+  const ps=surfacePlayers();if(!ps.length)return false;const q=ps[Math.random()*ps.length|0];
+  if(!k){const w=[['wildfire',3],['storm',3],['quake',2],['heat',2]];let r=Math.random()*10;k='heat';for(const [n,v] of w){r-=v;if(r<0){k=n;break}}}
+  if(k==='wildfire'){const qx=q.x/T|0,qy=q.y/T|0,trees=[];
+    for(let y=qy-12;y<=qy+12;y++)for(let x=qx-12;x<=qx+12;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(TREES[S.o[i]]&&Math.hypot(x-qx,y-qy)>3)trees.push(i)}
+    if(trees.length<3)k='storm';else{for(let n=0;n<3;n++)igniteTree(trees[Math.random()*trees.length|0]);S.dis={k,t:20}}}
+  if(k==='storm')S.dis={k,t:18,strike:.5};
+  if(k==='quake'){S.dis={k,t:7,wave:0,rock:0};
+    const f=S.fireIdx,fx=f%W,fy=f/W|0;for(let y=fy-16;y<=fy+16;y++)for(let x=fx-16;x<=fx+16;x++){const i=y*W+x;if(x<0||y<0||x>=W||y>=H||!isBuilt(i)||HOMES[S.o[i]])continue;if(Math.random()<.35)damageBuilt(i,BY_OB[S.o[i]].hp*rand(.1,.3))}}
+  if(k==='heat'){S.dis={k,t:90};let n=0;for(const q2 of ps){const qx=q2.x/T|0,qy=q2.y/T|0;for(let y=qy-20;y<=qy+20;y++)for(let x=qx-20;x<=qx+20;x++){const i=y*W+x;if(x<0||y<0||x>=W||y>=H)continue;if(S.o[i]===4&&Math.random()<.6){S.o[i]=5;S.regrow.push({i,ob:4,t:150});n++}}}if(n)S.mmDirty=true}
+  const D=DISASTERS[k];banner(D.name,D.desc);sfx('roar');return true}
+function updateNature(dt){
+  if(NET.client||!S||S.over||dt<=0)return;
+  // burning trees: hurt whoever stands in the flames, spread to neighbours, then crumble to ash
+  for(const b of S.burn){b.t-=dt;b.sp-=dt;b.h-=dt;const c=tileXY(b.i);
+    if(b.h<=0){b.h=.5;for(const q of alive())if(!layerOf(q)&&Math.hypot(q.x-c.x,q.y-c.y)<T*1.15)hurtPlayer(7,Math.atan2(q.y-c.y,q.x-c.x),q);
+      for(const m of S.mons)if(!m.dead&&!layerOf(m)&&Math.hypot(m.x-c.x,m.y-c.y)<T*1.2){m.fireT=Math.max(m.fireT||0,2.5);m.fireDmg=Math.max(m.fireDmg||0,4)}
+      for(const v of S.vill)if(!v.dead&&Math.hypot(v.x-c.x,v.y-c.y)<T*1.15)hurtVillager(v,5)}
+    if(b.sp<=0){b.sp=2.2;const bx=b.i%W,by=b.i/W|0;for(let y=by-1;y<=by+1;y++)for(let x=bx-1;x<=bx+1;x++){if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(TREES[S.o[j]]&&Math.random()<.28)igniteTree(j)}}
+    if(b.t<=0){b.done=true;if(TREES[S.o[b.i]]){S.o[b.i]=0;S.mmDirty=true;puff(c.x,c.y,'#3a3a3a',10,60,-50,4,1);addGhg(GHG.burn)}}}
+  S.burn=S.burn.filter(b=>!b.done);
+  // the disaster happening right now
+  const D=S.dis;if(D){D.t-=dt;
+    if(D.k==='storm'){D.strike-=dt;if(D.strike<=0){D.strike=rand(.35,.75);const ps=surfacePlayers();
+      for(const q of ps){if(Math.random()<.55)continue;const a=Math.random()*TAU,d=Math.random()<.35?rand(0,.6)*T:rand(1.5,7)*T;
+        S.marks.push({x:q.x+Math.cos(a)*d,y:q.y+Math.sin(a)*d,r:1.3*T,t:1.1,max:1.1,col:'255,240,140',dmg:22,kind:'lightning'})}}}
+    if(D.k==='quake'){D.wave-=dt;D.rock-=dt;
+      if(D.wave<=0){D.wave=1.1;for(const q of surfacePlayers())vfx('quake',q.x+rand(-3,3)*T,q.y+rand(-2,2)*T,3*T)}
+      if(D.rock<=0){D.rock=.45;for(const q of surfacePlayers()){const a=Math.random()*TAU,d=rand(0,4)*T;S.marks.push({x:q.x+Math.cos(a)*d,y:q.y+Math.sin(a)*d,r:.9*T,t:1,max:1,col:'170,140,100',dmg:14,kind:'rockfall'})}}}
+    if(D.t<=0||(D.k==='wildfire'&&!S.burn.length)){S.dis=null;S.disT=50}}
+  // will a new disaster strike? Checked every 25 s; the chance grows with the square of the meter
+  else{S.disT-=dt;if(S.disT<=0){S.disT=25;const g=S.ghg/100;if(g>.15&&S.day>=2&&Math.random()<g*g*.6)startDisaster()}}}
 // your best axe chops trees and your best pickaxe mines rock; weapons don't matter for gathering
 function harvest(i){
   const ob=S.o[i],x=(i%W)*T+16,y=(i/W|0)*T+16,p=S.player;S.tileHit={i,t:.2};
@@ -3063,7 +3178,7 @@ function harvest(i){
   if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;
     if(SHARD_OF[ob]&&Math.random()<SHARD_CHANCE){const el=SHARD_OF[ob],E=ELEMS[el];drop(x,y,el+'shard',1);puff(x,y-8,E.col,14,90,-40,3,.7);ftext(x,y-34,E.name+' Shard!',E.col);sfx('craft');
       if(!S.notified.shard){S.notified.shard=1;toast('You found a '+E.name+' Shard! Ore sometimes drops shards. Build a Forge and put the shard into a weapon to give it an ability move (V).',6)}}
-    if(tr){drop(x,y,'wood',tr.bonus);S.regrow.push({i,ob,t:220})}
+    if(tr){drop(x,y,'wood',tr.bonus);treeFelled(i,ob,x,y,(k,n)=>drop(x,y,k,n))}
     else if(ob===2){S.regrow.push({i,ob:2,t:260})}
     else if(ob===3){drop(x,y,'crystal',2);S.lightsDirty=true}
     else if(ob===39)S.lightsDirty=true;// ruby glows in caves
@@ -3076,7 +3191,7 @@ function damageNature(i,hits){
   const x=(i%W)*T+16,y=(i/W|0)*T+16,col=tr?'#6b4428':ob===3?'#86dcff':'#9ea3ab';
   S.hp[i]-=hits;S.tileHit={i,t:.2};puff(x,y,col,4,70,200,3,.4);sfx(tr?'chop':'mine',x,y);
   if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;if(ob===3)S.lightsDirty=true;
-    if(tr||ob===2)S.regrow.push({i,ob,t:tr?220:260});puff(x,y,col,12,120,250,4,.6);sfx('break',x,y)}
+    if(ob===2)S.regrow.push({i,ob,t:260});puff(x,y,col,12,120,250,4,.6);sfx('break',x,y)}
   return true;
 }
 function openChest(i,x,y){
@@ -3190,7 +3305,13 @@ function updateMarks(dt){
     for(const q of alive())if(Math.hypot(q.x-k.x,q.y-k.y)<k.r){hurtPlayer(k.dmg,Math.atan2(q.y-k.y,q.x-k.x),q);if(k.slow)q.slowT=Math.max(q.slowT||0,k.slow)}
     if(k.kind==='bomb'){vfx('boom',k.x,k.y,k.r);puff(k.x,k.y-6,'#c8a8ff',14,100,-30,4,.9)}else if(k.kind==='root'){puff(k.x,k.y,'#5a8a3a',12,110,150,4,.5);sfx('chop',k.x,k.y)}
     else if(k.kind==='poison'){puff(k.x,k.y,'#8ad83a',12,60,-40,4,.8)}else if(k.kind==='ice'){puff(k.x,k.y-8,'#e8f8ff',10,120,120,4,.45);sfx('break',k.x,k.y)}else if(k.kind==='meteorM')puff(k.x,k.y,'#ff7a2a',10,140,150,4,.5);
-    if(k.kind==='spike'){puff(k.x,k.y,'#e8e3d3',14,140,200,4,.5);sfx('break',k.x,k.y)}}}
+    if(k.kind==='spike'){puff(k.x,k.y,'#e8e3d3',14,140,200,4,.5);sfx('break',k.x,k.y)}
+    if(k.kind==='lightning'||k.kind==='rockfall'){// natural disasters also hit monsters and villagers
+      for(const m of S.mons)if(!m.dead&&!layerOf(m)&&Math.hypot(m.x-k.x,m.y-k.y)<k.r+m.r)hitMonster(m,k.dmg*1.5,Math.atan2(m.y-k.y,m.x-k.x),150);
+      for(const v of S.vill)if(!v.dead&&Math.hypot(v.x-k.x,v.y-k.y)<k.r)hurtVillager(v,k.dmg*.6);
+      if(k.kind==='lightning'){vfx('bolt',k.x+rand(-30,30),k.y-320,k.x,k.y-4);vfx('impact',k.x,k.y,2);puff(k.x,k.y,'#fff6a0',10,120,0,3,.4);sfx('magic',k.x,k.y);sfx('break',k.x,k.y);
+        const tx=k.x/T|0,ty=k.y/T|0;for(let y=ty-1;y<=ty+1;y++)for(let x=tx-1;x<=tx+1;x++)if(Math.random()<.3)igniteTree(y*W+x)}
+      else{puff(k.x,k.y,'#8a6a48',14,120,200,4,.5);puff(k.x,k.y-4,'#c8b090',8,60,-30,4,.7);sfx('break',k.x,k.y)}}}}
   S.marks=S.marks.filter(k=>k.t>-.25)}
 function bossAI(m,dt,tg,d){
   const pl=tg&&!tg.role&&!tg.dead?tg:nearestPlayer(m.x,m.y);
@@ -3423,7 +3544,7 @@ function stepPlayer(p,dt){
   const nearFire=S.o[S.fireIdx]===7&&Math.hypot(p.x-(W/2+.5)*T,p.y-(H/2+.5)*T)<4*T;
   if(!S.over&&p.hp<p.maxHp&&p.food>30)p.hp=Math.min(p.maxHp,p.hp+dt*(nearFire?4:(isNight()?0:.6)));
   // hunger
-  if(!S.over&&dt>0){const PB=layerOf(p)?null:BIO(p),hg=(PB&&PB.hunger&&!nearFire?PB.hunger:1)*(S.armorElem==='water'?.75:1);p.food=Math.max(0,p.food-dt*.3*MODE.food*hg);// desert heat and tundra cold make you hungrier (not by the campfire)
+  if(!S.over&&dt>0){const PB=layerOf(p)?null:BIO(p),hg=(PB&&PB.hunger&&!nearFire?PB.hunger:1)*(S.armorElem==='water'?.75:1);p.food=Math.max(0,p.food-dt*.3*MODE.food*hg*(S.dis&&S.dis.k==='heat'&&!layerOf(p)?2:1));// desert heat and tundra cold make you hungrier (not by the campfire)
     if(p.food<=0){p.hp-=dt*1.5;if(Math.random()<dt*.15)sfx('stomach');if(p.hp<=0)playerDown(p)}
     if(p.food<25&&now-S.eatWarn>25){S.eatWarn=now;const has=FOOD_KEYS.some(k=>S.res[k]>0);
       toast(has?'You are hungry. '+(isTouch?'Tap Eat.':'Press F to eat.'):'You are hungry. Hunt animals or pick berries.',3.5)}}
@@ -3578,8 +3699,11 @@ function update(dt){
   S.drops=S.drops.filter(d=>!d.got&&d.t<90);
   // regrow
   for(const r of S.regrow){r.t-=dt;if(r.t<=0){const o=S.o[r.i];const x=(r.i%W)*T+16,y=(r.i/W|0)*T+16;
-    if((o===0||o===5)&&!anyPlayerNear(x,y,2*T)&&!S.mons.some(m=>Math.hypot(m.x-x,m.y-y)<T)&&!S.animals.some(a=>Math.hypot(a.x-x,a.y-y)<T)){S.o[r.i]=r.ob;S.hp[r.i]=OBJHP[r.ob];r.done=true;S.mmDirty=true;if(r.ob===3||r.ob===39||r.ob===54)S.lightsDirty=true}
-    else if(o>=10||(o!==0&&o!==5))r.done=true;else r.t=10}}
+    const ok=r.from?o===r.from:(o===0||o===5);// planted saplings grow: sapling → small tree → medium tree
+    if(ok&&!anyPlayerNear(x,y,1.2*T)&&!S.mons.some(m=>Math.hypot(m.x-x,m.y-y)<T)&&!S.animals.some(a=>Math.hypot(a.x-x,a.y-y)<T)&&!S.vill.some(v=>!v.dead&&Math.hypot(v.x-x,v.y-y)<T)){S.o[r.i]=r.ob;S.hp[r.i]=OBJHP[r.ob];r.done=true;S.mmDirty=true;if(r.ob===3||r.ob===39||r.ob===54)S.lightsDirty=true;
+      if(r.from===67){puff(x,y,'#6ac85a',12,70,-60,3,.7);S.regrow.push({i:r.i,ob:1,from:30,t:160})}}
+    else if(!ok)r.done=true;else r.t=r.from?4:10}}
+  updateNature(dt);
   S.regrow=S.regrow.filter(r=>!r.done);
   // particles & text
   for(const q of S.parts){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=q.g*dt;q.vx*=.96}
@@ -3781,6 +3905,8 @@ function render(){
       const s=2*k;if(cu)ctx.fillRect(sx-k,sy,s,s);else{ctx.fillRect(sx-3*k,sy,s,s);ctx.fillRect(sx+1*k,sy,s,s)}}}
   }
   // floating text, and ability animations that glow above everything, even in the dark
+  if(S.disK==='heat'||(S.dis&&S.dis.k==='heat')){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(255,140,40,${.1+.03*Math.sin(now*2)})`;ctx.fillRect(0,0,cv.width,cv.height)}// heatwave: a hot orange haze
+  else if(S.disK==='storm'||(S.dis&&S.dis.k==='storm')){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(20,24,40,.22)`;ctx.fillRect(0,0,cv.width,cv.height)}// storm clouds darken everything
   if(S.screenFx){const sf=S.screenFx,sa=1-(now-sf.t0)/sf.life;if(sa<=0)S.screenFx=null;else{ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(${sf.col},${sf.a*Math.min(1,sa*1.5)})`;ctx.fillRect(0,0,cv.width,cv.height)}}// boss moments dim or tint the screen
   ctx.setTransform(k,0,0,k,-Math.round(cam.x*k),-Math.round(cam.y*k));drawVfx(ctx,false,same);for(const q of plist())if(!q.dead&&same(q))playerFx(ctx,q);
   // a little arrow around you points to the altar of the biome you are in, until its guardian is beaten
@@ -3827,6 +3953,8 @@ function updateHud(dt){
   if(smeltOpen>=0&&NET.on){S.smeltT=(S.smeltT||0)-.1;if(S.smeltT<=0){S.smeltT=.6;renderSmelt()}}
   if(invOpen&&NET.on){S.invT=(S.invT||0)-.1;if(S.invT<=0){S.invT=.6;renderInv()}}
   $('foodFill').style.width=p.food+'%';$('foodTxt').textContent=p.food<=0?'Starving!':'Food '+Math.ceil(p.food);
+  {const g=S.ghg||0,gf=$('ghgFill');gf.style.width=g+'%';gf.style.setProperty('--gw',(g>0?100/g*100:100)+'%');$('ghgTxt').textContent='Greenhouse gas '+Math.round(g)+'%';$('ghgBar').classList.toggle('hi',g>=80);
+    const dk=S.dis?S.dis.k:S.disK,dl=S.dis?Math.ceil(S.dis.t):S.disLeft;$('disTxt').textContent=dk?DISASTERS[dk].name+(dk==='wildfire'?'':' '+dl+'s'):''}
   {const L=layerOf(me()),bi=L?0:bioAt(me().x,me().y),B=BIOMES[bi],fr=bi&&isFreed(bi),tot=(S.guards||[]).length;
     $('explored').innerHTML=(L?'<b>Cave</b> ':B?`<b>${B.name}</b> `+(fr?'<span style="color:#ffe05a">Freed</span> ':`<span style="color:${B.danger>=4?'#ff7a6a':B.danger>=3?'#ffc46b':'#bfe6a0'}" title="Danger ${B.danger} of 5">${stars(B.danger)}</span> `):'')+
       '<br>Explored '+Math.round(S.exCount/S.land*100)+'%'+(tot?` · <span style="color:#ffe05a" title="Beat each biome's guardian to free it">Freed ${freedCount()}/${tot}</span>`:'')}
@@ -3875,7 +4003,7 @@ const rosterOf=()=>plist().map(q=>({id:q.id,name:q.name,col:q.col}));
 
 // ----- host: snapshot (about 15 times a second). Format is documented in README.md -----
 function buildSnap(){
-  const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters]};
+  const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters,Math.round(S.ghg*10)/10,S.dis?DIS_KEYS.indexOf(S.dis.k)+1:0,S.dis?Math.ceil(S.dis.t):0]};
   s.P=plist().map(q=>[q.id,q.x|0,q.y|0,r2(q.aim),Math.ceil(q.hp),q.maxHp,Math.ceil(q.food),
     (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
     q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0,Math.max(0,Math.ceil((q.abilT||0)*10)/10),ELEM_KEYS.indexOf(elemOf(q.inv,q.inv.weapon))+1,Math.max(0,Math.ceil((q.armT||0)*10)/10),ELEM_KEYS.indexOf(q.inv.armorElem)+1,FX_KEYS.map(k=>q.fx&&q.fx[k]>0?Math.ceil(q.fx[k]*10)/10:0)]);
@@ -3928,6 +4056,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
     else if(k==='abil')useAbility();
     else if(k==='summon')summonGuard(a[1]|0);
     else if(k==='dash')doDash(S.player,a[1],a[2]);
+    else if(k==='plant')plantTree0(S.player,a[1]|0);
     else if(k==='smelt')doSmelt(a[1]|0,key(a[2]),a[3]|0);
     else if(k==='armab')useArmorAbility();
     else if(k==='forge'){const i=a[1]|0;if(S.o[i]!==58||!near(i,6))return;forgeWeapon(i,a[2]|0,key(a[3]))}
@@ -3945,7 +4074,7 @@ function applyRoster(roster){const keep=new Set();roster.forEach((q,k)=>{keep.ad
   for(const id in S.players)if(!keep.has(id))delete S.players[id]}
 function applySnap(s){
   s.rt=performance.now();const w=s.w;
-  S.time=w[0];S.day=w[1];S.fuel=w[2];if(S.fireLv!==w[3]){S.fireLv=w[3];S.lightsDirty=true}S.fireXp=w[4];S.eternal=!!w[5];S.kills=w[7];S.marks=(s.K||[]).map(k=>({x:k[0],y:k[1],r:k[2],t:k[3],max:k[4],col:k[5]}));
+  S.time=w[0];S.day=w[1];S.fuel=w[2];if(S.fireLv!==w[3]){S.fireLv=w[3];S.lightsDirty=true}S.fireXp=w[4];S.eternal=!!w[5];S.kills=w[7];S.ghg=w[9]||0;S.disK=w[10]?DIS_KEYS[w[10]-1]:null;S.disLeft=w[11]||0;S.marks=(s.K||[]).map(k=>({x:k[0],y:k[1],r:k[2],t:k[3],max:k[4],col:k[5]}));
   S.phase=S.time<.55?'day':S.time<.6?'dusk':S.time<.93?'night':'dawn';
   if(s.r){S.res=s.r;if(!$('craft').hidden)renderCraft();if(!$('house').hidden)renderHouse()}
   if(s.bp){S.bp=s.bp;renderHotbar()}
@@ -3971,7 +4100,7 @@ function interpEnts(dt){
   S.animals=sync('A',S.animals,e=>({id:e[0],x:e[2],y:e[3],walk:0,dead:false}),(an,e)=>{an.type=ATYPES[e[1]];an.r=ANIMALS[an.type].r;an.face=e[4];an.flash=e[5]?.1:0;an.tame=!!e[6];an.coat=e[7]||0;an.baby=!!e[8];if(an.moved)an.walk+=dt*10});
   S.vill=sync('V',S.vill,e=>({id:e[0],_id:e[0],x:e[2],y:e[3],walk:0,seed:(e[0]*3.7)%99,dead:false}),(v,e)=>{v.role=ROLE_ORDER[e[1]];v.hp=e[4];v.max=e[5];v.face=e[6];const f=e[7];
     v.moving=!!(f&1);v.flash=f&2?.1:0;v.inside=!!(f&4);v.fishing=false;v.perch=!!(f&8);v.swing=f&16?.1:0;v.mode=f&32?'deposit':'work';v.idle=!!(f&64);v.tier=e[8];v.home=e[9];v.bob=e[10]?{x:e[10][0],y:e[10][1]}:null;v.food=e[11];v.mounted=!!(f&128);v.coat=e[12]||0;
-    if(v.moving)v.walk+=dt*12;v.gear=v.role==='logger'?TIER_NAME[v.tier]+' Axe':v.role==='miner'?TIER_NAME[v.tier]+' Pickaxe':v.role==='archer'?'Bow and quiver':v.role==='soldier'?'Sword and armor':v.role==='farmer'?'Basket':'Rope and bucket'});
+    if(v.moving)v.walk+=dt*12;v.gear=v.role==='logger'?TIER_NAME[v.tier]+' Axe':v.role==='miner'?TIER_NAME[v.tier]+' Pickaxe':v.role==='archer'?'Bow and quiver':v.role==='soldier'?'Sword and armor':v.role==='farmer'?'Basket':v.role==='naturalist'?'Seed bag and trowel':'Rope and bucket'});
   // other players
   for(const e of b.P||[]){const id=e[0];if(id===S.meId)continue;const q=S.players[id];if(!q)continue;const o=a._P&&a._P.get(id);
     q.x=o?L(o[1],e[1]):e[1];q.y=o?L(o[2],e[2]):e[2];q.aim=e[3];q.hp=e[4];q.maxHp=e[5];q.food=e[6];const f=e[7];
@@ -4128,6 +4257,7 @@ addEventListener('keydown',e=>{
   else if(k==='n'){musicOn=!musicOn;toast(musicOn?'Music on':'Music off',1.5)}
   else if(k==='q'&&S.build)selectPiece((S.piece+1)%BUILDS.length);
   else if(k==='q')useDash();
+  else if(k==='t')plantTree();
   else if(k==='x')useKey();
   else if(k==='v')useAbility();
   else if(k==='z')useArmorAbility();
@@ -4205,6 +4335,7 @@ $('forgeClose').addEventListener('click',closeForge);$('forge').addEventListener
 $('tSkill').addEventListener('click',()=>{if(S&&!paused)useAbility()});noFocus($('tSkill'));
 $('tGuard').addEventListener('click',()=>{if(S&&!paused)useArmorAbility()});noFocus($('tGuard'));
 $('tDash').addEventListener('pointerdown',e=>{e.preventDefault();if(S&&!paused)useDash()});noFocus($('tDash'));
+$('tPlant').addEventListener('click',()=>{if(S&&!paused)plantTree()});noFocus($('tPlant'));
 $('invClose').addEventListener('click',closeInv);$('potClose').addEventListener('click',closePot);$('pot').addEventListener('pointerdown',e=>{if(e.target===$('pot'))closePot()});$('inv').addEventListener('pointerdown',e=>{if(e.target===$('inv'))closeInv()});
 $('fuelBtn').addEventListener('click',e=>{e.currentTarget.blur();if(S&&!paused)useFire()});
 $('eatBtn').addEventListener('click',()=>{if(S&&!paused)eat()});
