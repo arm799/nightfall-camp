@@ -1,5 +1,7 @@
 # Nightfall Camp
 
+**Play it (solo or online with friends): https://arm799.github.io/nightfall-camp/**
+
 A pixel-art survival game in your browser. You are a little dude on an island:
 explore by day, gather, build and craft, and survive the monsters that come at night.
 Play **solo**, or **online co-op with 2–4 friends**.
