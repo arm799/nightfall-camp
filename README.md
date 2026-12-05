@@ -22,6 +22,7 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | Q | Dash: a quick burst where you are moving (or aiming). Nothing can hurt you mid-dash |
 | Mouse wheel / 1-9, 0 | Switch weapon, or eat the food in that hotbar slot |
 | T | Plant a sapling in front of you |
+| H | War Horn (craft it at a Crafting Table): command your fighters from anywhere. 1 Follow me, 2 Attack, 3 Defend the campfire, 4 Regroup on you |
 | Drag hotbar slots | Reorder them. Drag food from the inventory (I) onto the hotbar, or off it to remove it. Weapons appear once crafted. |
 | Shift / Right-click | Block with your shield |
 | B | Build mode |
@@ -197,7 +198,7 @@ Pick one on the title screen.
 
 ### Versus
 
-The bot has its own camp far across the island (the blinking red dot on the minimap). **It starts with nothing but its campfire and a couple of workers, and has to gather and build just like you:**
+Versus is played on a much bigger island (500 by 500 tiles instead of 300). The bot's camp is hidden somewhere far across it: it is **not shown on the map**, and enemy soldiers only show on the minimap when they are near you, so you have to scout. **It starts with nothing but its campfire and a couple of workers, and has to gather and build just like you:**
 
 - **Workers** (red shirts) walk out, chop trees and mine rock and ore, and carry the loot home. Kill them to slow the bot down. If there is no ore nearby, its miners dig stone into iron and gold, slowly.
 - **It spends its loot** on more workers, a barracks, spiked palisade walls, towers and more barracks. It rebuilds anything you smash.
@@ -217,6 +218,30 @@ The bot has its own camp far across the island (the blinking red dot on the mini
 
 
 Versus works in online co-op too: all players are on the same team against the bot.
+
+### Team battles: 2v2, 3v3 and 4v4
+
+Pick the team size in the **Teams** row under the bot level. You are on the Blue team with **ally bots**, against the same number of **enemy bots** on the Red team. Online, friends who join fill Blue team slots first, and bots fill the rest (a 3v3 with 2 players has 1 ally bot).
+
+- Every bot has its own camp, workers, gear and army, and grows on its own.
+- Ally bots wear blue, with blue tents, flags and flames, and their camps show as blue dots on the minimap. Enemy bots wear red and stay hidden until you find them.
+- Ally bots raid the nearest enemy bot. Enemy bots raid you or your ally bots, whichever is nearest. When a raid reaches your campfire, ally bots send soldiers to help defend it.
+- You and your towers and soldiers can't hurt ally bots.
+- When a bot's campfire is burned, its camp crumbles and its army scatters. You win when every enemy campfire is out, and lose if your own campfire is destroyed.
+- The HUD lists every bot with its gear, workers, army and campfire health.
+
+### War Horn
+
+Craft a **War Horn** at a Crafting Table (6 wood, 6 bones, 2 iron). Press **H** (or the **Horn** button on phones) anywhere to command all your soldiers, knights and archers:
+
+| Order | What they do |
+|---|---|
+| 1 Follow me | Stay by your side and fight what comes near |
+| 2 Attack | March on the nearest enemy camp (Versus) |
+| 3 Defend | Run back and guard your campfire, archers too |
+| 4 Regroup | Gather where you blew the horn and hold there, archers too |
+
+The War Banner has these orders too, plus Guard this banner.
 ### Player vs player
 
 In the Versus bot row, pick **Players**, then **Host game** and share the room code (2 to 4 players). Players split into two teams in join order: the **Blue** team keeps the main campfire, and the **Red** team gets its own campfire far across the island.
