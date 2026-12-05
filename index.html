@@ -4674,8 +4674,11 @@ function hostGame(){
       if(NET.started&&S&&S.players[id]){delete S.players[id];Net.broadcast({t:'roster',roster:rosterOf()});toast((q?q.name:'A player')+' left the game.',3)}
       else{Net.broadcast({t:'lobby',players:NET.lobby});lobbyRender()}},
     onMsg:hostOnMsg,
-    onError(e){lobbyMsg('Network problem: '+(e&&e.type||e)+'. Try again in a moment.');console.warn(e)}})
+    onError(e){lobbyMsg(netErrText(e,'Try again in a moment.'));console.warn(e)}})
 }
+// "browser-incompatible": this page is not allowed to open direct browser-to-browser connections (for example inside a
+// preview frame). Online play needs the game opened from its own web address.
+function netErrText(e,more){const t=e&&e.type||e;if(t==='browser-incompatible')return 'Online play is blocked on this page (it is running inside a preview frame). Open the game from its own website to play together.';return 'Network problem: '+t+'. '+more}
 function joinGame(code){
   code=(code||'').trim().toUpperCase();if(!LETTERS_OK.test(code)){lobbyMsg('Room codes are 5 letters, like KXQPT.');return}
   if(!window.Net||!Net.available()){lobbyMsg('Online play needs internet access and the Netlify (or local server) version of the game.');return}
@@ -4684,7 +4687,7 @@ function joinGame(code){
     onOpen(id){NET.myId=id;lobbyMsg('Connected! Waiting for the host to start...')},
     onMsg:clientOnMsg,
     onClose(){hostLeft()},
-    onError(e){const t=e&&e.type;lobbyMsg(t==='peer-unavailable'?'No game with code '+code+'. Check the code, or ask the host for a new one.':t==='timeout'?'Could not reach the host. If this keeps happening, see "TURN server" in README.md.':'Network problem: '+(t||e));resetNet()}})
+    onError(e){const t=e&&e.type;lobbyMsg(t==='peer-unavailable'?'No game with code '+code+'. Check the code, or ask the host for a new one.':t==='timeout'?'Could not reach the host. If this keeps happening, see "TURN server" in README.md.':netErrText(e,''));resetNet()}})
 }
 function hostLeft(){
   if(!NET.client)return;
