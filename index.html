@@ -269,11 +269,11 @@ body.touch .slot .cost{font-size:9px}
       <button class="botBtn" data-bot="pvp" role="radio">Players<small>PvP online: Blue vs Red</small></button>
     </div>
     <div class="modes" id="sizeModes" role="radiogroup" aria-label="Team size" hidden>
-      <span class="modeLbl">Teams <small style="opacity:.7">(you and your friends + ally bots vs enemy bots)</small></span>
+      <span class="modeLbl">Teams <small style="opacity:.7">(friends who join play on your team; bots fill any empty spots)</small></span>
       <button class="sizeBtn" data-size="1" role="radio">1v1<small>You vs 1 bot</small></button>
-      <button class="sizeBtn" data-size="2" role="radio">2v2<small>+1 ally bot</small></button>
-      <button class="sizeBtn" data-size="3" role="radio">3v3<small>+2 ally bots</small></button>
-      <button class="sizeBtn" data-size="4" role="radio">4v4<small>+3 ally bots</small></button>
+      <button class="sizeBtn" data-size="2" role="radio">2v2<small>You + a friend or bot</small></button>
+      <button class="sizeBtn" data-size="3" role="radio">3v3<small>You + 2 friends or bots</small></button>
+      <button class="sizeBtn" data-size="4" role="radio">4v4<small>You + 3 friends or bots</small></button>
     </div>
     <div class="modes" id="modes" role="radiogroup" aria-label="Difficulty">
       <span class="modeLbl">Difficulty</span>
@@ -876,13 +876,13 @@ function genWorld(seed){
   // cid[i] = which cave a tile belongs to (0 = the surface). clinks: entrance tile <-> exit tile.
   const cid=new Uint8Array(N),clinks={},caves=[];
   {const outer=isl.slice(1).map((s,k)=>k+1);for(let k=outer.length-1;k>0;k--){const j=rnd()*(k+1)|0;[outer[k],outer[j]]=[outer[j],outer[k]]}
-    const entSpot=(si,dmin,dmax)=>{const s=isl[si];for(let t=0;t<8000;t++){const a=rnd()*TAU,d=si===0?dmin+rnd()*(dmax-dmin):rnd()*s.r*.55,
+    const entSpot=(si,dmin,dmax,ang)=>{const s=isl[si];for(let t=0;t<8000;t++){const a=ang===undefined||t>3000?rnd()*TAU:ang+(rnd()-.5)*1.2,d=si===0?dmin+rnd()*(dmax-dmin):rnd()*s.r*.55,
         x=Math.round(s.x+Math.cos(a)*d),y=Math.round(s.y+Math.sin(a)*d);if(x<4||y<4||x>=W-4||y>=H-4||inPocket(x,y,4))continue;let ok=true;
         for(let dy=-2;dy<=2&&ok;dy++)for(let dx=-2;dx<=2;dx++){const j=(y+dy)*W+x+dx;if(g[j]<2||g[j]>4||o[j]===23||o[j]===7||o[j]===43||EB[o[j]]){ok=false;break}}
         if(ok&&!lairs.some(l=>Math.hypot(l.tx-x,l.ty-y)<12))return [x,y]}return null};
-    // two caves on the main island (one not far from camp), the others on outer islands
-    const plan=[[0,16*sc,30*sc],[0,40*sc,72*sc],[outer[0],0,0],[outer[1]||outer[0],0,0]];
-    for(let k=0;k<CAVE_N;k++){const R=CAVE_RECT(k),[si,a,b]=plan[k],e=entSpot(si,a,b)||entSpot(0,20,70);if(!e)continue;
+    // all four caves open in a ring around your camp, one in each direction, a short walk away
+    const ca0=rnd()*TAU,plan=[[0,11,16],[0,14,20],[0,17,24],[0,20,28]].map((p,k)=>p.concat([ca0+k*TAU/4]));
+    for(let k=0;k<CAVE_N;k++){const R=CAVE_RECT(k),[si,a,b,an]=plan[k],e=entSpot(si,a,b,an)||entSpot(0,10,40);if(!e)continue;
       // a rocky mound around the hole, with the tile below it left open
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const j=(e[1]+dy)*W+e[0]+dx;o[j]=0;if(dy<1&&(dx||dy))g[j]=4}
       const ei=e[1]*W+e[0];o[ei]=43;
@@ -897,7 +897,7 @@ function genWorld(seed){
           if(nx<R.x+3||ny<R.y+3||nx>R.x+CAVE_S-4||ny>R.y+CAVE_S-4){an+=Math.PI*(.6+rnd()*.8);continue}x=nx;y=ny;
           carve(x,y,rnd()<.15?2:1);if(st%10===0)pts.push([x,y]);if(rnd()<.025)carve(x,y,3)}}
       const xi=sy*W+sx;o[xi]=44;clinks[ei]=xi;clinks[xi]=ei;
-      // ore lines the walls: deeper (farther from the way out) means richer. Outer-island caves are the richest and hold ruby.
+      // ore lines the walls: deeper (farther from the way out) means richer. The two farthest caves are the richest.
       const deep=k>=2;
       for(let y=R.y+1;y<R.y+CAVE_S-1;y++)for(let x=R.x+1;x<R.x+CAVE_S-1;x++){const j=y*W+x;if(g[j]!==7)continue;const dd=Math.hypot(x-sx,y-sy);if(dd<4.5)continue;
         const wall=g[j-1]===6||g[j+1]===6||g[j-W]===6||g[j+W]===6,r=rnd(),dp=Math.min(1.2,dd/20);
@@ -907,7 +907,7 @@ function genWorld(seed){
         c+=(.025+.05*dp)*(deep?1.3:1);if(r<c){o[j]=22;continue}
         if(dp>.4){c+=(deep?.03:.016)*dp;if(r<c){o[j]=3;continue}}
         if(dp>.5){c+=(deep?.035:.028)*dp;if(r<c){o[j]=39;continue}}// ruby: in every cave now, including the main island's
-        if(deep&&dp>.6){c+=.045*dp;if(r<c){o[j]=55;continue}}}// opal: the rarest ore, only in the caves under the small outer islands
+        if(deep&&dp>.6){c+=.03*dp;if(r<c){o[j]=22;continue}}}// the two deepest caves have extra gold (opal stays on the small islands)
       // a couple of chests deep inside
       for(let n=0,t=0;n<2&&t<3000;t++){const x=R.x+2+(rnd()*(CAVE_S-4)|0),y=R.y+2+(rnd()*(CAVE_S-4)|0),j=y*W+x;
         if(g[j]===7&&o[j]===0&&Math.hypot(x-sx,y-sy)>12){o[j]=6;n++}}
@@ -981,7 +981,7 @@ function newGame(seed,roster,meId,client){
   roster.forEach((q,k)=>{S.players[q.id]=makePlayer(q.id,q.name,q.col,q.k!==undefined?q.k:k)});
   S.meId=meId||roster[0].id;S.player=me();
   if(NET.host)S.base={o:w.o.slice(),g:w.g.slice()};
-  S.game=GAME.type;S.vs=S.game==='versus'?GAME.bot:null;if(S.vs)EB[69].hp=BOTS[S.vs].fire;S.order='follow';S.banner=-1;S.botI=-1;S.campHp=S.campMax=S.vs?4000:0;
+  S.game=GAME.type;S.vs=S.game==='versus'?GAME.bot:null;if(S.vs)EB[69].hp=BOTS[S.vs].fire;S.order='follow';S.banner=-1;S.botI=-1;S.campHp=S.campMax=S.vs?2000:0;
   S.pvp=S.vs==='pvp';S.orderT=['follow','follow'];S.bannerT=[-1,-1];S.teamHp=[S.campMax,S.campMax];S.tt=new Int8Array(W*H);S.fire2=-1;
   if(S.pvp){roster.forEach((q,k)=>{const P=S.players[q.id];P.team=k%2;P.k=k});if(!client){setupPvp();placeTeams()}}
   else if(S.vs&&!client){S.bots=[];const n=Math.max(1,Math.min(4,GAME.size||1)),humans=roster.length;for(let k=0;k<n;k++)setupBot(1);for(let k=0;k<Math.max(0,n-humans);k++)setupBot(0)}// MP: the host remembers the untouched world to tell joiners what changed
@@ -3163,7 +3163,7 @@ function breakEB(i,collapse){
   if(!collapse&&e.hut)toast(e.name+' smashed! Fewer monsters will come from this base.',2.5);
 }
 // =================== Versus: the bot's camp, its raids, and your army ===================
-EB[69]={name:'Enemy Campfire',hp:2600,camp:1,loot:{}};
+EB[69]={name:'Enemy Campfire',hp:1300,camp:1,loot:{}};
 EB[74]={name:'Enemy Tower',hp:280,loot:{wood:4,iron:1}};
 EB[75]={name:'Enemy Barracks',hp:380,barracks:1,loot:{wood:6,bones:4}};
 const ORDERS=['follow','guard','attack','defend','regroup'];
@@ -3703,16 +3703,16 @@ function botInfo(){if(S.bots)return S.bots.map(b=>({i:b.i,team:b.team,name:b.nam
 function gameIntro(){
   if(GAME.type==='peaceful')return 'Peaceful mode. No monsters: explore, build, and summon the guardians when you are ready.';
   if(GAME.type==='versus'&&GAME.bot==='pvp')return 'Player vs player! You are on the '+TEAM_NAMES[S&&me()?teamOf(me()):0]+' team. Find the '+TEAM_NAMES[1-(S&&me()?teamOf(me()):0)]+' camp somewhere on this big island and burn its campfire.';
-  if(GAME.type==='versus'&&GAME.size>1)return GAME.size+'v'+GAME.size+' against '+BOTS[GAME.bot].name+' bots! You and your ally bots (blue on the map) vs '+GAME.size+' enemy bots hidden somewhere on the island. Find them, and burn every red campfire to win.';
+  if(GAME.type==='versus'&&GAME.size>1)return GAME.size+'v'+GAME.size+' against '+BOTS[GAME.bot].name+' bots! You and your team (friends who joined, plus ally bots in blue) vs '+GAME.size+' enemy bots hidden somewhere on the island. Find them, and burn every red campfire to win.';
   if(GAME.type==='versus')return 'Versus a '+BOTS[GAME.bot].name+' bot. Its camp is hidden somewhere on this big island: find it, build an army, and burn its campfire. Its raiders come for yours!';
   return MODE.name+' mode. Explore, gather and get ready for night.'}
 // bot levels: how often it raids, how big raids are (and how fast they grow), how tough its soldiers are, its campfire and its defenses
 const BOTS={
-  easy:  {name:'Easy',  first:260,raid:170,size:2,grow:.45,hp:.7, dmg:.6, fire:1500,towers:2,barracks:1,archer:2,knight:99,ram:99,rebuild:0},
-  medium:{name:'Medium',first:220,raid:135,size:3,grow:.7, hp:1,  dmg:.85,fire:2600,towers:3,barracks:2,archer:1,knight:4, ram:6, rebuild:4},
-  hard:  {name:'Hard',  first:180,raid:105,size:4,grow:1,  hp:1.3,dmg:1.1,fire:4000,towers:4,barracks:2,archer:0,knight:2, ram:4, rebuild:3},
-  pvp:   {name:'Players',first:1e9,raid:1e9,size:0,grow:0,hp:1,dmg:1,fire:4000,towers:0,barracks:0,archer:99,knight:99,ram:99,rebuild:0},
-  death: {name:'Death', first:140,raid:75, size:6,grow:1.5,hp:1.75,dmg:1.4,fire:6500,towers:6,barracks:3,archer:0,knight:1, ram:2, rebuild:2}};
+  easy:  {name:'Easy',  first:260,raid:170,size:2,grow:.45,hp:.7, dmg:.6, fire:800,towers:2,barracks:1,archer:2,knight:99,ram:99,rebuild:0},
+  medium:{name:'Medium',first:220,raid:135,size:3,grow:.7, hp:1,  dmg:.85,fire:1300,towers:3,barracks:2,archer:1,knight:4, ram:6, rebuild:4},
+  hard:  {name:'Hard',  first:180,raid:105,size:4,grow:1,  hp:1.3,dmg:1.1,fire:2000,towers:4,barracks:2,archer:0,knight:2, ram:4, rebuild:3},
+  pvp:   {name:'Players',first:1e9,raid:1e9,size:0,grow:0,hp:1,dmg:1,fire:2000,towers:0,barracks:0,archer:99,knight:99,ram:99,rebuild:0},
+  death: {name:'Death', first:140,raid:75, size:6,grow:1.5,hp:1.75,dmg:1.4,fire:3200,towers:6,barracks:3,archer:0,knight:1, ram:2, rebuild:2}};
 function modePref(v){try{if(v!==undefined)localStorage.setItem('nfc-mode',v);return localStorage.getItem('nfc-mode')||'medium'}catch(e){return v||'medium'}}
 function diff(){
   const d=S.day-1,M=MODE;
@@ -4655,6 +4655,11 @@ function lobbyRender(){
   const L=$('lobbyList');L.innerHTML='';
   for(const q of NET.lobby){const li=document.createElement('li');li.innerHTML=`<i style="background:${q.col}"></i><span></span>`;
     li.lastChild.textContent=q.name+(q.id===NET.myId?' (you)':'')+(q===NET.lobby[0]?' · host':'');L.appendChild(li)}
+  // the teams this lobby will play as
+  if(NET.host&&GAME.type==='versus'){const li=document.createElement('li');li.style.cssText='opacity:.85;font-size:12px;list-style:none';const n=NET.lobby.length;
+    if(GAME.bot==='pvp')li.textContent='Blue: '+NET.lobby.filter((q,k)=>k%2===0).map(q=>q.name).join(', ')+'  vs  Red: '+(NET.lobby.filter((q,k)=>k%2===1).map(q=>q.name).join(', ')||'(waiting for a friend)');
+    else{const s=Math.max(GAME.size,1),bots=Math.max(0,s-n);li.textContent=s+'v'+s+': your team = '+n+' player'+(n>1?'s':'')+(bots?' + '+bots+' ally bot'+(bots>1?'s':''):'')+'  vs  '+s+' '+BOTS[GAME.bot].name+' enemy bot'+(s>1?'s':'')+(n>s?' (more players than team spots: everyone still plays on your team)':'')}
+    L.appendChild(li)}
   $('lobbyCode').textContent=NET.code||'';$('lobbyLinkRow').hidden=!NET.host;$('mpStart').hidden=!NET.host;
   if(NET.host){$('roomLink').value=location.origin+location.pathname+'?room='+NET.code;lobbyMsg(NET.lobby.length<2?'Share the code or link with up to 3 friends.':'Press Start when everyone is in.')}
 }
@@ -4847,10 +4852,10 @@ function gamePref(k,v){try{if(v!==undefined)localStorage.setItem('nfc-'+k,v);ret
 function pickGame(t){GAME.type=GAME_TYPES.includes(t)?t:'survival';document.querySelectorAll('.gameBtn').forEach(b=>b.setAttribute('aria-checked',b.dataset.game===GAME.type?'true':'false'));
   $('botModes').hidden=GAME.type!=='versus';$('sizeModes').hidden=GAME.type!=='versus'||GAME.bot==='pvp';$('modes').hidden=GAME.type==='versus';gamePref('game',GAME.type);
   $('startBtn').textContent=GAME.type==='versus'?(GAME.bot==='pvp'?'Host below for PvP':'Fight the bot'):'Play solo'}
-function pickBot(k){GAME.bot=BOTS[k]?k:'medium';document.querySelectorAll('.botBtn').forEach(b=>b.setAttribute('aria-checked',b.dataset.bot===GAME.bot?'true':'false'));gamePref('bot',GAME.bot);pickGame(GAME.type)}
+function pickBot(k){GAME.bot=BOTS[k]?k:'medium';document.querySelectorAll('.botBtn').forEach(b=>b.setAttribute('aria-checked',b.dataset.bot===GAME.bot?'true':'false'));gamePref('bot',GAME.bot);pickGame(GAME.type);if(NET.host&&!NET.started)lobbyRender()}
 document.querySelectorAll('.gameBtn').forEach(b=>{noFocus(b);b.addEventListener('click',()=>pickGame(b.dataset.game))});
 document.querySelectorAll('.botBtn').forEach(b=>{noFocus(b);b.addEventListener('click',()=>pickBot(b.dataset.bot))});
-function pickSize(n){GAME.size=Math.max(1,Math.min(4,n|0||1));document.querySelectorAll('.sizeBtn').forEach(b=>b.setAttribute('aria-checked',+b.dataset.size===GAME.size?'true':'false'));gamePref('size',GAME.size)}
+function pickSize(n){GAME.size=Math.max(1,Math.min(4,n|0||1));document.querySelectorAll('.sizeBtn').forEach(b=>b.setAttribute('aria-checked',+b.dataset.size===GAME.size?'true':'false'));gamePref('size',GAME.size);if(NET.host&&!NET.started)lobbyRender()}
 document.querySelectorAll('.sizeBtn').forEach(b=>{noFocus(b);b.addEventListener('click',()=>pickSize(+b.dataset.size))});
 pickSize(+(gamePref('size')||1));
 pickGame(gamePref('game')||'survival');pickBot(gamePref('bot')||'medium');

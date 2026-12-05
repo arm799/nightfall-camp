@@ -94,14 +94,14 @@ Every biome has a **guardian** sleeping at a stone altar, marked by a tall beam 
 
 Beat a guardian and its biome is **freed**: its monsters are no tougher than the Meadow's, the extra monsters, hunger, mud and gloom go away, and the altar becomes a golden beacon that lights the area and keeps monsters from spawning near it. Guardians drop shards, gold and gems, and give +10 max health. The HUD shows how many biomes you've freed. **Free all 8 to beat the game!** You can keep playing afterwards.
 
-**Ruby** is found in every cave, including the main island's. **Opal** is the rarest ore and only exists on the small outer islands: deep in their caves, plus a few rare opal rocks on their surface. It and needs the Crystal Pickaxe. Use it for **Opal Armor** (takes 70% off every hit) and the **Opal Blade** (85 damage).
+**Ruby** is found in every cave, including the main island's. **Opal** is the rarest ore and only exists on the small outer islands: a few rare opal rocks on their surface. It needs the Crystal Pickaxe. Use it for **Opal Armor** (takes 70% off every hit) and the **Opal Blade** (85 damage).
 
 **Mushrooms** grow on the ground in forests, swamps and on Mushroom Isle, and glowing ones on cave floors. Hit them to pick them; they grow back. Eat them, or put 2+ in a Cooking Pot for **Mushroom Soup** (Regen and Tough).
 
 ## Caves, fruit and horses
 
-- **Caves:** dark holes in rocky mounds. There are two on the main island (one fairly close to camp) and one each on two outer islands. Walk into the hole to climb down, and walk into the shaft of daylight to climb back up.
-  - **Ore:** the surface only has stone and coal. Iron, gold and crystal are found only in caves, along the tunnel walls, and the farther you go from the way out, the richer the ore. Ruby is only in the caves on the outer islands. Cave ore slowly grows back.
+- **Caves:** dark holes in rocky mounds. All four open in a ring around your camp, a short walk away (about 11 to 28 tiles), one in each direction. The two farthest ones are the richest. Walk into the hole to climb down, and walk into the shaft of daylight to climb back up.
+  - **Ore:** the surface only has stone and coal. Iron, gold and crystal are found only in caves, along the tunnel walls, and the farther you go from the way out, the richer the ore. Ruby is in every cave. Cave ore slowly grows back.
   - **Monsters:** bats, zombies and skeletons live in caves day and night. The sun never reaches them.
   - **The surface while you're below:** night monsters and bosses only come for players on the surface. While you're down a cave, surface monsters head for your camp instead.
 - **Fruit trees:** apple, pear, orange and cherry trees. Hit one to shake its fruit down; it grows more later. Fruit is food.
@@ -213,17 +213,17 @@ Versus is played on a much bigger island (500 by 500 tiles instead of 300). The 
 
 | Bot | Workers | Gathers | First raid no sooner than | Campfire | Towers / barracks |
 |---|---|---|---|---|---|
-| Easy | 1, up to 3 | slowly | ~4 min | 1500 | 2 / 1 |
-| Medium | 2, up to 5 | normal | ~3.5 min | 2600 | 3 / 2 |
-| Hard | 2, up to 7 | fast | 3 min | 4000 | 4 / 2 |
-| Death | 3, up to 9 | very fast | 2.3 min | 6500 | 6 / 3 |
+| Easy | 1, up to 3 | slowly | ~4 min | 800 | 2 / 1 |
+| Medium | 2, up to 5 | normal | ~3.5 min | 1300 | 3 / 2 |
+| Hard | 2, up to 7 | fast | 3 min | 2000 | 4 / 2 |
+| Death | 3, up to 9 | very fast | 2.3 min | 3200 | 6 / 3 |
 
 
 Versus works in online co-op too: all players are on the same team against the bot.
 
 ### Team battles: 2v2, 3v3 and 4v4
 
-Pick the team size in the **Teams** row under the bot level. You are on the Blue team with **ally bots**, against the same number of **enemy bots** on the Red team. Online, friends who join fill Blue team slots first, and bots fill the rest (a 3v3 with 2 players has 1 ally bot).
+Pick the team size in the **Teams** row under the bot level. **To play 2v2 with a friend:** choose Versus, a bot level and 2v2, press Host game, and send your friend the link. They join your team instead of an ally bot, and you both fight 2 enemy bots. The lobby shows the teams before you start. You are on the Blue team with **ally bots**, against the same number of **enemy bots** on the Red team. Online, friends who join fill Blue team slots first, and bots fill the rest (a 3v3 with 2 players has 1 ally bot).
 
 - Every bot has its own camp, workers, gear and army, and grows on its own.
 - Ally bots wear blue, with blue tents, flags and flames, and their camps show as blue dots on the minimap. Enemy bots wear red and stay hidden until you find them.
@@ -248,7 +248,7 @@ The War Banner has these orders too, plus Guard this banner.
 
 In the Versus bot row, pick **Players**, then **Host game** and share the room code (2 to 4 players). Players split into two teams in join order: the **Blue** team keeps the main campfire, and the **Red** team gets its own campfire far across the island.
 
-- Each campfire has 4000 health and a team flag. Adding wood next to your own campfire repairs it.
+- Each campfire has 2000 health and a team flag. Adding wood next to your own campfire repairs it.
 - You can only build in your own camp. Your buildings, villagers and towers belong to your team.
 - Sword and arrow hits, soldiers, knights, archers and towers (arrow, ruby and ballista) all fight the other team's players and villagers. Player hits on other players do half damage.
 - Each team has its own War Banner orders. **Attack the enemy camp** sends your army to smash the other team's buildings and burn its campfire.
