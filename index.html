@@ -503,7 +503,8 @@ const fireR=()=>{const l=S.fireLv-1;return (7+2*Math.min(l,4)+Math.max(0,l-4))*T
 const fireXY=()=>({x:(S.fireIdx%W)*T+16,y:(S.fireIdx/W|0)*T+16});
 // Torches add to the campfire's light: every torch makes the one camp circle a little bigger (half a tile each).
 const TORCH_BONUS=.5;
-function countTorches(){let n=0;for(let i=0;i<W*H;i++)if(S.o[i]===12)n++;S.torchN=n}
+function countTorches(){let n=0;for(let i=0;i<W*H;i++)if(S.o[i]===12&&!isBotTile(i))n++;S.torchN=n}// bots' torches don't grow your camp
+const isBotTile=i=>S.botTiles?S.botTiles.has(i):(S.botsC||[]).some(b=>Math.abs(b.i%W-i%W)<9&&Math.abs((b.i/W|0)-(i/W|0))<9);
 const campR=()=>fireR()+(S.torchN||0)*TORCH_BONUS*T;
 function buildCampMask(){
   countTorches();const m=new Uint8Array(W*H),f=fireXY(),R=campR(),r=Math.ceil(R/T),tx=f.x/T|0,ty=f.y/T|0;
@@ -528,6 +529,7 @@ const MT={
   raidknight:{hp:170,speed:52,dmg:18,r:12,wall:40,drop:[3,4],army:1,name:'Enemy Knight'},
   ram:{hp:300,speed:34,dmg:0,r:15,wall:110,drop:[2,3],army:1,ram:1,name:'Battering Ram'},
   botworker:{hp:40,speed:58,dmg:4,r:9,wall:0,drop:[1,2],army:1,worker:1,name:'Enemy Worker'},
+  botchief:{hp:200,speed:72,dmg:15,r:9,wall:25,drop:[4,6],army:1,chief:1,name:'Bot leader'},// the bot's own character: gathers, builds, fights and leads its raids
   // ---- biome monsters (bio = home biome). ai: charge (wind up, then dash), leap (pounce), shoot (keeps its distance and fires),
   // burrow (travels underground, can't be hit, bursts out next to you), explode (runs up and bursts), blink (teleports around you).
   // split: breaks into two small ones when killed. hit:'slow' = its bite/shot slows you. pack: comes in a group. trail: leaves burning ground.
@@ -984,7 +986,7 @@ function newGame(seed,roster,meId,client){
   S.game=GAME.type;S.vs=S.game==='versus'?GAME.bot:null;if(S.vs)EB[69].hp=BOTS[S.vs].fire;S.order='follow';S.banner=-1;S.botI=-1;S.campHp=S.campMax=S.vs?2000:0;
   S.pvp=S.vs==='pvp';S.orderT=['follow','follow'];S.bannerT=[-1,-1];S.teamHp=[S.campMax,S.campMax];S.tt=new Int8Array(W*H);S.fire2=-1;
   if(S.pvp){roster.forEach((q,k)=>{const P=S.players[q.id];P.team=k%2;P.k=k});if(!client){setupPvp();placeTeams()}}
-  else if(S.vs&&!client){S.bots=[];const n=Math.max(1,Math.min(4,GAME.size||1)),humans=roster.length;for(let k=0;k<n;k++)setupBot(1);for(let k=0;k<Math.max(0,n-humans);k++)setupBot(0)}// MP: the host remembers the untouched world to tell joiners what changed
+  else if(S.vs&&!client){S.bots=[];S.botTiles=new Set();const n=Math.max(1,Math.min(4,GAME.size||1)),humans=roster.length;for(let k=0;k<n;k++)setupBot(1);for(let k=0;k<Math.max(0,n-humans);k++)setupBot(0)}// MP: the host remembers the untouched world to tell joiners what changed
   if(!client)for(let k=0;k<150;k++){const s=animalSpot();if(s)spawnAnimal(s[0],s[1])}// MP: clients get animals from the host
   reveal();renderHotbar();
 }
@@ -1008,7 +1010,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return Math.abs(d)};
 const isBuilt=i=>i>=0&&!!BY_OB[S.o[i]];
 function solidAt(tx,ty,pl){if(tx<0||ty<0||tx>=W||ty>=H)return true;const i=ty*W+tx;if(pl===true&&S.player.raft)return S.g[i]!==0;if(S.g[i]===0||S.g[i]===6)return true;const b=S.o[i];
-  if(b===15)return !pl;return b===1||b===2||b===3||b===6||b===7||b===10||b===11||b===14||(b>=16&&b<=18)||(b>=20&&b!==24&&b!==43&&b!==44&&b!==53&&b!==54&&b!==67)}
+  if(b===15)return !pl;return b===1||b===2||b===3||b===6||b===7||b===10||b===11||b===14||(b>=16&&b<=18)||(b>=20&&b!==24&&b!==43&&b!==44&&b!==53&&b!==54&&b!==67&&b!==77)}
 function hitTile(x,y,r,pl){
   const x0=Math.floor((x-r)/T),x1=Math.floor((x+r)/T),y0=Math.floor((y-r)/T),y1=Math.floor((y+r)/T);
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(solidAt(tx,ty,pl)){
@@ -1444,16 +1446,10 @@ function drawObj(c,ob,x,y,hpr,variant){
       c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+27,13,5);c.fillStyle='#7a7e87';c.fillRect(x+4,y+10,24,17);c.fillRect(x+7,y+6,18,4);
       c.fillStyle='#959aa3';c.fillRect(x+7,y+8,10,4);c.fillStyle='#60646c';c.fillRect(x+4,y+24,24,3);
       c.fillStyle=nug[0];for(const [a,b] of [[8,13],[18,10],[13,18],[22,17],[8,21]])c.fillRect(x+a,y+b,4,3);c.fillStyle=nug[1];for(const [a,b] of [[8,13],[18,10],[22,17]])c.fillRect(x+a,y+b,2,1);break;}
-    case 69: {// the bot's campfire: a ring of black stones, dark red flames (blue for an ally), and two skull banners
-      const AL=ebAlly(variant),f1=AL?'#1a3a8a':'#8a1010',f2=AL?'#3a8aff':'#e0301a',f3=AL?'#bfe6ff':'#ff9a3a',bn=AL?'#1a3a7a':'#6a0f14';
-      const fl=Math.sin(now*9+(variant||0))*2,fl2=Math.cos(now*7)*2;c.fillStyle='rgba(0,0,0,.3)';ell(c,x+16,y+27,20,6);
-      c.fillStyle='#2a2028';for(let k=0;k<9;k++){const a=k/9*TAU;c.fillRect(x+16+Math.cos(a)*14-3,y+22+Math.sin(a)*6-3,7,6)}
-      c.fillStyle='#3a1a12';c.fillRect(x+6,y+18,20,5);
-      c.fillStyle=f1;c.beginPath();c.moveTo(x+3,y+22);c.quadraticCurveTo(x+8+fl,y-8,x+16+fl2,y-20);c.quadraticCurveTo(x+24+fl,y-6,x+29,y+22);c.fill();
-      c.fillStyle=f2;c.beginPath();c.moveTo(x+7,y+22);c.quadraticCurveTo(x+11+fl2,y-2,x+16+fl,y-10);c.quadraticCurveTo(x+21+fl2,y,x+25,y+22);c.fill();
-      c.fillStyle=f3;c.beginPath();c.moveTo(x+11,y+22);c.quadraticCurveTo(x+14+fl,y+6,x+16,y+2);c.quadraticCurveTo(x+18+fl,y+8,x+21,y+22);c.fill();
-      for(const s of [-1,1]){const px=x+16+s*24;c.fillStyle='#3a2a1a';c.fillRect(px-1,y-22,3,46);c.fillStyle=bn;c.fillRect(px+(s>0?2:-12),y-21,10,12);c.fillStyle='#efe9d8';c.fillRect(px+(s>0?4:-10),y-19,6,5);c.fillStyle='#1a1a1a';c.fillRect(px+(s>0?5:-9),y-18,1,2);c.fillRect(px+(s>0?8:-6),y-18,1,2)}
-      if(hpr<1){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-12,y-34,56,6);c.fillStyle=AL?'#4a8aff':'#ff4a3a';c.fillRect(x-11,y-33,54*Math.max(0,hpr),4)}break;}
+    case 69: {// a bot's campfire: a normal campfire, just like yours, with a small team flag (blue ally, red enemy)
+      const AL=ebAlly(variant);drawObj(c,7,x,y,1,0);
+      const w=Math.sin(now*3+(variant||0));c.fillStyle='#5a3a20';c.fillRect(x+28,y-10,2,32);c.fillStyle=AL?'#3a7aff':'#d83030';c.beginPath();c.moveTo(x+30,y-10);c.lineTo(x+41+w*2,y-6+w);c.lineTo(x+30,y-1);c.fill();
+      if(hpr<1){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-8,y-18,48,5);c.fillStyle=AL?'#4a8aff':'#ff4a3a';c.fillRect(x-7,y-17,46*Math.max(0,hpr),3)}break;}
     case 74: {// an enemy watchtower: dark timber, a red flag
       c.fillStyle='rgba(0,0,0,.28)';ell(c,x+16,y+29,13,4);c.fillStyle='#3a2a20';c.fillRect(x+5,y-8,4,37);c.fillRect(x+23,y-8,4,37);c.fillRect(x+7,y+8,18,3);c.fillRect(x+7,y+20,18,3);
       c.strokeStyle='#2a1e16';c.lineWidth=2;c.beginPath();c.moveTo(x+7,y+10);c.lineTo(x+25,y+22);c.moveTo(x+25,y+10);c.lineTo(x+7,y+22);c.stroke();
@@ -1487,6 +1483,9 @@ function drawObj(c,ob,x,y,hpr,variant){
       c.fillStyle='#5a3a20';c.fillRect(x+12,y+16,8,12);c.fillStyle='#3a7ac8';c.fillRect(x+14,y,4,5);
       const a0=now*1.6+(variant||0);c.save();c.translate(x+16,y-12);c.rotate(a0);for(let k=0;k<4;k++){c.rotate(TAU/4);c.fillStyle='#5a3a20';c.fillRect(-1,0,2,24);c.fillStyle='#efe6d2';c.fillRect(1,6,6,17)}c.restore();
       c.fillStyle='#3a2a1a';circ(c,x+16,y-12,3);break;}
+    case 77: {// a rain puddle: shallow water with ripples
+      const v=(variant||0)%7;c.fillStyle='rgba(60,120,190,.45)';ell(c,x+16,y+18,12+v%3,6+v%2);c.fillStyle='rgba(150,200,255,.35)';ell(c,x+13,y+16,6,2.5);
+      if(S&&(S.rain>0||S.rainC)){const t=(now*1.5+v*.37)%1;c.strokeStyle=`rgba(220,240,255,${.6*(1-t)})`;c.lineWidth=1;c.beginPath();c.ellipse(x+12+v*2,y+18,2+t*7,1+t*3,0,0,TAU);c.stroke()}break;}
     case 67: {// a freshly planted sapling: a little mound, a thin stem and a few leaves that sway
       const sw=Math.sin(now*2+(variant||0))*1.5;c.fillStyle='rgba(0,0,0,.22)';ell(c,x+16,y+27,8,3);c.fillStyle='#6b4a2a';ell(c,x+16,y+26,7,3);
       c.strokeStyle='#5a3a20';c.lineWidth=2;c.beginPath();c.moveTo(x+16,y+26);c.quadraticCurveTo(x+16,y+18,x+16+sw,y+12);c.stroke();
@@ -1971,7 +1970,13 @@ function drawMob(c,m,col){
 }
 // the bot's army: red-and-black soldiers (sword, bow, knight) and a battering ram on wheels
 const ALLY_SWAP={'#8a1e1e':'#2a5aa8','#5a1010':'#1a3a6a','#b01818':'#4a8aff','#7a1414':'#1a3a7a','#a41e1e':'#3a6ad0','#a84a3a':'#3a6aa8','#5a2a20':'#1a3a5a'};// ally bots wear blue
-function drawRaider(c,m,col,x,y){const rc=h=>m.ally?(ALLY_SWAP[h]||h):h;const f=m.face||1,mv=Math.sin(now*10+m.seed)*1.5,sw=(m.swing||0)>0,D=MT[m.type];
+// a bot's leader looks like a player: same body, shirt, hair and armor, a sword in its gear's color, and a name tag
+function drawChief(c,m,col,x,y){const g=m.gear!==undefined?m.gear:(S.botGear||0),A=m.ally,fl=m.flash>0;
+  drawDude(c,{x,y,moving:true,walk:now*10+m.seed,aim:(m.face||1)>0?0:Math.PI,hurt:fl?1:0,col:A?'#3a6ad0':'#c0392b',col2:A?'#2a4a9a':'#8e2a20',inv:{armor:Math.min(4,g)}});
+  const f=m.face||1;c.save();c.translate(x+f*8,y-2);c.scale(f,1);if((m.swing||0)>0)c.rotate(-1.1);c.fillStyle='#4a2e18';c.fillRect(-1,0,3,4);c.fillStyle='#ffd34a';c.fillRect(-3,-1,7,2);c.fillStyle=BOT_GEAR[g].col;c.fillRect(0,-14,3,13);c.restore();
+  c.font='600 9px "Pixelify Sans", monospace';c.textAlign='center';const nm=A?'Ally Bot':'Enemy Bot';c.fillStyle='rgba(0,0,0,.6)';c.fillText(nm,x+1,y-27);c.fillStyle=A?'#8ab4ff':'#ff8a7a';c.fillText(nm,x,y-28);
+  if(m.hp<m.max){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-12,y-24,24,3);c.fillStyle=A?'#4a8aff':'#ff5a4a';c.fillRect(x-12,y-24,24*Math.max(0,m.hp/m.max),3)}}
+function drawRaider(c,m,col,x,y){const rc=h=>m.ally?(ALLY_SWAP[h]||h):h;if(MT[m.type].chief){drawChief(c,m,col,x,y);return}const f=m.face||1,mv=Math.sin(now*10+m.seed)*1.5,sw=(m.swing||0)>0,D=MT[m.type];
   c.fillStyle='rgba(0,0,0,.28)';ell(c,x,y+9,D.ram?18:8,D.ram?5:3);
   if(D.ram){c.save();c.translate(x,y);c.scale(f,1);const p=sw?6:0;
     c.fillStyle=col('#5a3a20');c.fillRect(-18,-4,36,8);c.fillStyle=col('#3a2a1a');circ(c,-12,6,5);circ(c,12,6,5);c.fillStyle=col('#7a7e88');circ(c,-12,6,2);circ(c,12,6,2);
@@ -3211,7 +3216,7 @@ function placeTeams(){for(const q of plist())if(teamOf(q)===1){const c=tileXY(S.
 // and raids once its army is big enough. Kill its workers to starve it; smash its barracks to stop its army.
 const BOT_GEAR=[{name:'Wooden',mul:.7,col:'#a06a36'},{name:'Stone',mul:.9,col:'#9ea3ab',cost:{stone:25,wood:10}},{name:'Iron',mul:1.1,col:'#dfe3ea',cost:{iron:14,wood:10}},
   {name:'Gold',mul:1.35,col:'#ffd34a',cost:{gold:10,iron:10}},{name:'Ruby',mul:1.6,col:'#e0245e',cost:{gold:18,iron:20,stone:20}}];
-const BOT_COST={worker:{wood:8},wall:{wood:3},barracks:{wood:30,stone:10},tower:{wood:18,stone:14},
+const BOT_COST={worker:{wood:8},wall:{wood:3},barracks:{wood:30,stone:10},tower:{wood:18,stone:14},house:{wood:20,stone:10},torch:{wood:2,stone:1},
   raider:{wood:6},raidarcher:{wood:9},raidknight:{iron:6,wood:4},ram:{wood:24,iron:6}};
 const BOT_ECON={easy:{gather:.55,work0:1,workMax:3},medium:{gather:1,work0:2,workMax:5},hard:{gather:1.35,work0:2,workMax:7},death:{gather:1.9,work0:3,workMax:9},pvp:{gather:1,work0:0,workMax:0}};
 // Team battles: 1v1 to 4v4. You (and any friends) are on the Blue team with ally bots; the Red team is all bots.
@@ -3236,14 +3241,16 @@ function botSite(team){const sc=W/300,f=S.fireIdx,fx=f%W,fy=f/W|0,fires=[f].conc
   return best}
 function setupBot(team){const B=BOTS[S.vs],E=BOT_ECON[S.vs],best=botSite(team);if(best<0)return null;const cx=best%W,cy=best/W|0;
   for(let yy=cy-7;yy<=cy+7;yy++)for(let xx=cx-7;xx<=cx+7;xx++){const i=yy*W+xx;if(Math.hypot(xx-cx,yy-cy)<=7.3&&S.o[i]&&S.o[i]!==44&&S.o[i]!==43)S.o[i]=0}
-  EB[69].hp=B.fire;S.o[best]=69;S.hp[best]=B.fire;S.tt[best]=team+1;
+  EB[69].hp=B.fire;S.o[best]=69;S.hp[best]=B.fire;S.tt[best]=team+1;S.botTiles.add(best);
   // planned spots: the bot builds on these over time (and rebuilds them when they get smashed)
   const ok=(x,y)=>{const i=y*W+x;return S.g[i]!==0&&S.g[i]!==6?i:-1},walls=[],tows=[],bars=[];
   for(let a=0;a<80;a++){const an=a/80*TAU;if(Math.abs(Math.cos(an))>.965||Math.abs(Math.sin(an))>.965)continue;const i=ok(Math.round(cx+Math.cos(an)*6),Math.round(cy+Math.sin(an)*6*.9));if(i>=0&&!walls.includes(i))walls.push(i)}
   for(let k=0;k<B.towers;k++){const an=k/B.towers*TAU+.4,i=ok(Math.round(cx+Math.cos(an)*4),Math.round(cy+Math.sin(an)*3.6));if(i>=0)tows.push(i)}
   for(let k=0;k<B.barracks;k++){const an=k/B.barracks*TAU+2,i=ok(Math.round(cx+Math.cos(an)*2.4),Math.round(cy+Math.sin(an)*2.2));if(i>=0)bars.push(i)}
+  const houses=[],torches=[],used=new Set(tows.concat(bars,walls,[best]));for(let k=0;k<4;k++){const an=k/4*TAU+1.2,i=ok(Math.round(cx+Math.cos(an)*3.2),Math.round(cy+Math.sin(an)*3));if(i>=0&&!used.has(i)&&!used.has(i+W)){houses.push(i);used.add(i)}}
+  for(let k=0;k<4;k++){const an=k/4*TAU+TAU/8,i=ok(Math.round(cx+Math.cos(an)*5),Math.round(cy+Math.sin(an)*4.6));if(i>=0&&!used.has(i)){torches.push(i);used.add(i)}}
   const n=botList().filter(o=>o.team===team).length+1;
-  const b={team,name:(team?'Enemy':'Ally')+' Bot '+n,i:best,x:cx*T+16,y:cy*T+16,bld:walls.concat(tows,bars),walls,tows,bars,res:{wood:0,stone:0,iron:0,gold:0},gear:0,wave:0,alive:true,thinkT:2+Math.random()*1.5,since:Math.random()*20,told:{}};
+  const b={team,name:(team?'Enemy':'Ally')+' Bot '+n,i:best,x:cx*T+16,y:cy*T+16,bld:walls.concat(tows,bars,houses,torches),walls,tows,bars,houses,torches,res:{wood:0,stone:0,iron:0,gold:0},gear:0,wave:0,alive:true,thinkT:2+Math.random()*1.5,since:Math.random()*20,told:{}};
   S.bots.push(b);if(team===1&&!S.foe)S.foe=b;
   for(let k=0;k<E.work0;k++)spawnBot(b,'botworker');S.mmDirty=true;S.lightsDirty=true;return b}
 // a bot unit: workers, raiders (swords), archers, knights (tough) and battering rams. Its gear decides how strong it is.
@@ -3257,14 +3264,14 @@ function hurtBotUnit(m,dmg,ang){if(m.dead)return;m.hp-=dmg;m.flash=.12;m.kx+=Mat
 // a bot hits something: a player, a villager, a bot unit or a monster
 function botHits(e,dmg,ang){if(e.inv)hurtPlayer(dmg,ang,e);else if(e.role)hurtVillager(e,dmg);else if(e.army)hurtBotUnit(e,dmg,ang);else hitMonster(e,dmg,ang,120)}
 // smash another team's bot building (or its campfire)
-function hitBotBuilding(i,dmg){const o=S.o[i];if(!EB[o])return;if(o===69){const b=botAtFire(i);if(b)hitBotFire(b,dmg);return}
+function hitBotBuilding(i,dmg){const o=S.o[i];if(o===69){const b=botAtFire(i);if(b)hitBotFire(b,dmg);return}if(isBuilt(i)){damageBuilt(i,dmg);return}if(!EB[o])return;
   S.hp[i]-=dmg;S.tileHit={i,t:.2};const c=tileXY(i);puff(c.x,c.y,'#8a6a5a',4,70,150,3,.4);if(S.hp[i]<=0)breakEB(i,false)}
 function hitBotFire(b,dmg){if(!b||!b.alive||S.over)return;dmg*=.6;S.hp[b.i]-=dmg;S.tileHit={i:b.i,t:.2};const c=tileXY(b.i);puff(c.x,c.y-6,'#ff7a2a',5,80,-40,3,.4);
   if(b.team===0&&now-(b.warnT||-99)>15){b.warnT=now;toast(b.name+' is under attack!',2.5)}if(S.hp[b.i]<=0)botDefeated(b)}
 // a bot's campfire went out: its army scatters and its camp crumbles
 function botDefeated(b){if(!b.alive)return;b.alive=false;S.o[b.i]=25;S.hp[b.i]=1;const c=tileXY(b.i);puff(c.x,c.y,'#ff7a2a',30,160,-60,4,1);puff(c.x,c.y,'#3a3a3a',20,80,-40,5,1.4);sfx('fireout');
   for(const m of S.mons)if(m.bot===b&&!m.dead){m.dead=true;puff(m.x,m.y-8,b.team?'#8a1e1e':'#2a4a8a',10,80,-40,3,.6)}
-  for(const j of b.bld)if(EB[S.o[j]]){S.o[j]=0;const q=tileXY(j);puff(q.x,q.y,'#6a4a4a',10,100,200,4,.6)}S.mmDirty=true;S.lightsDirty=true;
+  for(const j of b.bld)if(EB[S.o[j]]||isBuilt(j)){S.o[j]=0;S.botTiles.delete(j);const q=tileXY(j);puff(q.x,q.y,'#6a4a4a',10,100,200,4,.6)}S.mmDirty=true;S.lightsDirty=true;
   if(b.team===1){const left=enemyBots().length;banner(b.name+' defeated!',left?left+' enemy camp'+(left>1?'s':'')+' left.':'Every enemy campfire is out!');if(!left)vsWin()}
   else banner(b.name+' has fallen!','Your ally\'s campfire was burned. Keep fighting!')}
 // a worker: find a tree, rock or ore near its camp, work it, carry the loot home
@@ -3285,24 +3292,27 @@ function workerAI(m,D,dt){const b=m.bot,E=BOT_ECON[S.vs];if(!b||!b.alive){m.dead
     if(m.tgt<0)return}
   const c=tileXY(m.tgt);if(go(c.x,c.y)>m.r+24)return;
   if(m.atk>0)return;m.atk=1.1;m.swing=.25;const o=S.o[m.tgt],k=BOT_LOOT(o);if(!k){m.tgt=-1;return}
-  if(m.cargo&&m.cargo!==k&&m.carry>0){m.home=true;return}m.cargo=k;m.carry+=2*E.gather;S.hp[m.tgt]-=1;S.tileHit={i:m.tgt,t:.2};sfx(TREES[o]?'chop':'mine',c.x,c.y);puff(c.x,c.y,TREES[o]?'#6b4428':'#9ea3ab',3,60,180,3,.3);
-  if(S.hp[m.tgt]<=0){S.o[m.tgt]=0;S.mmDirty=true;if(TREES[o])addGhg(GHG.tree,c.x,c.y);if(o===3||o===39)S.lightsDirty=true;m.tgt=-1}}
+  if(m.cargo&&m.cargo!==k&&m.carry>0){m.home=true;return}m.cargo=k;m.carry+=2*E.gather*(D.chief?2.5:1);S.hp[m.tgt]-=1;S.tileHit={i:m.tgt,t:.2};sfx(TREES[o]?'chop':'mine',c.x,c.y);puff(c.x,c.y,TREES[o]?'#6b4428':'#9ea3ab',3,60,180,3,.3);
+  if(S.hp[m.tgt]<=0){S.o[m.tgt]=0;S.mmDirty=true;if(TREES[o])addGhg(GHG.tree*.3);if(o===3||o===39)S.lightsDirty=true;m.tgt=-1}}
 // a bot's brain: every couple of seconds, spend loot on the next thing it needs
 function botThink(b){const B=BOTS[S.vs],E=BOT_ECON[S.vs],r=b.res,can=c=>{for(const k in c)if((r[k]||0)<c[k])return false;return true},pay=c=>{for(const k in c)r[k]-=c[k]};
-  const put=(i,o)=>{S.o[i]=o;S.hp[i]=EB[o].hp;S.tm[i]=rand(0,2);S.tt[i]=b.team+1;S.mmDirty=true;const c=tileXY(i);puff(c.x,c.y,'#c9b38a',8,70,150,3,.5);sfx('build',c.x,c.y)};
+  const put=(i,o)=>{S.o[i]=o;S.hp[i]=(BY_OB[o]||EB[o]).hp;S.tm[i]=rand(0,2);S.tt[i]=b.team+1;S.botTiles.add(i);S.mmDirty=true;S.lightsDirty=true;/* the same buildings you build */const c=tileXY(i);puff(c.x,c.y,'#c9b38a',8,70,150,3,.5);sfx('build',c.x,c.y)};
   const free=arr=>arr.find(i=>!S.o[i]||S.o[i]===24||S.o[i]===5),cnt=(arr,o)=>arr.filter(i=>S.o[i]===o).length;
-  const mine=S.mons.filter(m=>m.bot===b&&!m.dead),workers=mine.filter(m=>m.worker).length,bar=cnt(b.bars,75),tow=cnt(b.tows,74),wantW=Math.min(E.workMax,E.work0+bar+b.gear);
+  const mine=S.mons.filter(m=>m.bot===b&&!m.dead),workers=mine.filter(m=>m.worker).length,bar=cnt(b.bars,50),tow=cnt(b.tows,17),wantW=Math.min(E.workMax,E.work0+bar+b.gear);
   const tell=(k,msg)=>{if(b.team===1&&!b.told[k]){b.told[k]=1;toast(msg,3.5)}},who=enemyBots().length>1||botList().length>1?b.name:'The bot';
   // what to gather next: whatever it is shortest of for its next goal
   {const g0=bar===0?BOT_COST.barracks:b.gear<4?BOT_GEAR[b.gear+1].cost:tow<b.tows.length?BOT_COST.tower:{wood:40},need=Object.assign({wood:20},g0);let wk=null,lo=1;for(const k in need){const v=(r[k]||0)/need[k];if(v<lo){lo=v;wk=k}}b.want=wk||(r.wood<r.stone?"wood":"stone");
     // no ore anywhere near? its miners dig deep instead: spare stone turns into iron, spare iron into gold
     b.digT=(b.digT||0)+1.5*E.gather;if(b.digT>=6){b.digT=0;if(need.iron&&r.stone>=12&&r.iron<need.iron){r.stone-=4;r.iron+=1}if(need.gold&&r.iron>=(need.iron||0)+4&&r.gold<need.gold){r.iron-=3;r.gold+=1}else if(need.gold&&r.stone>=16&&r.gold<need.gold&&r.iron<(need.iron||0)+4){r.stone-=4;r.iron+=1}}}
   if(workers<wantW&&can(BOT_COST.worker)){pay(BOT_COST.worker);spawnBot(b,'botworker')}
-  else if(bar===0&&can(BOT_COST.barracks)){const i=free(b.bars);if(i!==undefined){pay(BOT_COST.barracks);put(i,75);tell('bar',who+' built a barracks. It will start training soldiers!')}}
+  else if(bar===0&&can(BOT_COST.barracks)){const i=free(b.bars);if(i!==undefined){pay(BOT_COST.barracks);put(i,50);tell('bar',who+' built a barracks. It will start training soldiers!')}}
   else if(b.gear<4&&bar>0&&can(BOT_GEAR[b.gear+1].cost)){pay(BOT_GEAR[b.gear+1].cost);b.gear++;tell('g'+b.gear,who+' upgraded to '+BOT_GEAR[b.gear].name+' gear. Its soldiers are tougher now!')}
-  else if(tow<b.tows.length&&bar>0&&can(BOT_COST.tower)){const i=free(b.tows);if(i!==undefined){pay(BOT_COST.tower);put(i,74);tell('tow',who+' built a tower to guard its camp.')}}
-  else if(bar>0&&can(BOT_COST.wall)){for(let n=0;n<3&&can(BOT_COST.wall);n++){const i=free(b.walls);if(i===undefined)break;pay(BOT_COST.wall);put(i,37)}}
-  if(bar<b.bars.length&&tow>=1&&can(BOT_COST.barracks)){const i=free(b.bars);if(i!==undefined){pay(BOT_COST.barracks);put(i,75)}}
+  else if(tow<b.tows.length&&bar>0&&can(BOT_COST.tower)){const i=free(b.tows);if(i!==undefined){pay(BOT_COST.tower);put(i,17);tell('tow',who+' built a tower to guard its camp.')}}
+  else if(bar>0&&can(BOT_COST.wall)){for(let n=0;n<3&&can(BOT_COST.wall);n++){const i=free(b.walls);if(i===undefined)break;pay(BOT_COST.wall);put(i,b.gear>=1?11:10)}}
+  // a House for every 3 workers, and torches around the camp, like a player would
+  if(bar>0&&cnt(b.houses,42)<Math.ceil(workers/3)&&can(BOT_COST.house)){const i=free(b.houses);if(i!==undefined){pay(BOT_COST.house);put(i,42)}}
+  if(cnt(b.torches,12)<b.torches.length&&can(BOT_COST.torch)&&bar>0){const i=free(b.torches);if(i!==undefined){pay(BOT_COST.torch);put(i,12)}}
+  if(bar<b.bars.length&&tow>=1&&can(BOT_COST.barracks)){const i=free(b.bars);if(i!==undefined){pay(BOT_COST.barracks);put(i,50)}}
   // train soldiers at its barracks, without spending what it is saving up for
   const home=mine.filter(m=>m.guard).length;
   const goal=bar===0?BOT_COST.barracks:b.gear<4&&!can(BOT_GEAR[b.gear+1].cost)?BOT_GEAR[b.gear+1].cost:tow<b.tows.length?BOT_COST.tower:{};
@@ -3316,15 +3326,18 @@ function raidGoal(b,x,y){const opts=[];
   else for(const e of enemyBots())opts.push({i:e.i,bot:e});
   let best=null,bd=1e18;for(const o of opts){const c=tileXY(o.i),d=Math.hypot(c.x-x,c.y-y);if(d<bd){bd=d;best=o}}return best}
 const goalAlive=g=>g&&(g.bot?g.bot.alive:S.o[S.fireIdx]===7&&S.campHp>0)&&!(g.defend&&now>g.until);
-function launchRaid(b){const bar=b.bars.filter(i=>S.o[i]===75).length,goal=raidGoal(b,b.x,b.y);if(!goal)return;let keep=bar*2,n=0,ram=false;
+function launchRaid(b){const bar=b.bars.filter(i=>S.o[i]===50).length,goal=raidGoal(b,b.x,b.y);if(!goal)return;let keep=bar*2,n=0,ram=false;
   for(const m of S.mons){if(m.bot!==b||!m.guard||m.dead)continue;if(keep>0&&m.type!=='ram'){keep--;continue}m.guard=false;m.raid=true;m.goal=goal;n++;if(m.type==='ram')ram=true}
   b.wave++;b.since=0;b.warned=false;const gear=BOT_GEAR[b.gear].name.toLowerCase(),solo=botList().length===1;
   if(b.team===1)banner((solo?'Raid ':b.name+': raid ')+b.wave+'!',n+' '+gear+'-gear raiders are marching on '+(goal.bot?goal.bot.name:'your campfire')+(ram?', with a battering ram':'')+'. '+(goal.bot?'Help your ally!':'Defend it!'));
   else banner(b.name+' attacks!',n+' '+gear+'-gear soldiers march on '+goal.bot.name+'. Join the fight!');sfx('roar')}
 function updateBot(dt){if(!S.bots||S.over||NET.client)return;const B=BOTS[S.vs];
   for(const b of S.bots){if(!b.alive)continue;
+    // the bot's leader: if it falls, it comes back at its campfire after 30 seconds (like a player)
+    {const ch=S.mons.find(m=>m.bot===b&&m.chief&&!m.dead);if(ch)b.hadChief=true;else{if(b.hadChief){b.hadChief=false;b.chiefT=30;toast(b.name+(b.team?' was defeated! It comes back at its campfire in 30 seconds.':' fell. It will be back in 30 seconds.'),3)}
+      b.chiefT=(b.chiefT||0)-dt;if(b.chiefT<=0){const c=spawnBot(b,'botchief');c.chief=true;b.hadChief=true}}}
     // towers: enemy towers shoot you, your villagers and ally soldiers; ally towers shoot enemy soldiers and monsters
-    for(const j of b.bld){if(S.o[j]!==74)continue;S.tm[j]-=dt;if(S.tm[j]>0)continue;const x=(j%W)*T+16,y=(j/W|0)*T-18;let tg=null,bd=8*T;
+    for(const j of b.bld){if(S.o[j]!==17)continue;S.tm[j]-=dt;if(S.tm[j]>0)continue;const x=(j%W)*T+16,y=(j/W|0)*T-18;let tg=null,bd=8*T;
       const look=e=>{const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;tg=e}};
       if(b.team===1){for(const q of alive())if(!layerOf(q))look(q);for(const v of S.vill)if(!v.dead&&!v.inside&&!v.perch)look(v);for(const m of S.mons)if(m.ally&&!m.dead)look(m)}
       else for(const m of S.mons)if(!m.ally&&!m.dead&&!m.under&&!layerOf(m))look(m);
@@ -3334,9 +3347,9 @@ function updateBot(dt){if(!S.bots||S.over||NET.client)return;const B=BOTS[S.vs];
     b.thinkT-=dt;if(b.thinkT<=0){b.thinkT=1.5;botThink(b)}
     // ally bots answer a raid on your campfire: they send soldiers from home to defend it
     if(b.team===0){b.helpT=(b.helpT||0)-dt;if(b.helpT<=0){b.helpT=4;const f=fireXY(),foes=S.mons.filter(m=>m.army&&!m.ally&&!m.dead&&!m.worker&&Math.hypot(m.x-f.x,m.y-f.y)<14*T).length;
-      if(foes>=2){const home=S.mons.filter(m=>m.bot===b&&m.guard&&!m.dead),bar=b.bars.filter(i=>S.o[i]===75).length,send=home.slice(bar);if(send.length){const g={i:S.fireIdx,bot:null,defend:true,until:now+40};for(const m of send){m.guard=false;m.goal=g}toast(b.name+' is sending '+send.length+' soldier'+(send.length>1?'s':'')+' to defend your campfire!',3)}}}}
+      if(foes>=2){const home=S.mons.filter(m=>m.bot===b&&m.guard&&!m.dead),bar=b.bars.filter(i=>S.o[i]===50).length,send=home.slice(bar);if(send.length){const g={i:S.fireIdx,bot:null,defend:true,until:now+40};for(const m of send){m.guard=false;m.goal=g}toast(b.name+' is sending '+send.length+' soldier'+(send.length>1?'s':'')+' to defend your campfire!',3)}}}}
     // raid when the army at home is big enough (or it has waited a long time)
-    b.since+=dt;const bar=b.bars.filter(i=>S.o[i]===75).length,home=S.mons.filter(m=>m.bot===b&&m.guard&&!m.dead).length,size=Math.round(B.size+B.grow*b.wave)+bar;
+    b.since+=dt;const bar=b.bars.filter(i=>S.o[i]===50).length,home=S.mons.filter(m=>m.bot===b&&m.guard&&!m.dead).length,size=Math.round(B.size+B.grow*b.wave)+bar;
     if(b.team===1&&home>=size-1&&!b.warned&&b.since>=(b.wave?30:B.first)-20){b.warned=true;toast((botList().length>1?b.name+'\'s':'The bot\'s')+' army is almost ready to raid!',3.5)}
     if(b.since>=(b.wave?30:B.first)&&(home>=size||(b.since>=B.raid*1.8&&home>=bar+2)))launchRaid(b)}}
 // your campfire has health in Versus: raiders and rams attack it, and adding wood repairs it
@@ -3348,6 +3361,10 @@ function vsWin(){if(S.vsWon)return;S.vsWon=true;
   netFx(['vswin']);showWin()}
 // a bot soldier's brain: fight the other team's people and soldiers near it, otherwise march on a campfire (guards stay home)
 function armyMob(m,D,dt){if(D.worker){workerAI(m,D,dt);return}
+  // the leader works like a player: it gathers when nothing is wrong, and fights when enemies come near it or its camp
+  if(D.chief&&m.guard){const b=m.bot,near=e=>Math.hypot(e.x-m.x,e.y-m.y)<6*T||(b&&Math.hypot(e.x-b.x,e.y-b.y)<9*T);let danger=false;
+    if(b&&!b.team)danger=S.mons.some(o=>!o.dead&&!o.ally&&!o.under&&near(o));else danger=alive().some(q=>!layerOf(q)&&near(q))||S.vill.some(v=>!v.dead&&!v.inside&&near(v))||S.mons.some(o=>o.ally&&!o.dead&&near(o));
+    if(!danger){workerAI(m,D,dt);return}}
   const b=m.bot;if(!b||!b.alive){m.dead=true;return}const ally=b.team===0,home=m.guard?b:null;let tg=null,bd=D.ram?0:(D.shoot?8.5:6.5)*T;
   const look=e=>{const d=Math.hypot(e.x-m.x,e.y-m.y);if(d<bd&&(!home||Math.hypot(e.x-home.x,e.y-home.y)<11*T)){bd=d;tg=e}};
   if(!D.ram){if(!ally){for(const q of alive())if(!layerOf(q))look(q);for(const v of S.vill)if(!v.dead&&!v.inside&&!v.perch)look(v)}
@@ -3365,7 +3382,7 @@ function armyMob(m,D,dt){if(D.worker){workerAI(m,D,dt);return}
   if(m.chillT>0)m.chillT-=dt;const sp=m.speed*go*(m.stunT>0?0:1)*(m.chillT>0?.5:1);
   const res=moveEntity(m,(tx*sp+m.kx)*dt,(ty*sp+m.ky)*dt,false),dc=Math.max(0,1-dt*9);m.kx*=dc;m.ky*=dc;
   if(res.blocked&&!(m.stunT>0)){const h=res.hit,wallDmg=D.wall*BOTS[S.vs].dmg;
-    if(res.wall>=0&&!ally){if(m.atk<=0){damageBuilt(res.wall,wallDmg);m.atk=D.ram?1.2:.8;m.swing=.2}}
+    if(res.wall>=0&&S.tt[res.wall]!==b.team+1){if(m.atk<=0){damageBuilt(res.wall,wallDmg);m.atk=D.ram?1.2:.8;m.swing=.2}}
     else if(h>=0&&EB[S.o[h]]&&S.tt[h]&&S.tt[h]!==b.team+1){if(m.atk<=0){hitBotBuilding(h,wallDmg);m.atk=D.ram?1.2:.8;m.swing=.2}}// the other team's palisades, towers and tents
     else if(h>=0&&(TREES[S.o[h]]||PICK_REQ[S.o[h]])){if(m.atk<=0){damageNature(h,D.ram?6:2);m.atk=.8;m.swing=.2}}
     else if(m.detour<=0){m.detour=rand(.5,1.1);m.dd=Math.random()<.5?-1:1}}
@@ -3381,15 +3398,15 @@ function wade(e,a){for(const k of [4,3,2])for(const da of [0,.6,-.6,1.2,-1.2]){c
 function armyAttack(v,dt,dmg){const t=vTeam(v),best=foeNear(t,v.x,v.y,7*T);
   if(best){const d=Math.hypot(best.x-v.x,best.y-v.y);v.face=best.x>v.x?1:-1;if(d>(best.r||9)+v.r+(best.type?14:22))vMove(v,best.x,best.y,dt);
     else{v.moving=false;if(v.atk<=0){v.atk=.7;v.swing=.18;hitFoe(best,dmg,Math.atan2(best.y-v.y,best.x-v.x),110);sfx('swing',v.x,v.y)}}return}
-  let bi=-1;const eb=S.pvp?null:nearestEnemyBot(v.x,v.y);if(!S.pvp&&!eb)return;if(S.pvp)bi=enemyBuiltNear(t,v.x,v.y,5);else{let bb=5*T;for(const j of eb.bld){if(!EB[S.o[j]])continue;const c=tileXY(j),dj=Math.hypot(c.x-v.x,c.y-v.y);if(dj<bb){bb=dj;bi=j}}}
+  let bi=-1;const eb=S.pvp?null:nearestEnemyBot(v.x,v.y);if(!S.pvp&&!eb)return;if(S.pvp)bi=enemyBuiltNear(t,v.x,v.y,5);else{let bb=5*T;for(const j of eb.bld){if(!EB[S.o[j]]&&!isBuilt(j))continue;const c=tileXY(j),dj=Math.hypot(c.x-v.x,c.y-v.y);if(dj<bb){bb=dj;bi=j}}}
   const ef=S.pvp?foeFireIdx(t):eb.i;if(bi<0)bi=ef;if(bi<0)return;const c=tileXY(bi),dj=Math.hypot(c.x-v.x,c.y-v.y);v.face=c.x>v.x?1:-1;
   if(dj>T*1.4){const was=dj;vMove(v,c.x,c.y,dt);v.prog=(v.prog||0)+dt;if(v.prog>6){v.prog=0;if(v.lastD!==undefined&&v.lastD-was<T)wade(v,Math.atan2(c.y-v.y,c.x-v.x));v.lastD=was}}
-  else{v.moving=false;if(v.atk<=0){v.atk=.8;v.swing=.18;sfx('swing',v.x,v.y);if(!S.pvp)damageEB(bi,dmg*.8);else if(bi===ef)hitTeamFire(1-t,dmg*.8);else damageBuilt(bi,dmg*.8)}}}
+  else{v.moving=false;if(v.atk<=0){v.atk=.8;v.swing=.18;sfx('swing',v.x,v.y);if(!S.pvp){if(EB[S.o[bi]])damageEB(bi,dmg*.8);else damageBuilt(bi,dmg*.8)}else if(bi===ef)hitTeamFire(1-t,dmg*.8);else damageBuilt(bi,dmg*.8)}}}
 function archerShootEB(v,dt){if(v.atk>0)return;const t=vTeam(v);let bi=-1;
-  const eb=S.pvp?null:nearestEnemyBot(v.x,v.y);if(S.pvp)bi=enemyBuiltNear(t,v.x,v.y,8);else if(eb){let bd=8*T;for(const j of eb.bld.concat([eb.i])){if(!EB[S.o[j]])continue;const c=tileXY(j),d=Math.hypot(c.x-v.x,c.y-v.y);if(d<bd){bd=d;bi=j}}}
+  const eb=S.pvp?null:nearestEnemyBot(v.x,v.y);if(S.pvp)bi=enemyBuiltNear(t,v.x,v.y,8);else if(eb){let bd=8*T;for(const j of eb.bld.concat([eb.i])){if(!EB[S.o[j]]&&!isBuilt(j))continue;const c=tileXY(j),d=Math.hypot(c.x-v.x,c.y-v.y);if(d<bd){bd=d;bi=j}}}
   if(bi<0)return;const c=tileXY(bi),a=Math.atan2(c.y-8-v.y+6,c.x-v.x),dmg=12+2*S.day;v.face=c.x>v.x?1:-1;v.swing=.18;v.atk=.9;
-  S.proj.push({x:v.x,y:v.y-6,vx:Math.cos(a)*520,vy:Math.sin(a)*520,dmg:S.pvp?0:dmg,owner:'t',life:S.pvp?Math.hypot(c.x-v.x,c.y-v.y)/520:1.1,kind:'arrow',pierce:1,r:4,hit:new Set()});sfx('bow',v.x,v.y);
-  if(S.pvp){if(bi===foeFireIdx(t))hitTeamFire(1-t,dmg*.6);else damageBuilt(bi,dmg*.8)}}
+  S.proj.push({x:v.x,y:v.y-6,vx:Math.cos(a)*520,vy:Math.sin(a)*520,dmg:S.pvp||isBuilt(bi)?0:dmg,owner:S.pvp||isBuilt(bi)?'x':'t',life:S.pvp||isBuilt(bi)?Math.hypot(c.x-v.x,c.y-v.y)/520:1.1,kind:'arrow',pierce:1,r:4,hit:new Set()});sfx('bow',v.x,v.y);
+  if(S.pvp){if(bi===foeFireIdx(t))hitTeamFire(1-t,dmg*.6);else damageBuilt(bi,dmg*.8)}else if(isBuilt(bi))damageBuilt(bi,dmg*.8)}
 // the War Banner: tell your soldiers, knights and archers what to do
 let ordersOpen=-1;
 function openOrders(i){if(!S||S.over)return;ordersOpen=i;paused=!NET.on;$('orders').hidden=false;renderOrders();$('ordersClose').focus()}
@@ -3511,6 +3528,8 @@ function attack(){
     for(const v of S.vill)if(!v.dead&&!v.inside&&!v.perch&&vTeam(v)!==t&&inArc(v.x,v.y-4,v.r)){hurtVillager(v,w.dmg);hitAny=true}
     if(hitAny)return;const bi=enemyBuiltNear(t,p.x+Math.cos(p.aim)*20,p.y+Math.sin(p.aim)*20,2);
     if(bi>=0){const c=tileXY(bi);if(Math.hypot(c.x-p.x,c.y-p.y)<w.range+26){if(bi===teamFire(1-t))hitTeamFire(1-t,w.dmg);else damageBuilt(bi,w.dmg);return}}}
+  if(S.vs&&!S.pvp){const bi=enemyBuiltNear(0,p.x+Math.cos(p.aim)*20,p.y+Math.sin(p.aim)*20,2);// enemy bots' walls, towers and houses
+    if(bi>=0&&isBuilt(bi)&&S.tt[bi]===2){const c=tileXY(bi);if(Math.hypot(c.x-p.x,c.y-p.y)<w.range+26){damageBuilt(bi,w.dmg);return}}}
   // enemy towers, huts and fences in reach
   {let bi=-1,bd2=1e9;const R=Math.ceil((w.range+24)/T),ptx=p.x/T|0,pty=p.y/T|0;
     for(let ty=pty-R;ty<=pty+R;ty++)for(let tx=ptx-R;tx<=ptx+R;tx++){if(tx<0||ty<0||tx>=W||ty>=H)continue;const i=ty*W+tx;if(!EB[S.o[i]])continue;
@@ -3526,7 +3545,7 @@ function attack(){
 // ---------- greenhouse gas and nature ----------
 // Chopping trees, smelting and forging fill the meter; planting trees empties it. A fuller meter means more natural disasters.
 // Trees never grow back on their own: plant saplings (T), or move a naturalist into a Naturalist Hut.
-const GHG={tree:3,smelt:1.5,forge:8,plant:-4,naturalist:-3,burn:.5};
+const GHG={tree:1.5,smelt:.75,forge:4,plant:-4,naturalist:-3,burn:.25};// half as fast as before: the meter fills slowly
 function addGhg(n,x,y){if(NET.client||!S)return;const was=S.ghg;S.ghg=clamp(S.ghg+n,0,100);
   if(x!==undefined&&Math.abs(n)>=1)ftext(x,y-40,(n>0?'+':'')+Math.round(n)+'% gas',n>0?'#d8a070':'#8ae08a');
   if(n>0&&!S.notified.ghg){S.notified.ghg=1;toast('Greenhouse gas went up! Chopping trees, smelting and forging fill the meter, and a full meter brings natural disasters. Plant saplings ('+(isTouch?'Plant':'T')+') to bring it down.',7)}
@@ -3551,6 +3570,32 @@ function plantTree0(p,i){
 const DISASTERS={wildfire:{name:'Wildfire!',desc:'Trees are burning. Stay away from the flames!'},storm:{name:'Lightning storm!',desc:'Watch for the glowing circles: lightning strikes there!'},
   quake:{name:'Earthquake!',desc:'Rocks are falling and buildings are shaking apart!'},heat:{name:'Heatwave!',desc:'You get hungry twice as fast, and berry bushes dry up.'}};
 const DIS_KEYS=Object.keys(DISASTERS);
+// ---- weather and events that happen on their own (not caused by greenhouse gas) ----
+// Rain: saplings shoot up, new saplings sprout by trees, fires go out, but puddles form that slow you down.
+// It rains on its own now and then, and every lightning storm brings rain too.
+const EVENTS={rain:{name:'Rain',desc:'Trees grow fast in the rain, but puddles slow you down.'},meteor:{name:'Meteor shower!',desc:'Dodge the glowing circles. Meteors leave ore rocks where they land!'},
+  fog:{name:'Thick fog',desc:'You can barely see. Stay close to camp.'}};
+function startRain(t,quiet){if(!S)return;S.rain=Math.max(S.rain||0,t);if(!quiet)banner(EVENTS.rain.name,EVENTS.rain.desc)}
+function startEvent(k){const ps=surfacePlayers();if(!ps.length)return;
+  if(!k){const w=[['rain',5],['meteor',2],['fog',2]];let r=Math.random()*9;k='rain';for(const [n,v] of w){r-=v;if(r<0){k=n;break}}}
+  if(k==='rain'){startRain(rand(60,100));return}
+  if(k==='meteor')S.meteor={t:22,next:.4};if(k==='fog')S.fog=70;const E=EVENTS[k];banner(E.name,E.desc);sfx(k==='meteor'?'roar':'night')}
+function updateWeather(dt){
+  // rain: puddles form on open ground near players, saplings grow fast, new saplings sprout by trees
+  if(S.rain>0){S.rain-=dt;S.wetT=(S.wetT||0)-dt;if(S.wetT<=0){S.wetT=1;S.puddles=S.puddles||[];
+    for(const q of surfacePlayers()){for(let k=0;k<3&&S.puddles.length<140;k++){const x=(q.x/T|0)+(Math.random()*21|0)-10,y=(q.y/T|0)+(Math.random()*21|0)-10,i=y*W+x;
+        if(x<1||y<1||x>=W-1||y>=H-1||S.o[i]||S.cid[i]||S.g[i]<1||S.g[i]>3||inCamp(i))continue;S.o[i]=77;S.puddles.push({i,t:rand(25,45)})}
+      if(Math.random()<.35){const x=(q.x/T|0)+(Math.random()*31|0)-15,y=(q.y/T|0)+(Math.random()*31|0)-15;
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*W+x+dx;if(TREES[S.o[y*W+x]]&&plantable(j)&&!inCamp(j)){S.o[j]=67;S.hp[j]=1;S.regrow.push({i:j,ob:30,from:67,t:70});addGhg(-.5);break}}}}
+    for(const b of S.burn)b.t-=dt*2}}// rain puts fires out faster
+  // puddles dry up once the rain stops
+  if(S.puddles&&S.puddles.length&&!(S.rain>0)){S.dryT=(S.dryT||0)-dt;if(S.dryT<=0){S.dryT=1;for(const p of S.puddles){p.t-=1;if(p.t<=0&&S.o[p.i]===77){S.o[p.i]=0;p.done=true}}S.puddles=S.puddles.filter(p=>!p.done&&S.o[p.i]===77)}}
+  if(S.fog>0)S.fog-=dt;
+  // meteor shower: meteors land near players and leave ore rocks behind
+  if(S.meteor){const M=S.meteor;M.t-=dt;M.next-=dt;if(M.next<=0){M.next=rand(.3,.7);for(const q of surfacePlayers()){if(Math.random()<.4)continue;const a=Math.random()*TAU,d=rand(1,9)*T;
+      S.marks.push({x:q.x+Math.cos(a)*d,y:q.y+Math.sin(a)*d,r:1.1*T,t:1.3,max:1.3,col:'255,150,60',dmg:16,kind:'meteorfall'})}}if(M.t<=0)S.meteor=null}
+  // a new event? checked every 80 s, from day 1 at dawn on
+  S.evT=(S.evT===undefined?150:S.evT)-dt;if(S.evT<=0){S.evT=rand(70,110);if(!(S.rain>0)&&!S.meteor&&!(S.fog>0)&&Math.random()<.55)startEvent()}}
 // sets a tree on fire: it burns for a few seconds, may spread to trees next to it, and then is gone
 function igniteTree(i){if(!TREES[S.o[i]]||S.burn.some(b=>b.i===i)||S.burn.length>=45)return;const c=tileXY(i);S.burn.push({i,t:7,sp:2.2,h:0});vfx('treefire',c.x,c.y,7)}
 function surfacePlayers(){return alive().filter(q=>!layerOf(q))}
@@ -3560,12 +3605,12 @@ function startDisaster(k){
   if(k==='wildfire'){const qx=q.x/T|0,qy=q.y/T|0,trees=[];
     for(let y=qy-12;y<=qy+12;y++)for(let x=qx-12;x<=qx+12;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(TREES[S.o[i]]&&Math.hypot(x-qx,y-qy)>3)trees.push(i)}
     if(trees.length<3)k='storm';else{for(let n=0;n<3;n++)igniteTree(trees[Math.random()*trees.length|0]);S.dis={k,t:20}}}
-  if(k==='storm')S.dis={k,t:18,strike:.5};
+  if(k==='storm'){S.dis={k,t:18,strike:.5};startRain(30,true)}// lightning storms always bring rain
   if(k==='quake'){S.dis={k,t:7,wave:0,rock:0};
     const f=S.fireIdx,fx=f%W,fy=f/W|0;for(let y=fy-16;y<=fy+16;y++)for(let x=fx-16;x<=fx+16;x++){const i=y*W+x;if(x<0||y<0||x>=W||y>=H||!isBuilt(i)||HOMES[S.o[i]])continue;if(Math.random()<.35)damageBuilt(i,BY_OB[S.o[i]].hp*rand(.1,.3))}}
   if(k==='heat'){S.dis={k,t:90};let n=0;for(const q2 of ps){const qx=q2.x/T|0,qy=q2.y/T|0;for(let y=qy-20;y<=qy+20;y++)for(let x=qx-20;x<=qx+20;x++){const i=y*W+x;if(x<0||y<0||x>=W||y>=H)continue;if(S.o[i]===4&&Math.random()<.6){S.o[i]=5;S.regrow.push({i,ob:4,t:150});n++}}}if(n)S.mmDirty=true}
   const D=DISASTERS[k];banner(D.name,D.desc);sfx('roar');return true}
-function updateNature(dt){
+function updateNature(dt){if(!NET.client&&S&&!S.over&&dt>0)updateWeather(dt);
   if(NET.client||!S||S.over||dt<=0)return;
   // wells: heal anyone standing next to them, and put out burning trees nearby
   S.wellT=(S.wellT||0)-dt;if(S.wellT<=0&&S.wells&&S.wells.length){S.wellT=1;for(const w of S.wells){if(S.o[w]!==72)continue;const c=tileXY(w);
@@ -3660,7 +3705,7 @@ function placeAt(i){
   if(S.tut){if(b.ob===26)S.tut.table=1;if(b.ob===10)S.tut.walls++}
   pay(b.cost);S.o[i]=b.ob;S.hp[i]=b.hp;if(S.tt)S.tt[i]=teamOf(S.player)+1;S.tm[i]=b.ob===19?60:0;S.mmDirty=true;S.lightsDirty=true;sfx('build');puff((i%W)*T+16,(i/W|0)*T+20,'#c9b38a',6,60,150,3,.4);
 }
-function removeAt(i){
+function removeAt(i){if(isBotTile(i)&&isBuilt(i)){toast('That belongs to a bot. Smash it instead!',2);sfx('deny');return}
   if(NET.client){if(isBuilt(i))netAct(['remove',i]);return}// MP
   if(!isBuilt(i))return;const b=BUILDS.find(b=>b.ob===S.o[i]);const ratio=S.hp[i]/b.hp;
   for(const k in b.cost)S.res[k]+=Math.floor(b.cost[k]*.5*ratio+.5);
@@ -3762,11 +3807,13 @@ function updateMarks(dt){
     if(k.kind==='bomb'){vfx('boom',k.x,k.y,k.r);puff(k.x,k.y-6,'#c8a8ff',14,100,-30,4,.9)}else if(k.kind==='root'){puff(k.x,k.y,'#5a8a3a',12,110,150,4,.5);sfx('chop',k.x,k.y)}
     else if(k.kind==='poison'){puff(k.x,k.y,'#8ad83a',12,60,-40,4,.8)}else if(k.kind==='ice'){puff(k.x,k.y-8,'#e8f8ff',10,120,120,4,.45);sfx('break',k.x,k.y)}else if(k.kind==='meteorM')puff(k.x,k.y,'#ff7a2a',10,140,150,4,.5);
     if(k.kind==='spike'){puff(k.x,k.y,'#e8e3d3',14,140,200,4,.5);sfx('break',k.x,k.y)}
-    if(k.kind==='lightning'||k.kind==='rockfall'){// natural disasters also hit monsters and villagers
+    if(k.kind==='lightning'||k.kind==='rockfall'||k.kind==='meteorfall'){// natural disasters also hit monsters and villagers
       for(const m of S.mons)if(!m.dead&&!layerOf(m)&&Math.hypot(m.x-k.x,m.y-k.y)<k.r+m.r)hitMonster(m,k.dmg*1.5,Math.atan2(m.y-k.y,m.x-k.x),150);
       for(const v of S.vill)if(!v.dead&&Math.hypot(v.x-k.x,v.y-k.y)<k.r)hurtVillager(v,k.dmg*.6);
       if(k.kind==='lightning'){vfx('bolt',k.x+rand(-30,30),k.y-320,k.x,k.y-4);vfx('impact',k.x,k.y,2);puff(k.x,k.y,'#fff6a0',10,120,0,3,.4);sfx('magic',k.x,k.y);sfx('break',k.x,k.y);
         const tx=k.x/T|0,ty=k.y/T|0;for(let y=ty-1;y<=ty+1;y++)for(let x=tx-1;x<=tx+1;x++)if(Math.random()<.3)igniteTree(y*W+x)}
+      else if(k.kind==='meteorfall'){vfx('boom',k.x,k.y,k.r);puff(k.x,k.y,'#ff7a2a',16,140,150,4,.6);puff(k.x,k.y-6,'#3a3a3a',10,60,-40,4,1);sfx('break',k.x,k.y);// a meteor leaves an ore rock
+        const i=tileAtWorld(k.x,k.y);if(i>=0&&!S.o[i]&&!S.cid[i]&&S.g[i]>=1&&S.g[i]<=5&&!inCamp(i)&&Math.random()<.55){const r=Math.random(),ob=r<.5?21:r<.8?22:r<.95?3:39;S.o[i]=ob;S.hp[i]=OBJHP[ob]||8;S.mmDirty=true;if(ob===3||ob===39)S.lightsDirty=true}}
       else{puff(k.x,k.y,'#8a6a48',14,120,200,4,.5);puff(k.x,k.y-4,'#c8b090',8,60,-30,4,.7);sfx('break',k.x,k.y)}}}}
   S.marks=S.marks.filter(k=>k.t>-.25)}
 function bossAI(m,dt,tg,d){
@@ -3937,7 +3984,7 @@ function updateMonsters(dt){
 
 // ---------- lights ----------
 function rebuildLights(){
-  countTorches();S.lights=[];S.towers=[];S.prod=[];S.wells=[];S.farms=[];S.shrines=[];S.houses=[];for(let i=0;i<W*H;i++){const o=S.o[i];if(HOMES[o])S.houses.push(i);if(o===64||o===65||o===73)S.prod.push(i);if(o===72)S.wells.push(i);if(o===17||o===41||o===61||o===62||o===63)S.towers.push(i);else if(o===19)S.farms.push(i);
+  countTorches();S.lights=[];S.towers=[];S.prod=[];S.wells=[];S.farms=[];S.shrines=[];S.houses=[];for(let i=0;i<W*H;i++){const o=S.o[i];if(HOMES[o]&&!isBotTile(i))S.houses.push(i);if(o===64||o===65||o===73)S.prod.push(i);if(o===72)S.wells.push(i);if((o===17||o===41||o===61||o===62||o===63)&&!isBotTile(i))S.towers.push(i);else if(o===19)S.farms.push(i);
     else if(o===28){S.shrines.push(i);S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+8,r:2.5*T,fire:false})}
     else if(o===52){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+20,r:2.8*T,fire:true,safe:4*T})}// the pot glows, but doesn't cook what you carry (you need it raw for recipes)
     else if(o===44){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+10,r:3.6*T,fire:false})}// daylight down the cave shaft
@@ -3982,6 +4029,7 @@ function stepPlayer(p,dt){
   p.blocking=wantBlock&&S.shield>0;
   if(wantBlock&&!S.shield&&now-(p.noShieldT||-9)>4){p.noShieldT=now;toast('You have no shield yet. Craft one at a Crafting Table ('+(isTouch?'Craft':'C')+').',3)}
   if(p.slowT>0)p.slowT-=dt;// the Hollow Queen's chill
+  if(!S.over&&!p.raft&&!p.horse){const pi=tileAtWorld(p.x,p.y+6);if(pi>=0&&S.o[pi]===77){p.slowT=Math.max(p.slowT||0,.25);if(Math.random()<dt*3)puff(p.x,p.y+8,'#9ad0ff',2,40,-30,2,.3)}}// puddles slow you down
   p.abilT=(p.abilT||0)-dt;p.dashT=(p.dashT||0)-dt;p.dashCD=(p.dashCD||0)-dt;// ability cooldown, and Shadow Dash's moment of safety
   armorTick(p,dt);
   if(p.buffs){for(const b in p.buffs){p.buffs[b]-=dt;if(p.buffs[b]<=0)delete p.buffs[b]}if(p.buffs.regen>0&&!S.over)p.hp=Math.min(p.maxHp,p.hp+4*dt)}
@@ -4164,7 +4212,7 @@ function update(dt){
     if(d.t>.3&&dist<14&&!S.over){q.inv.res[d.k]++;d.got=true;withPlayer(q,()=>sfx('pick'));/* MP: into that player's own pack */ftext(q.x+rand(-8,8),q.y-30,'+1 '+(RES_NAME[d.k]||d.k),RES_COL[d.k]==='#3a3a40'?'#b9b9c2':RES_COL[d.k])}}
   S.drops=S.drops.filter(d=>!d.got&&d.t<90);
   // regrow
-  for(const r of S.regrow){r.t-=dt;if(r.t<=0){const o=S.o[r.i];const x=(r.i%W)*T+16,y=(r.i/W|0)*T+16;
+  for(const r of S.regrow){r.t-=dt*(r.from&&S.rain>0?5:1);if(r.t<=0){/* rain makes saplings shoot up */const o=S.o[r.i];const x=(r.i%W)*T+16,y=(r.i/W|0)*T+16;
     const ok=r.from?o===r.from:(o===0||o===5);// planted saplings grow: sapling → small tree → medium tree
     if(ok&&!anyPlayerNear(x,y,1.2*T)&&!S.mons.some(m=>Math.hypot(m.x-x,m.y-y)<T)&&!S.animals.some(a=>Math.hypot(a.x-x,a.y-y)<T)&&!S.vill.some(v=>!v.dead&&Math.hypot(v.x-x,v.y-y)<T)){S.o[r.i]=r.ob;S.hp[r.i]=OBJHP[r.ob];r.done=true;S.mmDirty=true;if(r.ob===3||r.ob===39||r.ob===54)S.lightsDirty=true;
       if(r.from===67){puff(x,y,'#6ac85a',12,70,-60,3,.7);S.regrow.push({i:r.i,ob:1,from:30,t:160})}}
@@ -4370,6 +4418,9 @@ function render(){
       const s=2*k;if(cu)ctx.fillRect(sx-k,sy,s,s);else{ctx.fillRect(sx-3*k,sy,s,s);ctx.fillRect(sx+1*k,sy,s,s)}}}
   }
   // floating text, and ability animations that glow above everything, even in the dark
+  if(S.rain>0||S.rainC){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(30,40,70,.18)';ctx.fillRect(0,0,cv.width,cv.height);// rain: a grey-blue tint and falling streaks
+    ctx.strokeStyle='rgba(190,215,255,.45)';ctx.lineWidth=Math.max(1,cv.width/900);ctx.beginPath();const n=140,w=cv.width,h=cv.height;for(let k=0;k<n;k++){const sx=(k*97.3+now*120)%(w+80)-40,sy=((k*53.7)%h+now*900*(.8+(k%5)*.08))%(h+60)-30;ctx.moveTo(sx,sy);ctx.lineTo(sx-6,sy+18)}ctx.stroke()}
+  if(S.fog>0||S.fogC){ctx.setTransform(1,0,0,1,0,0);const w=cv.width,h=cv.height,g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.12,w/2,h/2,Math.max(w,h)*.6);g.addColorStop(0,'rgba(200,205,215,.15)');g.addColorStop(1,'rgba(200,205,215,.88)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}// fog: you can only see close by
   if(S.disK==='heat'||(S.dis&&S.dis.k==='heat')){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(255,140,40,${.1+.03*Math.sin(now*2)})`;ctx.fillRect(0,0,cv.width,cv.height)}// heatwave: a hot orange haze
   else if(S.disK==='storm'||(S.dis&&S.dis.k==='storm')){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(20,24,40,.22)`;ctx.fillRect(0,0,cv.width,cv.height)}// storm clouds darken everything
   if(S.screenFx){const sf=S.screenFx,sa=1-(now-sf.t0)/sf.life;if(sa<=0)S.screenFx=null;else{ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(${sf.col},${sf.a*Math.min(1,sa*1.5)})`;ctx.fillRect(0,0,cv.width,cv.height)}}// boss moments dim or tint the screen
@@ -4431,7 +4482,7 @@ function updateHud(dt){
           for(const b of a.concat(e))html+=`<div class="vb" title="${b.name}"><i style="width:${b.alive?Math.max(0,Math.min(100,b.hp/em*100)):0}%;background:${b.team?'#c02020':'#3a6ad0'}"></i><span>${b.name}: ${line(b)}</span></div>`;
           html+=`<span style="text-align:center;color:#ffb07a">Enemy raids: ${raids} · Your army: ${ost}</span>`}}
       if(v.innerHTML!==html)v.innerHTML=html}}
-    const dk=S.dis?S.dis.k:S.disK,dl=S.dis?Math.ceil(S.dis.t):S.disLeft;$('disTxt').textContent=dk?DISASTERS[dk].name+(dk==='wildfire'?'':' '+dl+'s'):''}
+    const dk=S.dis?S.dis.k:S.disK,dl=S.dis?Math.ceil(S.dis.t):S.disLeft;{const wx=[];if(dk)wx.push(DISASTERS[dk].name+(dk==='wildfire'?'':' '+dl+'s'));if(S.rain>0||S.rainC)wx.push('Raining'+(S.rain>0?' '+Math.ceil(S.rain)+'s':''));if(S.fog>0||S.fogC)wx.push('Fog');if(S.meteor||S.meteorC)wx.push('Meteor shower!');$('disTxt').textContent=wx.join(' · ')}}
   {const L=layerOf(me()),bi=L?0:bioAt(me().x,me().y),B=BIOMES[bi],fr=bi&&isFreed(bi),tot=(S.guards||[]).length;
     $('explored').innerHTML=(L?'<b>Cave</b> ':B?`<b>${B.name}</b> `+(fr?'<span style="color:#ffe05a">Freed</span> ':`<span style="color:${B.danger>=4?'#ff7a6a':B.danger>=3?'#ffc46b':'#bfe6a0'}" title="Danger ${B.danger} of 5">${stars(B.danger)}</span> `):'')+
       '<br>Explored '+Math.round(S.exCount/S.land*100)+'%'+(tot?` · <span style="color:#ffe05a" title="Beat each biome's guardian to free it">Freed ${freedCount()}/${tot}</span>`:'')}
@@ -4480,7 +4531,7 @@ const rosterOf=()=>plist().map(q=>({id:q.id,name:q.name,col:q.col}));
 
 // ----- host: snapshot (about 15 times a second). Format is documented in README.md -----
 function buildSnap(){
-  const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters,Math.round(S.ghg*10)/10,S.dis?DIS_KEYS.indexOf(S.dis.k)+1:0,S.dis?Math.ceil(S.dis.t):0,S.foe&&S.foe.alive?S.foe.i:-1,Math.ceil(S.campHp||0),S.foe?S.mons.filter(m=>m.guard&&!m.dead).length:0,S.vsLost?1:0,ORDERS.indexOf(S.pvp?S.orderT[0]:S.order),S.foe?S.foe.wave:0,S.pvp?Math.ceil(S.teamHp[0]):0,S.pvp?Math.ceil(S.teamHp[1]):0,S.pvp?ORDERS.indexOf(S.orderT[1]):0,S.foe?S.foe.gear:0,S.foe?S.mons.filter(m=>m.worker&&!m.dead).length:0]};
+  const s={t:'s',w:[Math.round(S.time*1e5)/1e5,S.day,Math.round(S.fuel*10)/10,S.fireLv,S.fireXp,S.eternal?1:0,S.over?1:0,S.kills,S.starters,Math.round(S.ghg*10)/10,S.dis?DIS_KEYS.indexOf(S.dis.k)+1:0,S.dis?Math.ceil(S.dis.t):0,S.foe&&S.foe.alive?S.foe.i:-1,Math.ceil(S.campHp||0),S.foe?S.mons.filter(m=>m.guard&&!m.dead).length:0,S.vsLost?1:0,ORDERS.indexOf(S.pvp?S.orderT[0]:S.order),S.foe?S.foe.wave:0,S.pvp?Math.ceil(S.teamHp[0]):0,S.pvp?Math.ceil(S.teamHp[1]):0,S.pvp?ORDERS.indexOf(S.orderT[1]):0,S.foe?S.foe.gear:0,S.foe?S.mons.filter(m=>m.worker&&!m.dead).length:0,S.rain>0?1:0,S.fog>0?1:0,S.meteor?1:0]};
   s.P=plist().map(q=>[q.id,q.x|0,q.y|0,r2(q.aim),Math.ceil(q.hp),q.maxHp,Math.ceil(q.food),
     (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
     q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0,Math.max(0,Math.ceil((q.abilT||0)*10)/10),ELEM_KEYS.indexOf(elemOf(q.inv,q.inv.weapon))+1,Math.max(0,Math.ceil((q.armT||0)*10)/10),ELEM_KEYS.indexOf(q.inv.armorElem)+1,FX_KEYS.map(k=>q.fx&&q.fx[k]>0?Math.ceil(q.fx[k]*10)/10:0)]);
@@ -4554,7 +4605,7 @@ function applyRoster(roster){const keep=new Set();roster.forEach((q,k)=>{keep.ad
   for(const id in S.players)if(!keep.has(id))delete S.players[id]}
 function applySnap(s){
   s.rt=performance.now();const w=s.w;
-  S.time=w[0];S.day=w[1];S.fuel=w[2];if(S.fireLv!==w[3]){S.fireLv=w[3];S.lightsDirty=true}S.fireXp=w[4];S.eternal=!!w[5];S.kills=w[7];S.ghg=w[9]||0;S.disK=w[10]?DIS_KEYS[w[10]-1]:null;S.disLeft=w[11]||0;S.botI=w[12]===undefined?-1:w[12];S.campHp=w[13]||0;S.raidLeft=w[14]||0;S.botGear=w[21]||0;S.botWorkers=w[22]||0;S.vsLost=!!w[15];if(S.pvp){S.orderT=[ORDERS[w[16]]||'follow',ORDERS[w[20]]||'follow'];S.teamHp=[w[18]||0,w[19]||0]}else if(w[16]>=0)S.order=ORDERS[w[16]];S.botWave=w[17]||0;S.marks=(s.K||[]).map(k=>({x:k[0],y:k[1],r:k[2],t:k[3],max:k[4],col:k[5]}));
+  S.time=w[0];S.day=w[1];S.fuel=w[2];if(S.fireLv!==w[3]){S.fireLv=w[3];S.lightsDirty=true}S.fireXp=w[4];S.eternal=!!w[5];S.kills=w[7];S.ghg=w[9]||0;S.disK=w[10]?DIS_KEYS[w[10]-1]:null;S.disLeft=w[11]||0;S.botI=w[12]===undefined?-1:w[12];S.campHp=w[13]||0;S.raidLeft=w[14]||0;S.botGear=w[21]||0;S.botWorkers=w[22]||0;S.rainC=!!w[23];S.fogC=!!w[24];S.meteorC=!!w[25];S.vsLost=!!w[15];if(S.pvp){S.orderT=[ORDERS[w[16]]||'follow',ORDERS[w[20]]||'follow'];S.teamHp=[w[18]||0,w[19]||0]}else if(w[16]>=0)S.order=ORDERS[w[16]];S.botWave=w[17]||0;S.marks=(s.K||[]).map(k=>({x:k[0],y:k[1],r:k[2],t:k[3],max:k[4],col:k[5]}));
   S.phase=S.time<.55?'day':S.time<.6?'dusk':S.time<.93?'night':'dawn';
   if(s.r){S.res=s.r;if(!$('craft').hidden)renderCraft();if(!$('house').hidden)renderHouse()}
   if(s.bp){S.bp=s.bp;renderHotbar()}
@@ -4777,7 +4828,7 @@ cv.addEventListener('pointerdown',e=>{
   if(!S.build&&i>=0&&S.o[i]===66){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openSmelt(i);else toast('Walk closer to the smelter.',1.5);return}
   if(!S.build&&i>=0&&S.o[i]===58){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openForge(i);else toast('Walk closer to the forge.',1.5);return}
   if(!S.build&&i>=0&&S.o[i]===52){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openPot(i);else toast('Walk closer to the pot to cook.',1.5);return}
-  if(!S.build&&i>=0){const hi=HOMES[S.o[i]]?i:(i+W<W*H&&HOMES[S.o[i+W]]?i+W:-1);
+  if(!S.build&&i>=0){const hi0=HOMES[S.o[i]]?i:(i+W<W*H&&HOMES[S.o[i+W]]?i+W:-1),hi=hi0>=0&&isBotTile(hi0)?-1:hi0;
     if(hi>=0){const hx=(hi%W)*T+16,hy=(hi/W|0)*T+16;if(Math.hypot(hx-S.player.x,hy-S.player.y)<7*T)openHouse(hi);else toast('Walk closer to the house to open it.',1.5);return}}
   if(S.build)placeAt(i);
   ptr.down=true;ptr.tap=!S.build;ptr.id=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}

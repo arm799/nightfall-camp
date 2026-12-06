@@ -202,6 +202,7 @@ Pick one on the title screen.
 
 Versus is played on a much bigger island (500 by 500 tiles instead of 300). The bot's camp is hidden somewhere far across it: it is **not shown on the map**, and enemy soldiers only show on the minimap when they are near you, so you have to scout. **It starts with nothing but its campfire and a couple of workers, and has to gather and build just like you:**
 
+- **The bot plays like a person:** it has its own leader, drawn just like a player with a name tag, who gathers, fights anyone who comes near its camp, and leads its raids. Beat it and it comes back at its campfire 30 seconds later. Its campfire looks like yours, and it builds the same buildings you do: wood and stone walls, Arrow Towers, Barracks, Houses and torches.
 - **Workers** (red shirts) walk out, chop trees and mine rock and ore, and carry the loot home. Kill them to slow the bot down. If there is no ore nearby, its miners dig stone into iron and gold, slowly.
 - **It spends its loot** on more workers, a barracks, spiked palisade walls, towers and more barracks. It rebuilds anything you smash.
 - **It upgrades its gear** from Wooden to Stone, Iron, Gold and Ruby. Better gear makes its soldiers and towers stronger, and you can see the gear color on their helmets and swords. Archers come with Stone gear, knights with Iron, battering rams with Gold.
@@ -265,16 +266,26 @@ In the Versus bot row, pick **Players**, then **Host game** and share the room c
 | Well | Heals anyone standing next to it, and puts out burning trees within 8 tiles |
 | Windmill | Makes 2 bread every 35 seconds (unlock at a Builder's Bench). Bread fills 30 food |
 
+## Weather and events
+
+These happen on their own, whatever the greenhouse gas meter says.
+
+| Event | What happens |
+|---|---|
+| Rain | Saplings grow 5 times faster, new saplings sprout next to trees, and fires go out faster. Puddles form on open ground and slow you down when you step in them. They dry up after the rain stops. Every lightning storm brings rain too |
+| Meteor shower | Glowing circles show where meteors will land. They hurt, but each one can leave an iron, gold, crystal or ruby ore rock behind |
+| Fog | You can only see close around you for about a minute |
+
 ## Greenhouse gas and natural disasters
 
 The **Greenhouse gas** meter under your food bar goes from 0% to 100%.
 
 | Goes up | Goes down |
 |---|---|
-| Chopping down a tree (+3%), by you or a logger | Planting a sapling with T (-4%) |
-| Smelting (+1.5% per ore) | A naturalist planting a tree (-3%) |
-| Forging a shard into a weapon or armor (+8%) | |
-| A tree burning down in a wildfire (+0.5%) | |
+| Chopping down a tree (+1.5%), by you or a logger | Planting a sapling with T (-4%) |
+| Smelting (+0.75% per ore) | A naturalist planting a tree (-3%) |
+| Forging a shard into a weapon or armor (+4%) | |
+| A tree burning down in a wildfire (+0.25%) | |
 
 Trees no longer grow back on their own. Every tree you chop drops 1 or 2 **saplings**: plant them on open ground and they grow into a small tree, then a bigger one. Build a **Naturalist Hut** and move a naturalist in, and they plant trees for you.
 
