@@ -233,6 +233,18 @@ Pick the team size in the **Teams** row under the bot level. **To play 2v2 with 
 - When a bot's campfire is burned, its camp crumbles and its army scatters. You win when every enemy campfire is out, and lose if your own campfire is destroyed.
 - The HUD lists every bot with its gear, workers, army and campfire health.
 
+### Ships
+
+Build a **Dock** (30 wood, 10 stone) right on a shore. Unlike other buildings, it can go outside your camp light. Click it to:
+
+- **Build a ship** (40 wood, 4 iron). A Dock holds up to 3 ships.
+- **Send fighters**: pick a place, and up to 6 of your nearest soldiers, knights and archers walk to the Dock, board, and sail there by sea.
+  - **Attack an enemy camp** (Versus): they land on the nearest beach and charge the camp.
+  - **Sail to an island**: they land and hold the beach.
+- The empty ship sails home on its own. Blow the War Horn or use a War Banner to call your fighters back.
+
+A Dock on a lake can't reach the sea. Build it on the coast.
+
 ### War Horn
 
 Craft a **War Horn** at a Crafting Table (6 wood, 6 bones, 2 iron). Press **H** (or the **Horn** button on phones) anywhere to command all your soldiers, knights and archers:

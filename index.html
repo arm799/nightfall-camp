@@ -341,6 +341,14 @@ body.touch .slot .cost{font-size:9px}
     <button class="btn" id="sumGo">Summon</button>
   </div>
 </div>
+<div id="dock" class="overlay" hidden>
+  <div class="card panel" role="dialog" aria-label="Dock" style="max-width:520px">
+    <header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="font-family:var(--display);margin:0;font-size:22px;color:var(--ember)">Dock</h2><button class="btn sm ghost" id="dockClose">Close</button></header>
+    <p class="have">Build ships here, then send your soldiers, knights and archers across the sea. They walk to the Dock, board, sail and land: at an enemy camp they charge it, on an island they hold the beach. Blow the War Horn (or use a War Banner) to call them back.</p>
+    <p class="have" id="dockInfo"></p>
+    <div id="dockList" style="display:grid;gap:8px"></div>
+  </div>
+</div>
 <div id="horn" class="overlay" hidden>
   <div class="card panel" role="dialog" aria-label="War Horn" style="max-width:440px">
     <header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="font-family:var(--display);margin:0;font-size:22px;color:var(--ember)">War Horn</h2><button class="btn sm ghost" id="hornClose">Close</button></header>
@@ -459,6 +467,7 @@ const BUILDS=[
   {ob:68,name:'Naturalist Hut',cost:{wood:16,stone:6,berries:4},hp:260,solid:1},
   {ob:70,name:'War Banner',cost:{wood:8,bones:4},hp:140,solid:1},
   {ob:72,name:'Well',cost:{stone:16,wood:4},hp:240,solid:1},
+  {ob:76,name:'Dock',cost:{wood:30,stone:10},hp:300,solid:1},
   // the rest must be unlocked once at a Builder's Bench (bp = blueprint cost)
   {ob:11,name:'Stone Wall',cost:{stone:4},hp:500,solid:1,bp:{stone:10}},
   {ob:13,name:'Spikes',cost:{wood:3,stone:3},hp:90,bp:{wood:8,stone:6}},
@@ -486,7 +495,7 @@ const HOMES={42:{name:'House',cap:2,roles:['logger','farmer','miner'],empty:'Nob
   51:{name:'Watch Tower',cap:2,roles:['archer'],empty:'No archers yet. A watch tower fits 2.'},
   71:{name:'Training Yard',cap:3,roles:['knight'],empty:'No knights yet. Knights are your strongest fighters: very tough and hard-hitting. The yard fits 3.'},
   68:{name:'Naturalist Hut',cap:2,roles:['naturalist'],empty:'No naturalist yet. A naturalist plants trees around the hut, which brings the greenhouse gas down. The hut fits 2.'}};
-const BUILD_TIPS={70:'Click it to give your soldiers, knights and archers orders: follow you, guard the banner, or (in Versus) attack the enemy camp.',71:'Click it to move in knights, your strongest fighters. Fits 3.',72:'Heals anyone standing next to it, and puts out burning trees nearby.',73:'Grinds grain into bread over time. Pick it up next to it.',68:'Click it to move in a naturalist. They plant trees nearby, which lowers the greenhouse gas.',42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
+const BUILD_TIPS={76:'Build it on a shore (it can go outside your camp light). Click it to build ships and send your fighters across the sea.',70:'Click it to give your soldiers, knights and archers orders: follow you, guard the banner, or (in Versus) attack the enemy camp.',71:'Click it to move in knights, your strongest fighters. Fits 3.',72:'Heals anyone standing next to it, and puts out burning trees nearby.',73:'Grinds grain into bread over time. Pick it up next to it.',68:'Click it to move in a naturalist. They plant trees nearby, which lowers the greenhouse gas.',42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
   50:'Click it to move in soldiers. Fits 3.',51:'Click it to move in archers. At night they shoot monsters from the top.',52:'Click it to cook 4 ingredients into a special meal with buffs.',58:'Click it to put shards into a weapon and give it an ability move (V).',66:'Click it to smelt raw iron, gold and ruby into usable bars and gems. Burns 1 coal per ore.',61:'Fires huge bolts that pierce through monsters, from far away.',62:'Blasts nearby monsters with a ring of fire and sets them burning.',63:'Chills monsters near it so they move at half speed.',64:'Makes wood over time. Pick it up next to it.',65:'Digs up stone (and sometimes coal) over time.',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
 const UPGRADES=[
   {id:'horn',name:'War Horn',max:1,cost:{wood:6,bones:6,iron:2},desc:'Blow it anywhere (H, or the Horn button) to command your soldiers, knights and archers: Follow me, Attack, Defend the camp, or Regroup on you.'},
@@ -974,7 +983,7 @@ function newGame(seed,roster,meId,client){
   S={...w,seed,time:.05,day:1,kills:0,spawnT:2,mons:[],proj:[],parts:[],texts:[],drops:[],regrow:[],animals:[],
     visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
     phase:'day',notified:{},shake:0,revealT:0,mmT:0,mmDirty:true,lightsDirty:true,lights:[],towers:[],farms:[],
-    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1,66:1,68:1,70:1,72:1},ghg:0,disT:60,dis:null,burn:[],vill:[],houses:[],
+    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1,66:1,68:1,70:1,72:1,76:1},ghg:0,disT:60,dis:null,burn:[],vill:[],houses:[],
     tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],fruitT:[],vfx:[],
     fireIdx:(H/2)*W+W/2,fireLv:1,fireXp:0,
     cam:{x:0,y:0},bar:[],over:false,exCount:0,hudT:0,tileHit:{i:-1,t:0},hintStep:0,hintT:3};
@@ -983,7 +992,7 @@ function newGame(seed,roster,meId,client){
   roster.forEach((q,k)=>{S.players[q.id]=makePlayer(q.id,q.name,q.col,q.k!==undefined?q.k:k)});
   S.meId=meId||roster[0].id;S.player=me();
   if(NET.host)S.base={o:w.o.slice(),g:w.g.slice()};
-  S.game=GAME.type;S.vs=S.game==='versus'?GAME.bot:null;if(S.vs)EB[69].hp=BOTS[S.vs].fire;S.order='follow';S.banner=-1;S.botI=-1;S.campHp=S.campMax=S.vs?2000:0;
+  S.ships=[];S.shipN=0;S.game=GAME.type;S.vs=S.game==='versus'?GAME.bot:null;if(S.vs)EB[69].hp=BOTS[S.vs].fire;S.order='follow';S.banner=-1;S.botI=-1;S.campHp=S.campMax=S.vs?2000:0;
   S.pvp=S.vs==='pvp';S.orderT=['follow','follow'];S.bannerT=[-1,-1];S.teamHp=[S.campMax,S.campMax];S.tt=new Int8Array(W*H);S.fire2=-1;
   if(S.pvp){roster.forEach((q,k)=>{const P=S.players[q.id];P.team=k%2;P.k=k});if(!client){setupPvp();placeTeams()}}
   else if(S.vs&&!client){S.bots=[];S.botTiles=new Set();const n=Math.max(1,Math.min(4,GAME.size||1)),humans=roster.length;for(let k=0;k<n;k++)setupBot(1);for(let k=0;k<Math.max(0,n-humans);k++)setupBot(0)}// MP: the host remembers the untouched world to tell joiners what changed
@@ -1483,6 +1492,10 @@ function drawObj(c,ob,x,y,hpr,variant){
       c.fillStyle='#5a3a20';c.fillRect(x+12,y+16,8,12);c.fillStyle='#3a7ac8';c.fillRect(x+14,y,4,5);
       const a0=now*1.6+(variant||0);c.save();c.translate(x+16,y-12);c.rotate(a0);for(let k=0;k<4;k++){c.rotate(TAU/4);c.fillStyle='#5a3a20';c.fillRect(-1,0,2,24);c.fillStyle='#efe6d2';c.fillRect(1,6,6,17)}c.restore();
       c.fillStyle='#3a2a1a';circ(c,x+16,y-12,3);break;}
+    case 76: {// a Dock: a wooden pier on posts, a rope coil and a little lantern
+      c.fillStyle='rgba(0,0,0,.22)';ell(c,x+16,y+29,15,4);c.fillStyle='#4a2e18';for(const px of [3,13,23])c.fillRect(x+px,y+16,4,14);
+      c.fillStyle='#8a5a30';c.fillRect(x-2,y+8,36,10);c.fillStyle='#a8713a';for(let k=0;k<5;k++)c.fillRect(x-2+k*7.2,y+8,6,10);c.fillStyle='#6b4428';c.fillRect(x-2,y+16,36,2);
+      c.strokeStyle='#d8c08a';c.lineWidth=2;c.beginPath();c.arc(x+8,y+12,3.5,0,TAU);c.stroke();c.fillStyle='#4a2e18';c.fillRect(x+25,y-6,3,15);c.fillStyle='#ffd34a';c.fillRect(x+23,y-9,7,5);c.fillStyle='#3a7ac8';c.fillRect(x+27,y-3,8,3);break;}
     case 77: {// a rain puddle: shallow water with ripples
       const v=(variant||0)%7;c.fillStyle='rgba(60,120,190,.45)';ell(c,x+16,y+18,12+v%3,6+v%2);c.fillStyle='rgba(150,200,255,.35)';ell(c,x+13,y+16,6,2.5);
       if(S&&(S.rain>0||S.rainC)){const t=(now*1.5+v*.37)%1;c.strokeStyle=`rgba(220,240,255,${.6*(1-t)})`;c.lineWidth=1;c.beginPath();c.ellipse(x+12+v*2,y+18,2+t*7,1+t*3,0,0,TAU);c.stroke()}break;}
@@ -2057,7 +2070,7 @@ function reveal(){
     const i=ty*W+tx;if(S.cid[i]!==L)continue;if(!S.ex[i]){S.ex[i]=1;if(S.g[i]!==0&&!L)S.exCount++;S.mmDirty=true}}
 }
 const MM_G=[[29,74,107],[201,179,122],[79,138,61],[53,107,49],[110,114,121],[70,55,85],[26,22,30],[96,88,104]];
-const MM_O={69:[255,40,40],74:[200,40,40],75:[180,30,30],70:[60,110,220],71:[196,164,106],72:[120,170,230],73:[216,205,184],67:[90,200,90],68:[63,122,58],39:[224,36,94],32:[150,60,170],33:[120,90,120],34:[150,70,50],35:[200,90,255],36:[90,60,90],37:[110,80,60],38:[120,60,150],1:[38,84,40],29:[70,120,60],30:[50,100,48],31:[26,64,30],2:[85,88,94],3:[134,220,255],4:[60,120,60],5:[60,120,60],6:[255,204,77],7:[255,154,60],10:[192,138,74],11:[200,204,210],12:[255,210,90],13:[160,160,160],
+const MM_O={76:[150,110,70],77:[90,150,210],69:[255,40,40],74:[200,40,40],75:[180,30,30],70:[60,110,220],71:[196,164,106],72:[120,170,230],73:[216,205,184],67:[90,200,90],68:[63,122,58],39:[224,36,94],32:[150,60,170],33:[120,90,120],34:[150,70,50],35:[200,90,255],36:[90,60,90],37:[110,80,60],38:[120,60,150],1:[38,84,40],29:[70,120,60],30:[50,100,48],31:[26,64,30],2:[85,88,94],3:[134,220,255],4:[60,120,60],5:[60,120,60],6:[255,204,77],7:[255,154,60],10:[192,138,74],11:[200,204,210],12:[255,210,90],13:[160,160,160],
   14:[120,128,140],15:[160,106,54],16:[255,154,60],17:[139,90,43],18:[255,224,122],19:[110,75,40],20:[30,30,36],21:[214,140,90],22:[255,207,58],23:[220,60,240],24:[200,195,180],25:[90,90,95],26:[168,113,58],27:[61,111,176],28:[90,214,106],
   43:[12,10,16],44:[255,244,200],45:[200,70,50],46:[170,190,70],47:[230,140,50],48:[170,40,80],55:[200,240,235],56:[63,138,68],57:[240,100,30],59:[190,70,255],60:[255,225,90]};
 let mmImg=mbctx.createImageData(W,H);
@@ -2099,7 +2112,7 @@ function toolIcon(t,size=32){const c=document.createElement('canvas');c.width=si
   if(t.kind==='axe'){x.fillStyle=hc;x.fillRect(2,-12,8,10);x.fillRect(8,-14,3,14);x.fillStyle=dk;x.fillRect(2,-12,2,10)}
   else{x.fillStyle=hc;x.beginPath();x.moveTo(-13,-6);x.quadraticCurveTo(0,-15,13,-6);x.lineTo(11,-4);x.quadraticCurveTo(0,-10,-11,-4);x.fill();x.fillStyle=dk;x.fillRect(-3,-11,6,5)}
   return c}
-function objIcon(ob,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);if(ob===17||ob===18||ob===41||ob===42||ob===68||ob===70||ob===71||ob===72||ob===73||ob===49||ob===50||ob===51||ob===58||ob===61||ob===62||ob===63||ob===64||ob===65||ob===66){x.translate(5,ob===42||ob===68||ob===70||ob===71||ob===72||ob===73||ob===49||ob===50||ob===58||ob===66||ob===61||ob===62||ob===64||ob===65?9:ob===63?20:ob===51?24:14);x.scale(.68,.68)}drawObj(x,ob,0,ob===12?2:0,1,0);return c}
+function objIcon(ob,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);if(ob===17||ob===18||ob===41||ob===42||ob===68||ob===76||ob===70||ob===71||ob===72||ob===73||ob===49||ob===50||ob===51||ob===58||ob===61||ob===62||ob===63||ob===64||ob===65||ob===66){x.translate(5,ob===42||ob===68||ob===70||ob===71||ob===72||ob===73||ob===49||ob===50||ob===58||ob===66||ob===61||ob===62||ob===64||ob===65?9:ob===63?20:ob===51?24:14);x.scale(.68,.68)}drawObj(x,ob,0,ob===12?2:0,1,0);return c}
 function costStr(c){return Object.entries(c).map(([k,v])=>v+ABBR[k]).join(' ')}
 function costLong(c){return Object.entries(c).map(([k,v])=>v+' '+k).join(', ')}
 // in-game buttons must not keep keyboard focus, or Space would click them again
@@ -2793,7 +2806,7 @@ const housed=i=>S.vill.filter(v=>v.home===i&&!v.dead);
 function openHouse(i){if(!S||S.over)return;houseOpen=i;paused=!NET.on;// MP
   $('house').hidden=false;renderHouse();$('houseClose').focus()}
 function closeHouse(){houseOpen=-1;paused=false;$('house').hidden=true;last=performance.now()}
-function villStatus(v){if((v.role==='soldier'||v.role==='knight'||v.role==='archer')&&vsAttack(v))return 'Marching on the enemy camp.';{const o=ordOf(vTeam(v));if((v.role==='soldier'||v.role==='knight'||v.role==='archer')&&(o==='defend'||o==='regroup'))return o==='defend'?'Defending the campfire.':'Regrouping where the horn blew.';if((v.role==='soldier'||v.role==='knight')&&o==='guard')return 'Guarding the War Banner.'}if(v.inside)return v.role==='soldier'||v.role==='knight'||v.role==='archer'?'Sleeping until night.':'Resting inside.';if(v.mode==='deposit')return 'Bringing back what they gathered.';
+function villStatus(v){if(v.onShip)return 'Sailing on a ship.';if(v.board)return 'Walking to the Dock to board a ship.';if(v.raidOn&&enemyBots().length)return 'Raiding an enemy camp from the sea.';if(v.holdAt)return 'Holding the beach where the ship landed.';if((v.role==='soldier'||v.role==='knight'||v.role==='archer')&&vsAttack(v))return 'Marching on the enemy camp.';{const o=ordOf(vTeam(v));if((v.role==='soldier'||v.role==='knight'||v.role==='archer')&&(o==='defend'||o==='regroup'))return o==='defend'?'Defending the campfire.':'Regrouping where the horn blew.';if((v.role==='soldier'||v.role==='knight')&&o==='guard')return 'Guarding the War Banner.'}if(v.inside)return v.role==='soldier'||v.role==='knight'||v.role==='archer'?'Sleeping until night.':'Resting inside.';if(v.mode==='deposit')return 'Bringing back what they gathered.';
   if(v.perch)return 'On watch at the top of the tower.';
   if(v.role==='breeder'){const n=S.animals.filter(a=>a.pen===v.home&&!a.dead).length;return v.lead?'Leading an animal home.':n+' animal'+(n===1?'':'s')+' in the pen.'}
   if(v.role==='soldier'||v.role==='knight')return isNight()||S.vs?'Fighting at your side.':'Heading to bed.';if(isNight())return 'Heading home for the night.';return v.idle?'Looking for work nearby.':'Working.'}
@@ -2873,7 +2886,7 @@ function vWorkAt(v,dt,every,work){
 }
 function updateVillagers(dt){
   if(!S.vill.length||dt<=0||S.over)return;const night=isNight(),p=S.player;
-  for(const v of S.vill){if(v.dead)continue;const R=ROLES[v.role];v.atk-=dt;v.flash-=dt;v.swing-=dt;v.idle=false;v.fishing=false;
+  for(const v of S.vill){if(v.dead)continue;if(shipStep(v,dt))continue;const R=ROLES[v.role];v.atk-=dt;v.flash-=dt;v.swing-=dt;v.idle=false;v.fishing=false;
     // lost their house? find another with room
     const fits=h=>HOMES[S.o[h]]&&HOMES[S.o[h]].roles.includes(v.role);
     if(v.home>=0&&!fits(v.home)){const hn=homeName(v.role);v.home=-1;v.inside=false;v.perch=false;toast('A '+R.name.toLowerCase()+' lost their home! Build a '+hn+' with room and they will move in.',3.5)}
@@ -2884,10 +2897,10 @@ function updateVillagers(dt){
     if(v.inside&&v.food>20)v.hp=Math.min(v.max,v.hp+dt*4);
     // bedtime: everyone sleeps at night except soldiers, who sleep by day
     // non-soldiers head home a little before dark so they are safe when monsters come
-    const bed=v.role==='soldier'||v.role==='knight'?(!night&&!S.vs&&S.order==='follow'):v.role==='archer'?(!night&&!S.vs):(S.time>=.54&&S.time<.93);// Versus: the army never sleeps
-    if(v.role==='archer'&&(ordOf(vTeam(v))==='defend'||ordOf(vTeam(v))==='regroup')&&guardPoint(vTeam(v))){v.perch=false;v.inside=false;if(v.horse)vDismount(v);const c=guardPoint(vTeam(v));// the horn calls archers too
+    const bed=v.raidOn||v.holdAt?false:v.role==='soldier'||v.role==='knight'?(!night&&!S.vs&&S.order==='follow'):v.role==='archer'?(!night&&!S.vs):(S.time>=.54&&S.time<.93);// Versus: the army never sleeps
+    if(v.role==='archer'&&(v.holdAt||((ordOf(vTeam(v))==='defend'||ordOf(vTeam(v))==='regroup')&&guardPoint(vTeam(v))))){v.perch=false;v.inside=false;if(v.horse)vDismount(v);const c=v.holdAt||guardPoint(vTeam(v));// the horn calls archers too
       if(Math.hypot(c.x-v.x,c.y-v.y)>2.5*T)vMove(v,c.x+T*(v.seed%2?1:-1),c.y,dt);else v.moving=false;archerShoot(v,dt);continue}
-    if(v.role==='archer'&&vsAttack(v)){v.perch=false;v.inside=false;if(v.horse)vDismount(v);const c=tileXY(foeFireIdx(vTeam(v),v.x,v.y)),dd=Math.hypot(c.x-v.x,c.y-v.y);// archers march with the army
+    if(v.role==='archer'&&(vsAttack(v)||(v.raidOn&&enemyBots().length))){v.perch=false;v.inside=false;if(v.horse)vDismount(v);const c=tileXY(foeFireIdx(vTeam(v),v.x,v.y)),dd=Math.hypot(c.x-v.x,c.y-v.y);// archers march with the army
       const near=foeNear(vTeam(v),v.x,v.y,8*T);
       if(!near&&dd>6.5*T)vMove(v,c.x,c.y,dt);else v.moving=false;if(near)archerShoot(v,dt);else archerShootEB(v,dt);continue}
     if(v.role==='archer'&&v.home>=0){// archers go straight up the tower at night and back inside by day
@@ -2927,8 +2940,8 @@ function updateVillagers(dt){
       vWorkAt(v,dt,.8,c=>{const i=v.tgt;if(S.o[i]===4){S.o[i]=5;addCarry(v,'berries',2);S.regrow.push({i,ob:4,t:50})}else if(S.o[i]===19){S.tm[i]=60;addCarry(v,'berries',3)}
         puff(c.x,c.y,'#e0413a',5,60,0,3,.35);sfx('pick',c.x,c.y);v.tgt=-1;if((v.carry.berries||0)>=8)v.mode='deposit'})}
     else if(v.role==='soldier'||v.role==='knight'){const kn=v.role==='knight',dmg=(kn?30+3*S.day:16+2*S.day)*(v.horse?1.5:1);
-      if(vsAttack(v)){if(v.horse)vDismount(v);armyAttack(v,dt,dmg);continue}// War Banner: attack the enemy camp
-      const vt=vTeam(v),gb=guardPoint(vt);if(!gb&&vGrabHorse(v,dt))continue;
+      if(vsAttack(v)||(v.raidOn&&enemyBots().length)){if(v.horse)vDismount(v);armyAttack(v,dt,dmg);continue}// War Banner: attack the enemy camp
+      const vt=vTeam(v),gb=v.holdAt||guardPoint(vt);if(!gb&&vGrabHorse(v,dt))continue;
       // fight the nearest monster that is near you (or the banner they guard) or near the soldier
       const pn=gb||nearestMate(v)||tileXY(teamFire(vTeam(v)));// MP: guard whichever player is closest
       let best=null,bd=10*T;for(const m of S.mons){if(m.dead||m.ally)continue;const d=Math.min(Math.hypot(m.x-v.x,m.y-v.y),Math.hypot(m.x-pn.x,m.y-pn.y));if(d<bd){bd=d;best=m}}
@@ -3425,6 +3438,7 @@ function renderOrders(){const L=$('ordersList');if(!L)return;L.innerHTML='';cons
     b.onclick=()=>{if(NET.client){netAct(['order',k,ordersOpen]);if(S.pvp)S.orderT[t]=k;else S.order=k}else setOrder(k,ordersOpen);renderOrders()};row.appendChild(b);L.appendChild(row)}}
 function setOrder(k,i){if(!ORDERS.includes(k))return;const t=teamOf(S.player);if(k==='attack'&&!(S.pvp?enemyFireAlive(t):vsAttackable()))return;
   if(S.pvp){S.orderT[t]=k;if(i>=0&&S.o[i]===70)S.bannerT[t]=i}else{S.order=k;if(i>=0&&S.o[i]===70)S.banner=i}
+  for(const v of S.vill)if(vTeam(v)===t&&!v.onShip){v.raidOn=false;v.holdAt=null}// a new order calls back fighters who landed by ship
   if(k==='regroup'){const pt={x:S.player.x,y:S.player.y+T};if(S.pvp){S.rallyT=S.rallyT||[null,null];S.rallyT[t]=pt}else S.rally=pt}
   const who=S.pvp?TEAM_NAMES[t]+' team: ':'',H={follow:['Fall in','The soldiers follow their players.'],guard:['Hold the line','The soldiers guard the War Banner.'],
     attack:['Charge!',S.pvp?'The '+TEAM_NAMES[t]+' army marches on the '+TEAM_NAMES[1-t]+' camp!':'Your army marches on the enemy camp.'],defend:['Defend the camp!','Every fighter runs back to guard the campfire.'],regroup:['Regroup!','Every fighter gathers where the horn blew.']}[k];
@@ -3438,6 +3452,82 @@ function closeHorn(){hornOpen=false;paused=false;$('horn').hidden=true;last=perf
 function blowHorn(k){if(!S||!S.up.horn||!ORDERS.includes(k))return;closeHorn();const p=me();sfx('horn');vfx('zapring',p.x,p.y,4*T);puff(p.x,p.y-20,'#ffe9a3',14,90,-60,3,.7);
   if(NET.client){netAct(['horn',k]);const t=teamOf(p);if(S.pvp)S.orderT[t]=k;else S.order=k;return}
   setOrder(k,-1)}
+// =================== Ships: build them at a Dock and send your fighters across the sea ===================
+const SHIP_COST={wood:40,iron:4},SHIP_CAP=6,SHIP_SPEED=150,SHIP_STATES=['docked','loading','sailing','returning'];
+const isWater=i=>i>=0&&i<W*H&&S.g[i]===0&&!S.cid[i];
+const dockSpot=i=>{const x=i%W,y=i/W|0;for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]])if(isWater((y+dy)*W+x+dx))return true;return false};
+const dockWater=i=>{const x=i%W,y=i/W|0;for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const j=(y+dy)*W+x+dx;if(isWater(j))return j}return -1};
+const shipList=()=>NET.client?(S.shipsC||[]):(S.ships||[]);
+const isFighter=v=>!v.dead&&(v.role==='soldier'||v.role==='knight'||v.role==='archer');
+// plan a voyage: search the sea outward from the ship (breadth first), then land on the reachable beach nearest the target
+function voyage(from,px,py){const prev=new Int32Array(W*H).fill(-1),q=new Int32Array(W*H);let h=0,t=0;q[t++]=from;prev[from]=from;
+  while(h<t){const i=q[h++],x=i%W,y=i/W|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;if(prev[j]>=0||!isWater(j))continue;prev[j]=i;q[t++]=j}}
+  const tx=px/T|0,ty=py/T|0;let best=null,bd=1e18;
+  for(let k=0;k<t;k++){const i=q[k],x=i%W,y=i/W|0,d=(x-tx)**2+(y-ty)**2;if(d>=bd)continue;
+    for(const [dx,dy] of [[0,-1],[1,0],[-1,0],[0,1]]){const j=(y+dy)*W+x+dx;if(S.g[j]>=1&&S.g[j]<=5&&!S.cid[j]&&!solidAt(x+dx,y+dy)){bd=d;best={w:i,land:j};break}}}
+  if(!best)return null;const path=[];for(let i=best.w;i!==from;i=prev[i])path.push(i);path.push(from);path.reverse();
+  return {land:best.land,path:path.filter((_,k)=>k%2===0||k===path.length-1)}}
+// where a ship can sail to: enemy camps (Versus) and the outer islands
+function shipDests(){const out=[];botInfo().forEach((b,k)=>{if(b.team===1&&b.alive)out.push({key:'bot:'+k,name:b.name+'\'s camp',attack:true})});
+  (S.islands||[]).forEach((s,k)=>{if(k)out.push({key:'isl:'+k,name:'Island '+k+(BIOMES[s.bio]?' ('+BIOMES[s.bio].name+')':''),attack:false})});return out}
+function buildShip(d){if(S.o[d]!==76)return;const home=dockWater(d);if(home<0){toast('This Dock no longer touches water.',2);return}
+  if(S.ships.filter(s=>s.dock===d).length>=3){toast('A Dock holds 3 ships.',2);sfx('deny');return}
+  if(!hasCost(SHIP_COST)){toast('A ship costs 40 wood and 4 iron.',2);sfx('deny');return}pay(SHIP_COST);
+  const c=tileXY(home);S.ships.push({id:++S.shipN,dock:d,home,team:teamOf(S.player),x:c.x,y:c.y,a:0,state:'docked',cargo:[],t:0});sfx('build');puff(c.x,c.y,'#c9b38a',12,80,-30,3,.6);toast('Ship built! Send it with your fighters from the Dock.',3)}
+function sendShip(id,key){const s=S.ships.find(s=>s.id===id);if(!s||s.state!=='docked')return;let px,py,attack=false,name='';
+  const [kind,k]=String(key).split(':');if(kind==='bot'){const b=(S.bots||[])[k|0];if(!b||!b.alive||b.team!==1)return;px=b.x;py=b.y;attack=true;name=b.name+'\'s camp'}
+  else{const I=(S.islands||[])[k|0];if(!I)return;px=I.x*T;py=I.y*T;name='Island '+k}
+  const V=voyage(s.home,px,py),L=V,path=V&&V.path;if(!path){toast('No sea route from this Dock to '+name+'. Is the Dock on a lake?',3);sfx('deny');return}
+  const d=tileXY(s.dock),team=s.team,list=S.vill.filter(v=>isFighter(v)&&vTeam(v)===team&&!v.onShip&&!v.board).sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y)).slice(0,SHIP_CAP);
+  if(!list.length){toast('You have no free fighters to send. Move soldiers, knights or archers in first.',3);sfx('deny');return}
+  for(const v of list){v.board=s.id;v.raidOn=false;v.holdAt=null}
+  s.state='loading';s.t=30;s.dest={path,land:L.land,attack,name};sfx('horn');banner('All aboard!',list.length+' fighter'+(list.length>1?'s are':' is')+' walking to the Dock to sail for '+name+'.')}
+// a fighter walking to their ship, or riding on it
+function shipStep(v,dt){
+  if(v.onShip){const s=(S.ships||[]).find(s=>s.id===v.onShip);if(s){v.x=s.x;v.y=s.y;v.inside=true;v.moving=false;return true}v.onShip=null;v.inside=false;return false}
+  if(v.board){const s=(S.ships||[]).find(s=>s.id===v.board);if(!s||s.state!=='loading'){v.board=null;return false}const d=tileXY(s.dock);v.inside=false;
+    if(vMove(v,d.x,d.y+T*.7,dt)<1.7*T||Math.hypot(v.x-d.x,v.y-d.y)<1.8*T){v.board=null;v.onShip=s.id;s.cargo.push(v);v.inside=true;puff(v.x,v.y,'#bfe6ff',4,40,-20,2,.3)}return true}
+  return false}
+function updateShips(dt){if(!S.ships||NET.client)return;
+  for(const s of S.ships){
+    if(s.state==='loading'){s.t-=dt;const waiting=S.vill.some(v=>v.board===s.id&&!v.dead);if(!waiting||s.t<=0){
+        for(const v of S.vill)if(v.board===s.id)v.board=null;
+        if(!s.cargo.length){s.state='docked';continue}s.state='sailing';s.path=s.dest.path;s.pi=0;sfx('horn')}}
+    if(s.state==='sailing'||s.state==='returning'){const tgt=s.path[s.pi];if(tgt===undefined){s.pi=s.path.length;}
+      const c=tgt===undefined?null:tileXY(tgt);if(c){const dx=c.x-s.x,dy=c.y-s.y,d=Math.hypot(dx,dy);if(d>1){s.a=Math.atan2(dy,dx)}const st=SHIP_SPEED*dt;if(d<=st){s.x=c.x;s.y=c.y;s.pi++}else{s.x+=dx/d*st;s.y+=dy/d*st}
+        if(Math.random()<dt*6)puff(s.x-Math.cos(s.a)*14,s.y+6,'#e8f6ff',2,30,0,2,.5)}
+      if(s.pi>=s.path.length){
+        if(s.state==='sailing'){// land everyone on the beach
+          const L=tileXY(s.dest.land);s.cargo.forEach((v,k)=>{if(v.dead)return;v.onShip=null;v.inside=false;v.x=L.x+((k%3)-1)*12;v.y=L.y+((k/3|0))*12;
+            if(s.dest.attack)v.raidOn=true;else v.holdAt={x:L.x,y:L.y}});
+          banner('Landed!',s.cargo.length+' fighter'+(s.cargo.length>1?'s':'')+' landed near '+s.dest.name+(s.dest.attack?' and charge the camp!':'. They hold the beach.'));
+          s.cargo=[];s.state='returning';s.path=s.path.slice().reverse();s.pi=0}
+        else{s.state='docked';const c2=tileXY(s.home);s.x=c2.x;s.y=c2.y}}}
+    if(s.state==='docked'&&S.o[s.dock]!==76){s.dead=true;for(const v of s.cargo){v.onShip=null;v.inside=false}}}
+  S.ships=S.ships.filter(s=>!s.dead)}
+// the Dock screen
+let dockOpen=-1;
+function openDock(i){if(!S||S.over)return;dockOpen=i;paused=!NET.on;$('dock').hidden=false;renderDock();$('dockClose').focus()}
+function closeDock(){dockOpen=-1;paused=false;$('dock').hidden=true;last=performance.now()}
+function renderDock(){const L=$('dockList');if(!L||dockOpen<0)return;L.innerHTML='';const t=teamOf(me());
+  const free=S.vill.filter(v=>isFighter(v)&&!v.inside&&(!S.pvp||vTeam(v)===t)).length,ships=shipList().filter(s=>s.dock===dockOpen);
+  $('dockInfo').textContent='Ships here: '+ships.length+'/3 · Fighters ready to sail: '+free+' (up to '+SHIP_CAP+' per ship). A ship costs 40 wood and 4 iron.';
+  const bb=document.createElement('button');bb.className='btn';bb.textContent='Build a ship (40 wood, 4 iron)';bb.disabled=ships.length>=3||!hasCost(SHIP_COST);
+  bb.onclick=()=>{if(NET.client)netAct(['dock',dockOpen,'build']);else buildShip(dockOpen);setTimeout(renderDock,NET.client?300:0)};L.appendChild(bb);
+  const dests=shipDests();
+  ships.forEach((s,n)=>{const row=document.createElement('div');row.className='item';const st={docked:'In the harbor',loading:'Loading fighters...',sailing:'Sailing'+(s.n?' with '+s.n+' fighters':''),returning:'Sailing home'}[s.state];
+    row.innerHTML=`<span></span><div class="meta"><b>Ship ${n+1}</b><small>${st}</small></div>`;L.appendChild(row);
+    if(s.state==='docked'){const box=document.createElement('div');box.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px';
+      for(const d of dests){const b=document.createElement('button');b.className='btn sm'+(d.attack?'':' ghost');b.textContent=(d.attack?'Attack ':'Sail to ')+d.name;b.disabled=!free;
+        b.onclick=()=>{if(NET.client)netAct(['dock',dockOpen,'send',s.id,d.key]);else sendShip(s.id,d.key);closeDock()};box.appendChild(b)}
+      if(!dests.length){box.textContent='No places to sail to.'}L.appendChild(box)}})}
+// a ship on the water: a wooden hull, a sail with a team stripe, and the heads of the fighters aboard
+function drawShip(c,s){c.save();c.translate(s.x,s.y);const bob=Math.sin(now*2+s.x*.01)*1.2;c.translate(0,bob);
+  c.fillStyle='rgba(0,0,0,.2)';ell(c,0,10,22,6);c.rotate(Math.cos(s.a)<0?Math.PI:0);c.scale(1,Math.cos(s.a)<0?-1:1);
+  c.fillStyle='#5a3a20';c.beginPath();c.moveTo(-22,0);c.lineTo(22,0);c.lineTo(16,9);c.lineTo(-16,9);c.closePath();c.fill();c.fillStyle='#7a5230';c.fillRect(-20,0,40,3);
+  c.fillStyle='#3a2414';c.fillRect(-1,-30,3,31);c.fillStyle='#efe6d2';c.beginPath();c.moveTo(2,-28);c.quadraticCurveTo(16,-16,2,-4);c.fill();c.fillStyle='#4a8aff';c.fillRect(3,-18,8,3);
+  const n=s.n!==undefined?s.n:(s.cargo||[]).length;for(let k=0;k<n;k++){c.fillStyle='#f2c29b';c.fillRect(-16+k*5,-5,4,4);c.fillStyle='#9aa2ad';c.fillRect(-16+k*5,-7,4,2)}
+  c.restore()}
 const vsAttackable=()=>enemyBots().length>0;
 // towers and roosts of every enemy base near you
 function updateEnemyBases(dt){
@@ -3685,7 +3775,7 @@ function openChest(i,x,y){
 function tileAtWorld(wx,wy){const tx=Math.floor(wx/T),ty=Math.floor(wy/T);if(tx<0||ty<0||tx>=W||ty>=H)return -1;return ty*W+tx}
 function canPlace(i){
   if(i<0)return false;const p=S.player,tx=i%W,ty=i/W|0,cx=tx*T+16,cy=ty*T+16;
-  if(S.g[i]===0||S.o[i]!==0)return false;if(Math.hypot(cx-p.x,cy-p.y)>5.5*T)return false;if(!inCamp(i))return false;
+  if(S.g[i]===0||S.o[i]!==0)return false;if(Math.hypot(cx-p.x,cy-p.y)>5.5*T)return false;if(BUILDS[S.piece].ob===76)return dockSpot(i);if(!inCamp(i))return false;
   const b=BUILDS[S.piece];
   if(b.solid||b.door){const ov=(e)=>{const nx=clamp(e.x,tx*T,tx*T+T),ny=clamp(e.y,ty*T,ty*T+T);return (e.x-nx)**2+(e.y-ny)**2<e.r*e.r};
     if(b.solid&&ov(p))return false;for(const m of S.mons)if(!MT[m.type].fly&&ov(m))return false;for(const a of S.animals)if(ov(a))return false}
@@ -3696,7 +3786,8 @@ function placeAt(i){
   if(NET.client){if(i<0||(i===NET.lastPlace&&now-NET.lastPlaceT<.6))return;NET.lastPlace=i;NET.lastPlaceT=now;
     if(canPlace(i)&&S.bp[BUILDS[S.piece].ob]&&hasCost(BUILDS[S.piece].cost))netAct(['place',i,S.piece]);else if(S.o[i]===0)toastPlaceWhy(i);return}
   const b=BUILDS[S.piece];
-  if(i>=0&&!inCamp(i)){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');
+  if(b.ob===76&&i>=0&&!dockSpot(i)){if(!S.notified.dock||now-S.notified.dock>2.5){S.notified.dock=now;sfx('deny');toast('A Dock has to touch the sea (or a lake). Build it right on the shore.',3)}return}
+  if(i>=0&&b.ob!==76&&!inCamp(i)){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');
     toast('You can only build inside your camp\'s light. Feed the fire lots of wood ('+(isTouch?'Fuel':'X')+') to grow it, or place torches to make it bigger.',3.5)}return}
   if(S.pvp&&i>=0){const t=teamOf(S.player),c=tileXY(i),a=tileXY(teamFire(t)),o=tileXY(teamFire(1-t));if(Math.hypot(c.x-o.x,c.y-o.y)<Math.hypot(c.x-a.x,c.y-a.y)){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');toast('That is the '+TEAM_NAMES[1-t]+' team\'s camp. Build in your own camp.',2.5)}return}}
   if(!canPlace(i))return;
@@ -4151,7 +4242,7 @@ function update(dt){
       if(type==='cursed'){const ks=Object.keys(ANIMALS),kd=ks[Math.random()*ks.length|0];m.kind=kd;m.r=ANIMALS[kd].r;m.face=1}
       if(hitTile(m.x,m.y,m.r)!==-1)continue;S.mons.push(m);puff(m.x,m.y-6,'#7a3fa0',8,60,0,3,.5);break}}
   if(S.game!=='peaceful')updateEnemyBases(dt);
-  updateBot(dt);
+  updateBot(dt);updateShips(dt);
   if(isNight()&&!S.over&&S.game!=='peaceful'){S.spawnT-=dt;const f=diff(),cap=f.cap+(S.eternal?6:0);
     if(S.spawnT<=0&&S.mons.filter(m=>m.lair===undefined&&!m.cave&&anyPlayerNear(m.x,m.y,30*T)).length<cap*(NET.on?1+.35*(alive().length-1):1)){/* MP: a little more for each extra player */S.spawnT=f.every*rand(.8,1.2);
       for(let k=0;k<f.pack;k++)spawnMonster();if(S.day>=5&&S.day%5===0&&Math.random()<.15)spawnMonster('brute')}}
@@ -4320,7 +4411,7 @@ function render(){
   // entities sorted by y
   const vx0=cam.x-64,vx1=cam.x+view.vw+64,vy0=cam.y-64,vy1=cam.y+view.vh+64;
   drawVfx(ctx,true,same);// ability animations on the ground (cracks, magic circles, whirlpools)
-  const ents=S.mons.filter(same).concat(S.animals.filter(a=>!a.rider&&!a.vrider&&a.x>vx0&&a.x<vx1&&a.y>vy0&&a.y<vy1&&same(a)),S.vill.filter(v=>!v.inside&&!v.dead&&same(v)));
+  const ents=S.mons.filter(same).concat(S.animals.filter(a=>!a.rider&&!a.vrider&&a.x>vx0&&a.x<vx1&&a.y>vy0&&a.y<vy1&&same(a)),S.vill.filter(v=>!v.inside&&!v.dead&&same(v)),VL?[]:shipList().map(s=>Object.assign({ship:true},s)));
   for(const q of plist())if(!q.dead&&q.x>vx0&&q.x<vx1&&q.y>vy0&&q.y<vy1&&same(q))ents.push(q);ents.sort((a,b)=>a.y-b.y);// MP: every player, not just you
   for(const e of ents){if(e.inv){if(!S.over){const q=e;actAs(q);// MP: draw with that player's own weapon/shield/raft
       if(q.raft)drawRaft(ctx,q);const ride=!!(q.horse||q.riding);
@@ -4332,7 +4423,7 @@ function render(){
       if(ride)ctx.restore();
       if(NET.on){ctx.font='600 9px "Pixelify Sans", monospace';ctx.textAlign='center';const nm=q.name||'';ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(nm,q.x+1,q.y-24);ctx.fillStyle=S.pvp?TEAM_COLS[teamOf(q)]:q.col;ctx.fillText(nm,q.x,q.y-25);if(S.pvp){ctx.strokeStyle=TEAM_COLS[teamOf(q)];ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(q.x,q.y+9,11,4,0,0,TAU);ctx.stroke()}}
       actAs(p)}}
-    else if(e.role)drawVillager(ctx,e);else if(ANIMALS[e.type])drawAnimal(ctx,e,false);else drawMonster(ctx,e)}
+    else if(e.ship)drawShip(ctx,e);else if(e.role)drawVillager(ctx,e);else if(ANIMALS[e.type])drawAnimal(ctx,e,false);else drawMonster(ctx,e)}
   // projectiles
   for(const pr of S.proj){if(!same(pr))continue;ctx.save();ctx.translate(pr.x,pr.y);ctx.rotate(Math.atan2(pr.vy,pr.vx));
     if(pr.kind==='arrow'){ctx.fillStyle='#8a6a40';ctx.fillRect(-10,-1,14,2);ctx.fillStyle='#ccd';ctx.fillRect(4,-2,4,4);ctx.fillStyle='#eee';ctx.fillRect(-11,-3,3,2);ctx.fillRect(-11,1,3,2)}
@@ -4537,6 +4628,7 @@ function buildSnap(){
     q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0,Math.max(0,Math.ceil((q.abilT||0)*10)/10),ELEM_KEYS.indexOf(elemOf(q.inv,q.inv.weapon))+1,Math.max(0,Math.ceil((q.armT||0)*10)/10),ELEM_KEYS.indexOf(q.inv.armorElem)+1,FX_KEYS.map(k=>q.fx&&q.fx[k]>0?Math.ceil(q.fx[k]*10)/10:0)]);
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
     (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0)|(m.rage?16:0)|(m.st===1?32:0)|(m.under?64:0)|(m.hop>2?128:0)|(m.cs===2?256:0)|(m.ally?512:0),m.type==='boss'?(m.gi!==undefined?100+m.gi*4+(m.lvl%4):m.lvl):m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
+  if(S.ships)s.SH=S.ships.map(h=>[h.id,h.dock,h.x|0,h.y|0,r2(h.a),h.cargo.length,SHIP_STATES.indexOf(h.state)]);
   if(S.bots)s.B=botInfo().map(b=>[b.i,b.team,Math.ceil(b.hp),b.gear,b.workers,b.army,b.wave,b.alive?1:0]);
   s.K=S.marks.map(k=>[k.x|0,k.y|0,k.r,r2(k.t),r2(k.max),k.col]);
   s.A=S.animals.filter(a=>!a.dead&&!a.rider&&!a.vrider&&nearAnyPlayer(a)).map(a=>[eid(a),ATYPES.indexOf(a.type),a.x|0,a.y|0,a.face,a.flash>0?1:0,a.tame?1:0,a.coat||0,a.baby?1:0]);
@@ -4587,6 +4679,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
     else if(k==='dash')doDash(S.player,a[1],a[2]);
     else if(k==='order'){const i=a[2]|0;if(i>=0&&S.o[i]===70&&near(i,7))setOrder(key(a[1]),i)}
     else if(k==='horn'){if(S.up.horn)setOrder(key(a[1]),-1)}
+    else if(k==='dock'){const i=a[1]|0;if(S.o[i]!==76||!near(i,7))return;if(a[2]==='build')buildShip(i);else if(a[2]==='send')sendShip(a[3]|0,key(a[4]))}
     else if(k==='plant')plantTree0(S.player,a[1]|0);
     else if(k==='smelt')doSmelt(a[1]|0,key(a[2]),a[3]|0);
     else if(k==='armab')useArmorAbility();
@@ -4611,6 +4704,7 @@ function applySnap(s){
   if(s.bp){S.bp=s.bp;renderHotbar()}
   if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,armor:s.me.armor||0,elem:s.me.elem||{},armorElem:s.me.armorElem||null,raft:s.me.raft,rod:s.me.rod,up:s.me.up});if(!$('house').hidden)renderHouse();
     if(!v.owned[v.weapon])v.weapon=0;NET.sentWpn=-1;renderHotbar();if(!$('craft').hidden)renderCraft()}
+  if(s.SH){S.shipsC=s.SH.map(e=>({id:e[0],dock:e[1],x:e[2],y:e[3],a:e[4],n:e[5],state:SHIP_STATES[e[6]]}));const sh=JSON.stringify(s.SH.map(e=>[e[0],e[1],e[5],e[6]]));if(dockOpen>=0&&sh!==NET.lastSH)renderDock();NET.lastSH=sh}
   if(s.B)S.botsC=s.B.map((e,k)=>({i:e[0],team:e[1],name:(e[1]?'Enemy':'Ally')+' Bot '+(s.B.slice(0,k).filter(o=>o[1]===e[1]).length+1),hp:e[2],gear:e[3],workers:e[4],army:e[5],wave:e[6],alive:!!e[7]}));
   if(s.fx)applyFx(s.fx);
   for(const K of ['P','M','A','V']){const m=new Map();for(const e of s[K]||[])m.set(e[0],e);s['_'+K]=m}
@@ -4779,6 +4873,7 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();if(!S||!started)return;
   // holding a key must not toggle build mode, open menus or burn wood over and over
   if(e.repeat&&!(k===' '||k.startsWith('arrow')||'wasd'.includes(k)))return;
+  if(dockOpen>=0){if(k==='escape'||k==='e')closeDock();return}
   if(hornOpen){if(k==='escape'||k==='h')closeHorn();else if(/^[1-4]$/.test(k))blowHorn(['follow','attack','defend','regroup'][+k-1]);return}
   if(ordersOpen>=0){if(k==='escape'||k==='e')closeOrders();return}
   if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(potOpen>=0)closePot();else if(forgeOpen>=0)closeForge();else if(smeltOpen>=0)closeSmelt();else if(!$('pauseMenu').hidden)closePause();else if(S.build)toggleBuild();else openPause();return}
@@ -4824,6 +4919,7 @@ cv.addEventListener('pointerdown',e=>{
   else if(S.build&&isBuilt(i)){removeAt(i);return}
   // clicking a house (or its roof) opens the villager menu
   if(!S.build&&i>=0&&(S.o[i]===26||S.o[i]===27)){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<3.2*T)openCraft(S.o[i]);else toast('Walk closer to the '+(S.o[i]===26?'Crafting Table':"Builder's Bench")+'.',1.5);return}
+  if(!S.build&&i>=0&&S.o[i]===76){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<6*T)openDock(i);else toast('Walk closer to the Dock.',1.5);return}
   if(!S.build&&i>=0&&S.o[i]===70){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<6*T)openOrders(i);else toast('Walk closer to the War Banner.',1.5);return}
   if(!S.build&&i>=0&&S.o[i]===66){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openSmelt(i);else toast('Walk closer to the smelter.',1.5);return}
   if(!S.build&&i>=0&&S.o[i]===58){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openForge(i);else toast('Walk closer to the forge.',1.5);return}
@@ -4880,6 +4976,7 @@ $('forgeClose').addEventListener('click',closeForge);$('forge').addEventListener
 $('tSkill').addEventListener('click',()=>{if(S&&!paused)useAbility()});noFocus($('tSkill'));
 $('tGuard').addEventListener('click',()=>{if(S&&!paused)useArmorAbility()});noFocus($('tGuard'));
 $('tDash').addEventListener('pointerdown',e=>{e.preventDefault();if(S&&!paused)useDash()});noFocus($('tDash'));
+$('dockClose').addEventListener('click',closeDock);noFocus($('dockClose'));$('dock').addEventListener('pointerdown',e=>{if(e.target===$('dock'))closeDock()});
 $('hornClose').addEventListener('click',closeHorn);noFocus($('hornClose'));$('horn').addEventListener('pointerdown',e=>{if(e.target===$('horn'))closeHorn()});
 document.querySelectorAll('.hornBtn').forEach(b=>{noFocus(b);b.addEventListener('click',()=>blowHorn(b.dataset.o))});
 $('tHorn').addEventListener('click',()=>{if(S&&!paused)openHorn()});noFocus($('tHorn'));
