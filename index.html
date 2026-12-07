@@ -1368,6 +1368,14 @@ function ell(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill()}
 function circ(c,x,y,r){c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
 const GROUND=[['#2c6a96','#2f6f9e','#2b6690'],['#dcc78c','#d6c084','#e0cc93'],['#5d9b48','#619f4b','#589444'],['#3d7639','#417b3c','#3a7136'],['#7a7e86','#80848c','#757980'],['#3b3344','#40374a','#362f3f'],
   ['#211c26','#241f2a','#1e1a23'],['#4a4250','#4d4554','#463e4c']];// 6 = cave rock (solid), 7 = cave floor
+// soft light and shade patches over the ground (0-14, 7 = none), worked out once per tile; 16+ are the water versions
+const PATCH_FS=[];for(let k=0;k<15;k++){const t=(k-7)/7;PATCH_FS[k]=t<0?`rgba(10,24,10,${(-t*.17).toFixed(3)})`:`rgba(255,248,200,${(t*.1).toFixed(3)})`;PATCH_FS[k+16]=t<0?`rgba(4,22,52,${(-t*.24).toFixed(3)})`:`rgba(170,225,255,${(t*.08).toFixed(3)})`}
+const _patch=new WeakMap();
+function cornerR(c,x,y,sx,sy,out,inn){const R=11,cx=x+(sx?T-R:R),cy=y+(sy?T-R:R),a0=sx?(sy?0:-Math.PI/2):(sy?Math.PI/2:Math.PI);// round one corner of a tile
+  c.fillStyle=out;c.fillRect(x+(sx?T-R:0),y+(sy?T-R:0),R,R);c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,R,a0,a0+Math.PI/2);c.closePath();c.fillStyle=inn;c.fill();
+  c.strokeStyle='rgba(232,240,245,.55)';c.lineWidth=2;c.beginPath();c.arc(cx,cy,R-1,a0,a0+Math.PI/2);c.stroke()}
+function patchLv(i,hx,hy){let a=_patch.get(S);if(!a||a.length!==W*H*4){a=new Uint8Array(W*H*4);_patch.set(S,a)}let v=a[i];// i, hx, hy: half-tile cells
+  if(!v){v=1+Math.max(0,Math.min(14,Math.round((fbm(hx/14,hy/14,311)-.5)*3.4*7+7)));a[i]=v}return v-1}
 
 function drawWeapon(c,w,swingT){
   switch(w.kind){
@@ -1696,6 +1704,7 @@ function drawObj(c,ob,x,y,hpr,variant){
 }
 function drawFruitCanopy(c,x,y,ob,alpha,wob,ripe){
   const F=FRUIT[ob],ox=wob;c.save();c.globalAlpha=alpha;
+  c.fillStyle=shade(F.leaf,.42);circ(c,x+16+ox,y+6,15.5);circ(c,x+7+ox,y+11,9.5);circ(c,x+25+ox,y+11,9.5);// dark rim
   c.fillStyle=shade(F.leaf,.72);circ(c,x+16+ox,y+6,14);circ(c,x+7+ox,y+11,8);circ(c,x+25+ox,y+11,8);
   c.fillStyle=F.leaf;circ(c,x+12+ox,y+3,8);circ(c,x+21+ox,y+5,6);c.fillStyle=shade(F.leaf,1.25);c.fillRect(x+9+ox,y-2,4,2);
   if(ob===48){c.fillStyle='#f6c6d6';for(const [fx,fy] of [[6,6],[19,-2],[26,9],[12,15]])c.fillRect(x+fx+ox,y+fy,2,2)}// cherry blossom
@@ -1724,11 +1733,15 @@ function drawCanopy(c,x,y,dark,alpha,wob,s=1,bi=0){
     if(bi===7){c.fillStyle='#ff7a2a';c.fillRect(x+7+ox,y-3,2,2);c.fillRect(x+24+ox,y-4,2,2)}else{c.fillStyle='#3a3440';c.fillRect(x+20+ox,y-8,4,3);c.fillRect(x+5+ox,y-6,3,3)}
     c.globalAlpha=1;c.restore();return}
   if(bi===4){// swamp: murky leaves with hanging moss
+    c.fillStyle='#1e2a18';circ(c,x+16+ox,y+7,16.5);circ(c,x+8+ox,y+11,10.5);circ(c,x+24+ox,y+11,10.5);
     c.fillStyle='#34452a';circ(c,x+16+ox,y+7,15);circ(c,x+8+ox,y+11,9);circ(c,x+24+ox,y+11,9);c.fillStyle='#43582f';circ(c,x+12+ox,y+3,8);circ(c,x+21+ox,y+6,6);
     c.fillStyle='#7a8a5a';for(const a of [5,11,19,26])c.fillRect(x+a+ox,y+14,2,7+(a%3)*2);c.globalAlpha=1;c.restore();return}
+  c.fillStyle=dark?'#10301a':'#173f20';circ(c,x+16+ox,y+7,16.5);circ(c,x+8+ox,y+11,10.5);circ(c,x+24+ox,y+11,10.5);// dark rim
   c.fillStyle=dark?'#22512a':'#2f6b34';circ(c,x+16+ox,y+7,15);circ(c,x+8+ox,y+11,9);circ(c,x+24+ox,y+11,9);
-  c.fillStyle=dark?'#2d6534':'#3f8a44';circ(c,x+12+ox,y+3,8);circ(c,x+21+ox,y+6,6);
-  c.fillStyle=dark?'#3a7a40':'#56a35a';c.fillRect(x+9+ox,y-2,4,3);c.fillRect(x+18+ox,y+1,3,2);
+  c.fillStyle=dark?'#1b4423':'#275a2c';ell(c,x+16+ox,y+17,13,4);// shade under the leaves
+  c.fillStyle=dark?'#2d6534':'#3f8a44';circ(c,x+12+ox,y+3,8);circ(c,x+21+ox,y+6,6);circ(c,x+7+ox,y+9,4.5);
+  c.fillStyle=dark?'#3a7a40':'#56a35a';circ(c,x+11+ox,y+1,4);circ(c,x+20+ox,y+4,2.6);c.fillRect(x+9+ox,y-2,4,3);c.fillRect(x+18+ox,y+1,3,2);
+  c.fillStyle=dark?'#4f9450':'#7cc46a';c.fillRect(x+10+ox,y-2,2,2);c.fillRect(x+6+ox,y+7,2,1);c.fillRect(x+20+ox,y+2,2,1);// sunlit leaf tips
   c.globalAlpha=1;c.restore();
 }
 
@@ -1992,18 +2005,72 @@ function drawMob(c,m,col){
   c.restore();
   if(m.cast>0)m.cast-=1/60;
 }
-// the bot's army: red-and-black soldiers (sword, bow, knight) and a battering ram on wheels
+// ---------- soldiers ----------
+// one shared look for your soldiers, knights and archers and every bot's army: boots, a tunic in the team's colors with shading, a helmet,
+// a shield or quiver on the back, and the weapon in front. Every piece gets a dark outline first, so they stand out on any ground.
+const TR_OUT='#1a1220',PAL_RED={main:'#b0282a',dark:'#6e1518',light:'#e0544a'},PAL_BLUE={main:'#2f64c0',dark:'#1a3a78',light:'#62a0f0'},_cpal={};
+function tint(hex,f){if(hex[0]!=='#')return hex;const n=parseInt(hex.slice(1),16),q=v=>Math.min(255,v*f|0);return '#'+((1<<24)|(q(n>>16)<<16)|(q((n>>8)&255)<<8)|q(n&255)).toString(16).slice(1)}
+function clanPal(t){if(_cpal[t])return _cpal[t];let h=(t*47+5)%360;if(h>185&&h<255)h=(h+85)%360;// each Collective clan wears its own color (never ally blue)
+  return _cpal[t]={main:`hsl(${h},58%,40%)`,dark:`hsl(${h},60%,23%)`,light:`hsl(${h},72%,60%)`}}
+function armyPal(m){if(m.ally)return PAL_BLUE;if(!S.coll)return PAL_RED;return clanPal(m.team!==undefined?m.team:(m.bot?m.bot.team:1))}
+const VPAL={soldier:{main:'#56657a',dark:'#343e4c',light:'#8a9ab0'},knight:{main:'#34508e',dark:'#1e305c',light:'#5e80cc'},archer:{main:'#2e6e80',dark:'#1a4250',light:'#5aa8b8'}};
+function drawTrooper(c,o){// o: x,y,f (facing),mv (walk),rot (weapon swing),kind ('sword'|'bow'|'knight'),P (palette),metal,blade,fl (hit flash),s (size)
+  const f=o.f||1,mv=o.mv||0,s=o.s||1,P=o.P,kn=o.kind==='knight',bow=o.kind==='bow',fl=o.fl,L=[],D=[],r=(x,y,w,h,cl)=>L.push(x,y,w,h,cl),d=(x,y,w,h,cl)=>D.push(x,y,w,h,cl);
+  const mt=o.metal,mD=tint(mt,.62),mL=tint(mt,1.3),sk='#e8b48a',skD='#c48a62',boot='#2a1c14',pants='#38323f',bob=Math.abs(mv)*.4;
+  // back: cape, quiver
+  if(kn){r(-9,-7+bob,4,13+Math.abs(mv),P.dark);r(-10,3+Math.abs(mv)+bob,3,3,P.dark)}
+  if(bow){r(-9,-12+bob,3,11,'#6b4428');d(-9,-14+bob,1,2,'#e8e0c8');d(-7,-15+bob,1,3,'#e8e0c8');d(-8,-13+bob,1,2,'#c0392b');d(-9,-5+bob,3,1,'#4a2e18')}
+  // legs and boots
+  r(-4,3,3,5-mv,pants);r(-5,7-mv,4,3,boot);r(1,3,3,5+mv,pants);r(1,7+mv,4,3,boot);
+  // back arm (with a shield on it for swordsmen and knights)
+  r(-7,-5+bob,3,7,kn?mD:P.dark);r(-7,2+bob,3,2,sk);
+  if(o.kind==='sword'){r(-12,-6+bob,6,11,mt);r(-11,-5+bob,4,9,P.main);d(-11,-5+bob,4,2,P.light);d(-10,-1+bob,2,2,mL)}
+  if(kn){r(-13,-7+bob,7,13,mt);r(-12,-6+bob,5,10,P.main);d(-10,-6+bob,1,10,mL);d(-12,-2+bob,5,1,mL);r(-11,4+bob,3,3,mt)}
+  // body
+  r(-6,-6+bob,12,10,P.main);d(-6,-6+bob,3,10,P.dark);d(2,-5+bob,3,2,P.light);
+  if(kn){r(-5,4+bob,10,2,P.main);d(-1,-5+bob,2,6,P.light);d(-3,-3+bob,6,2,P.light);r(-8,-8+bob,5,4,mt);r(3,-8+bob,5,4,mt);d(4,-8+bob,3,1,mL);d(-8,-5+bob,5,1,mD);d(3,-5+bob,5,1,mD)}
+  else if(bow){d(-4,-6+bob,2,2,'#6b4428');d(-2,-4+bob,2,2,'#6b4428');d(0,-2+bob,2,2,'#6b4428');d(2,0+bob,2,2,'#6b4428')}
+  else{r(2,-7+bob,5,3,mt);d(3,-7+bob,2,1,mL);d(-6,3+bob,12,1,mD)}
+  r(-6,1+bob,12,2,'#3a2414');d(1,1+bob,2,2,'#e8c04a');
+  // head and helmet
+  r(-5,-15+bob,10,9,sk);d(-5,-15+bob,2,9,skD);
+  if(kn){r(-5,-18+bob,10,11,mt);d(-5,-18+bob,2,11,mD);d(-2,-17+bob,3,1,mL);d(-1,-15+bob,6,4,mD);d(0,-14+bob,5,1,'#14101a');d(1,-10+bob,1,1,'#14101a');d(3,-10+bob,1,1,'#14101a');
+    r(-4,-23+bob,3,6,P.main);r(-8,-24+bob+mv*.3,5,3,P.main);d(-3,-23+bob,1,4,P.light);d(-7,-24+bob+mv*.3,3,1,P.light)}
+  else if(bow){d(1,-11+bob,2,2,'#1a1a1a');r(-6,-17+bob,12,5,P.dark);r(-6,-14+bob,3,7,P.dark);r(-9,-15+bob,3,3,P.dark);d(-2,-17+bob,5,1,P.main)}
+  else{d(1,-11+bob,2,2,'#1a1a1a');r(-6,-18+bob,12,5,mt);r(-7,-14+bob,14,2,mD);r(4,-13+bob,1,4,mD);d(-3,-17+bob,4,1,mL);d(-6,-18+bob,2,4,mD)}
+  // front arm
+  r(1,-5+bob,3,6,kn?mt:P.main);
+  c.save();c.translate(o.x,o.y);c.scale(f*s,s);
+  c.fillStyle=TR_OUT;for(let i=0;i<L.length;i+=5)c.fillRect(L[i]-1,L[i+1]-1,L[i+2]+2,L[i+3]+2);
+  for(let i=0;i<L.length;i+=5){c.fillStyle=fl?'#ffffff':L[i+4];c.fillRect(L[i],L[i+1],L[i+2],L[i+3])}
+  if(!fl)for(let i=0;i<D.length;i+=5){c.fillStyle=D[i+4];c.fillRect(D[i],D[i+1],D[i+2],D[i+3])}
+  // weapon in the front hand
+  c.translate(4,1+bob);const bl=fl?'#ffffff':o.blade;
+  if(bow){const pull=o.rot?3:0;c.lineCap='round';
+    c.strokeStyle=TR_OUT;c.lineWidth=4;c.beginPath();c.arc(-4,-2,10,-1.15,1.15);c.stroke();
+    c.strokeStyle=fl?'#fff':'#9a6a3a';c.lineWidth=2;c.beginPath();c.arc(-4,-2,10,-1.15,1.15);c.stroke();
+    const ex=-4+Math.cos(1.15)*10,ey=Math.sin(1.15)*10;c.strokeStyle='#e8e0c8';c.lineWidth=1;c.beginPath();c.moveTo(ex,-2-ey);c.lineTo(ex-pull,-2);c.lineTo(ex,-2+ey);c.stroke();
+    if(pull){c.fillStyle='#8a6a40';c.fillRect(ex-pull,-2.5,13,1);c.fillStyle='#ccd';c.fillRect(ex-pull+12,-3.5,3,3)}c.lineCap='butt'}
+  else{c.rotate(o.rot||0);const len=kn?17:13;
+    c.fillStyle=TR_OUT;c.fillRect(-2,-len-2,4,len+1);c.fillRect(-4,-3,9,4);c.fillRect(-2,-1,4,6);
+    c.fillStyle=fl?'#fff':'#4a2e18';c.fillRect(-1,0,2,4);c.fillStyle=fl?'#fff':'#c9a040';c.fillRect(-3,-2,7,2);c.fillRect(-1,4,2,1);
+    c.fillStyle=bl;c.fillRect(-1,-len-1,2,len-1);if(!fl){c.fillStyle='rgba(255,255,255,.55)';c.fillRect(-1,-len,1,len-3)}
+    if(o.rot&&o.trail){c.strokeStyle='rgba(255,255,240,.5)';c.lineWidth=3;c.beginPath();c.arc(0,4,len+2,-2.4,-1.2);c.stroke()}}
+  c.restore();
+  c.save();c.translate(o.x,o.y);c.scale(f*s,s);c.fillStyle=fl?'#fff':sk;c.fillRect(3,0+bob,3,3);c.fillStyle=TR_OUT;c.fillRect(3,3+bob,3,1);c.restore()}
+// the bot's army: soldiers in their team's colors (sword, bow, knight) and a battering ram on wheels
 const ALLY_SWAP={'#8a1e1e':'#2a5aa8','#5a1010':'#1a3a6a','#b01818':'#4a8aff','#7a1414':'#1a3a7a','#a41e1e':'#3a6ad0','#a84a3a':'#3a6aa8','#5a2a20':'#1a3a5a'};// ally bots wear blue
 // a bot's leader looks like a player: same body, shirt, hair and armor, a sword in its gear's color, and a name tag
-function drawChief(c,m,col,x,y){const g=m.gear!==undefined?m.gear:(S.botGear||0),A=m.ally,fl=m.flash>0;
-  drawDude(c,{x,y,moving:true,walk:now*10+m.seed,aim:(m.face||1)>0?0:Math.PI,hurt:fl?1:0,col:A?'#3a6ad0':'#c0392b',col2:A?'#2a4a9a':'#8e2a20',inv:{armor:Math.min(4,g)}});
+function drawChief(c,m,col,x,y){const g=m.gear!==undefined?m.gear:(S.botGear||0),A=m.ally,fl=m.flash>0,AP=armyPal(m);
+  drawDude(c,{x,y,moving:true,walk:now*10+m.seed,aim:(m.face||1)>0?0:Math.PI,hurt:fl?1:0,col:AP.main,col2:AP.dark,inv:{armor:Math.min(4,g)}});
   const f=m.face||1;c.save();c.translate(x+f*8,y-2);c.scale(f,1);if((m.swing||0)>0)c.rotate(-1.1);c.fillStyle='#4a2e18';c.fillRect(-1,0,3,4);c.fillStyle='#ffd34a';c.fillRect(-3,-1,7,2);c.fillStyle=BOT_GEAR[g].col;c.fillRect(0,-14,3,13);c.restore();
-  c.font='600 9px "Pixelify Sans", monospace';c.textAlign='center';const nm=A?'Ally Bot':'Enemy Bot';c.fillStyle='rgba(0,0,0,.6)';c.fillText(nm,x+1,y-27);c.fillStyle=A?'#8ab4ff':'#ff8a7a';c.fillText(nm,x,y-28);
+  c.font='600 9px "Pixelify Sans", monospace';c.textAlign='center';const tm=m.team!==undefined?m.team:(m.bot?m.bot.team:0),nm=S.coll&&tm?collName(tm):A?'Ally Bot':'Enemy Bot';c.fillStyle='rgba(0,0,0,.6)';c.fillText(nm,x+1,y-27);c.fillStyle=A?'#8ab4ff':'#ff8a7a';c.fillText(nm,x,y-28);
   if(m.hp<m.max){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-12,y-24,24,3);c.fillStyle=A?'#4a8aff':'#ff5a4a';c.fillRect(x-12,y-24,24*Math.max(0,m.hp/m.max),3)}}
-function drawRaider(c,m,col,x,y){const rc=h=>m.ally?(ALLY_SWAP[h]||h):h;if(MT[m.type].chief){drawChief(c,m,col,x,y);return}
+const RC_DARK=new Set(['#5a1010','#7a1414','#5a2a20']);
+function drawRaider(c,m,col,x,y){const AP=armyPal(m),rc=h=>ALLY_SWAP[h]?(RC_DARK.has(h)?AP.dark:AP.main):h;if(MT[m.type].chief){drawChief(c,m,col,x,y);return}
   if(MT[m.type].rider){drawAnimal(c,{type:'horse',x,y:y+7,face:m.face||1,walk:now*12+m.seed,coat:m.ally?3:1,tame:true,flash:0,hp:1,max:1,r:13},false);drawRaider(c,Object.assign({},m,{type:'raider'}),col,x,y-9);return}// a raider on horseback
   if(MT[m.type].healer){const f=m.face||1,mv=Math.sin(now*8+m.seed)*1.5;c.fillStyle='rgba(0,0,0,.28)';ell(c,x,y+9,8,3);// a healer: white robe, team-colored sash, glowing staff
-    c.fillStyle=col('#e8e4d8');c.beginPath();c.moveTo(x-7,y+8+mv*.3);c.lineTo(x-5,y-6);c.lineTo(x+5,y-6);c.lineTo(x+7,y+8-mv*.3);c.fill();c.fillStyle=col(m.ally?'#3a6ad0':'#b01818');c.fillRect(x-5,y-2,10,2);
+    c.fillStyle=col('#e8e4d8');c.beginPath();c.moveTo(x-7,y+8+mv*.3);c.lineTo(x-5,y-6);c.lineTo(x+5,y-6);c.lineTo(x+7,y+8-mv*.3);c.fill();c.fillStyle=col(AP.main);c.fillRect(x-5,y-2,10,2);
     c.fillStyle=col('#d8a07a');c.fillRect(x-4,y-14,8,8);c.fillStyle=col('#e8e4d8');c.fillRect(x-5,y-16,10,4);c.fillRect(x-5,y-14,2,6);c.fillRect(x+3,y-14,2,6);c.fillStyle='#1a1a1a';c.fillRect(x-2+f,y-11,1,2);c.fillRect(x+1+f,y-11,1,2);
     c.fillStyle=col('#6b4428');c.fillRect(x+f*8,y-16,2,24);const gl=.6+.4*Math.sin(now*5+m.seed);c.fillStyle=`rgba(124,232,140,${gl})`;circ(c,x+f*8+1,y-18,4);c.fillStyle='#fff';c.fillRect(x+f*8,y-20,2,4);c.fillRect(x+f*8-1,y-19,4,2);
     if(m.hp<m.max){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-10,y-25,20,3);c.fillStyle='#ff5a4a';c.fillRect(x-10,y-25,20*Math.max(0,m.hp/m.max),3)}return}const f=m.face||1,mv=Math.sin(now*10+m.seed)*1.5,sw=(m.swing||0)>0,D=MT[m.type];
@@ -2017,16 +2084,8 @@ function drawRaider(c,m,col,x,y){const rc=h=>m.ally?(ALLY_SWAP[h]||h):h;if(MT[m.
     if(m.carry>0){const cc=m.cargo==='wood'?'#8a5a30':m.cargo==='stone'?'#9ea3ab':m.cargo==='iron'?'#c98a5a':'#ffd34a';c.fillStyle=col('#c9b38a');c.fillRect(-f*9-4,-8,8,9);c.fillStyle=cc;c.fillRect(-f*9-3,-10,6,3)}
     c.translate(f*7,-1);c.scale(f,1);if(sw)c.rotate(-1.1);c.fillStyle=col('#6b4428');c.fillRect(0,-9,2,11);c.fillStyle=col('#9ea3ab');c.fillRect(2,-9,4,4);c.restore();
     if(m.hp<m.max){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-10,y-24,20,3);c.fillStyle='#ff5a4a';c.fillRect(x-10,y-24,20*Math.max(0,m.hp/m.max),3)}return}
-  const kn=m.type==='raidknight',s=kn?1.25:1,gc=BOT_GEAR[m.gear!==undefined?m.gear:(S.botGear||0)].col;c.save();c.translate(x,y);c.scale(s,s);
-  c.fillStyle=col('#2a2028');c.fillRect(-4,2+mv,3,6-mv);c.fillRect(1,2-mv,3,6+mv);
-  c.fillStyle=col(kn?'#4a4e58':'#8a1e1e');c.fillRect(-6,-5,12,9);c.fillStyle=col(kn?'#2a2e38':'#5a1010');c.fillRect(-6,1,12,2);c.fillStyle=col('#ffd34a');c.fillRect(-1,1,2,2);
-  c.fillStyle=col('#d8a07a');c.fillRect(-5,-14,10,9);
-  c.fillStyle=col(gc);c.fillRect(-6,-17,12,kn?8:5);if(kn){c.fillStyle='#1a1a1a';c.fillRect(-4+f,-13,8,1);c.fillStyle=col(rc('#b01818'));c.fillRect(-1,-22,3,6)}
-  else{c.fillStyle='#1a1a1a';c.fillRect(-2+f,-11,2,2);c.fillRect(2+f,-11,2,2);c.fillStyle=col(rc('#b01818'));c.fillRect(-6,-13,12,1)}
-  c.translate(f*7,-1);c.scale(f,1);if(sw)c.rotate(-1.1);
-  if(m.type==='raidarcher'){c.strokeStyle=col('#5a3a20');c.lineWidth=2;c.beginPath();c.arc(1,-3,8,-1.2,1.2);c.stroke();c.strokeStyle='#e8e0c8';c.lineWidth=1;c.beginPath();c.moveTo(1+Math.cos(1.2)*8,-3-Math.sin(1.2)*8);c.lineTo(1+Math.cos(1.2)*8,-3+Math.sin(1.2)*8);c.stroke()}
-  else{c.fillStyle=col('#3a2a1a');c.fillRect(-1,0,3,3);c.fillStyle=col(gc);c.fillRect(0,kn?-15:-11,2,kn?15:11);if(kn){c.fillStyle=col(rc('#7a1414'));c.fillRect(-12,-4,6,9)}}
-  c.restore();
+  const kn=m.type==='raidknight',g=m.gear!==undefined?m.gear:(S.botGear||0),gc=BOT_GEAR[g].col;
+  drawTrooper(c,{x,y,f,mv,rot:sw?-1.1:0,trail:sw,kind:kn?'knight':m.type==='raidarcher'?'bow':'sword',P:armyPal(m),metal:kn?(g>=3?gc:'#a8b0bc'):(g>=2?gc:'#868c96'),blade:gc,fl:m.flash>0,s:kn?1.2:1});
   if(m.hp<m.max){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-11,y-(kn?30:25),22,3);c.fillStyle='#ff5a4a';c.fillRect(x-11,y-(kn?30:25),22*Math.max(0,m.hp/m.max),3)}}
 function drawMonster(c,m){
   const x=m.x,y=m.y,fl=m.flash>0,W_='#ffffff',col=v=>fl?W_:v,d=m.face,bob=Math.sin(now*8+m.seed)*1.2;
@@ -3042,6 +3101,10 @@ function drawVillager(c,v){// riding soldiers and archers sit on a horse
 function drawVillager0(c,v){
   const R=ROLES[v.role],x=v.x,y=v.perch?v.y-52:v.y,mv=v.moving?Math.sin(v.walk)*1.5:0,fl=v.flash>0,f=v.face||1;
   c.fillStyle='rgba(0,0,0,.25)';ell(c,x,y+9,7,3);
+  if(VPAL[v.role]){const kn=v.role==='knight';// fighters get the full soldier look
+    drawTrooper(c,{x,y,f,mv,rot:v.swing>0?-(v.swing/.18)*1.2+.6:0,trail:v.swing>0,kind:kn?'knight':v.role==='archer'?'bow':'sword',P:VPAL[v.role],metal:kn?'#c9ced6':'#9aa2ad',blade:kn?'#eef2f8':(TIER_COL[v.tier]||'#dfe3ea'),fl,s:1});
+    if(v.hp<v.max){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-10,y-(kn?27:24),20,3);c.fillStyle='#7ce88c';c.fillRect(x-10,y-(kn?27:24),20*Math.max(0,v.hp/v.max),3)}
+    if(v.food<20){c.fillStyle='#ffae4a';c.fillRect(x+9,y-23,2,5);c.fillRect(x+9,y-17,2,2)}return}
   c.fillStyle='#3a3a4a';c.fillRect(x-4,y+2+mv,3,6-mv);c.fillRect(x+1,y+2-mv,3,6+mv);
   c.fillStyle=fl?'#fff':R.shirt;c.fillRect(x-6,y-5,12,9);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(x-6,y+2,12,2);
   c.fillStyle=fl?'#fff':'#e8b48a';c.fillRect(x-5,y-14,10,9);
@@ -4516,7 +4579,13 @@ function render(){
   // ground
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,x=tx*T,y=ty*T,v=h2(tx,ty,7);let g=S.g[i];
     if(S.cid[i]!==VL){if(VL){ctx.fillStyle='#120f16';ctx.fillRect(x,y,T,T);continue}g=0}// from a cave you only see rock; from above, caves are just sea
-    const BI=BIOMES[S.bio[i]],gp=BI&&BI.ground&&BI.ground[g];ctx.fillStyle=(gp||GROUND[g])[v*3|0];ctx.fillRect(x,y,T,T);
+    const BI=BIOMES[S.bio[i]],gp=BI&&BI.ground&&BI.ground[g],bc=(gp||GROUND[g])[v*3|0];ctx.fillStyle=bc;ctx.fillRect(x,y,T,T);
+    if(g<=5){for(let q=0;q<4;q++){const lv=patchLv(i*4+q,tx*2+(q&1),ty*2+(q>>1));if(lv!==7){ctx.fillStyle=PATCH_FS[g?lv:lv+16];ctx.fillRect(x+(q&1)*16,y+(q>>1)*16,16,16)}}// big soft patches of light and shade, so the ground isn't flat
+      if(!VL)for(let q=0;q<4;q++){const sx=q&1,sy=q>>1,nx=tx+(sx?1:-1),ny=ty+(sy?1:-1);if(nx<0||ny<0||nx>=W||ny>=H)continue;const h=ty*W+nx,vv=ny*W+tx,dg=ny*W+nx;// round off square shore corners
+        if(!g&&S.g[h]&&S.g[vv]&&!S.cid[h]&&!S.cid[vv]&&S.g[h]<6)cornerR(ctx,x,y,sx,sy,groundCol(h),'#4a93b5')}
+      if(g===0&&!VL){for(let d=0;d<4;d++){const nx=tx+(d===0?-1:d===1?1:0),ny=ty+(d===2?-1:d===3?1:0);if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;if(!S.g[j]||S.cid[j])continue;// shallow water along the shore
+        ctx.fillStyle='rgba(110,205,215,.32)';if(d===0)ctx.fillRect(x,y,9,T);else if(d===1)ctx.fillRect(x+T-9,y,9,T);else if(d===2)ctx.fillRect(x,y,T,9);else ctx.fillRect(x,y+T-9,T,9);
+        ctx.fillStyle='rgba(170,232,235,.35)';if(d===0)ctx.fillRect(x,y,4,T);else if(d===1)ctx.fillRect(x+T-4,y,4,T);else if(d===2)ctx.fillRect(x,y,T,4);else ctx.fillRect(x,y+T-4,T,4)}}}
     // soft edges: where the ground changes (another biome, grass to forest, sand to rock), ragged bits of the neighbour's color creep in
     if(g>=1&&g<=5){const mc=groundCol(i);for(let d=0;d<4;d++){const dx=d===0?-1:d===1?1:0,dy=d===2?-1:d===3?1:0,nx=tx+dx,ny=ty+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;
       const j=ny*W+nx,gj=S.g[j];if(gj<1||gj>5||S.cid[j]!==S.cid[i])continue;const nc=groundCol(j);if(nc===mc)continue;ctx.fillStyle=nc;
@@ -4540,6 +4609,8 @@ function render(){
       ctx.fillStyle='rgba(232,240,245,.55)';
       if(ty>0&&S.g[i-W]===0)ctx.fillRect(x,y,T,2);if(ty<H-1&&S.g[i+W]===0)ctx.fillRect(x,y+T-2,T,2);
       if(tx>0&&S.g[i-1]===0)ctx.fillRect(x,y,2,T);if(tx<W-1&&S.g[i+1]===0)ctx.fillRect(x+T-2,y,2,T);
+      if(!VL)for(let q=0;q<4;q++){const sx=q&1,sy=q>>1,nx=tx+(sx?1:-1),ny=ty+(sy?1:-1);if(nx<0||ny<0||nx>=W||ny>=H)continue;// a rounded beach where land pokes out into the water
+        if(!S.g[ty*W+nx]&&!S.g[ny*W+tx]&&!S.g[ny*W+nx]){cornerR(ctx,x,y,sx,sy,'#4f9aba',bc);ctx.fillStyle='rgba(232,240,245,.55)'}}
     }}
   // flat objects & drops
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,o=S.o[i];if(!o||S.cid[i]!==VL)continue;
@@ -4671,6 +4742,8 @@ function render(){
   if(S.disK==='heat'||(S.dis&&S.dis.k==='heat')){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(255,140,40,${.1+.03*Math.sin(now*2)})`;ctx.fillRect(0,0,cv.width,cv.height)}// heatwave: a hot orange haze
   else if(S.disK==='storm'||(S.dis&&S.dis.k==='storm')){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(20,24,40,.22)`;ctx.fillRect(0,0,cv.width,cv.height)}// storm clouds darken everything
   if(S.screenFx){const sf=S.screenFx,sa=1-(now-sf.t0)/sf.life;if(sa<=0)S.screenFx=null;else{ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(${sf.col},${sf.a*Math.min(1,sa*1.5)})`;ctx.fillRect(0,0,cv.width,cv.height)}}// boss moments dim or tint the screen
+  {ctx.setTransform(1,0,0,1,0,0);const w=cv.width,h=cv.height;if(!render.vg||render.vw!==w||render.vh!==h){const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.42,w/2,h/2,Math.hypot(w,h)*.56);
+    g.addColorStop(0,'rgba(10,6,20,0)');g.addColorStop(1,'rgba(10,6,20,.32)');render.vg=g;render.vw=w;render.vh=h}ctx.fillStyle=render.vg;ctx.fillRect(0,0,w,h)}// a soft dark edge around the screen
   ctx.setTransform(k,0,0,k,-Math.round(cam.x*k),-Math.round(cam.y*k));drawVfx(ctx,false,same);for(const q of plist())if(!q.dead&&same(q))playerFx(ctx,q);
   // a little arrow around you points to the altar of the biome you are in, until its guardian is beaten
   {const q=me();if(!layerOf(q)&&S.guards&&!q.dead){const bi=bioAt(q.x,q.y),G=S.guards.find(g=>g.b===bi&&S.o[g.i]===59);if(G){const gx=(G.i%W)*T+16,gy=(G.i/W|0)*T+16,d=Math.hypot(gx-q.x,gy-q.y);
@@ -4785,7 +4858,7 @@ function buildSnap(){
     (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
     q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0,Math.max(0,Math.ceil((q.abilT||0)*10)/10),ELEM_KEYS.indexOf(elemOf(q.inv,q.inv.weapon))+1,Math.max(0,Math.ceil((q.armT||0)*10)/10),ELEM_KEYS.indexOf(q.inv.armorElem)+1,FX_KEYS.map(k=>q.fx&&q.fx[k]>0?Math.ceil(q.fx[k]*10)/10:0)]);
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
-    (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0)|(m.rage?16:0)|(m.st===1?32:0)|(m.under?64:0)|(m.hop>2?128:0)|(m.cs===2?256:0)|(m.ally?512:0),m.type==='boss'?(m.gi!==undefined?100+m.gi*4+(m.lvl%4):m.lvl):m.type==='cursed'?ATYPES.indexOf(m.kind):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
+    (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0)|(m.rage?16:0)|(m.st===1?32:0)|(m.under?64:0)|(m.hop>2?128:0)|(m.cs===2?256:0)|(m.ally?512:0),m.type==='boss'?(m.gi!==undefined?100+m.gi*4+(m.lvl%4):m.lvl):m.type==='cursed'?ATYPES.indexOf(m.kind):m.army?(m.bot?m.bot.team:0)*8+(m.gear||0):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
   if(S.ships)s.SH=S.ships.map(h=>[h.id,h.dock,h.x|0,h.y|0,r2(h.a),h.cargo.length,SHIP_STATES.indexOf(h.state)]);
   if(S.bots)s.B=botInfo().map(b=>[b.i,b.team,Math.ceil(b.hp),b.gear,b.workers,b.army,b.wave,b.alive?1:0,b.foe?1:0,b.offer?1:0]);
   s.K=S.marks.map(k=>[k.x|0,k.y|0,k.r,r2(k.t),r2(k.max),k.col]);
@@ -4881,7 +4954,7 @@ function interpEnts(dt){
       if(!ob){ob=make(e);C[K].set(e[0],ob)}const nx=o?L(o[xi],e[xi]):e[xi],ny=o?L(o[xi+1],e[xi+1]):e[xi+1];ob.moved=Math.hypot(nx-ob.x,ny-ob.y)>.05;ob.x=nx;ob.y=ny;fill(ob,e);out.push(ob);seen.add(e[0])}
     for(const id of C[K].keys())if(!seen.has(id))C[K].delete(id);return out};
   S.mons=sync('M',S.mons,e=>({id:e[0],x:e[2],y:e[3],seed:(e[0]*7.31)%10,kx:0,ky:0,atk:0,dead:false}),(m,e)=>{m.type=MTYPES[e[1]];m.hp=e[4];m.max=e[5];m.face=e[6];const f=e[7];
-    m.flash=f&1?.1:0;m.burning=!!(f&2);m.angry=!!(f&4);m.rage=!!(f&16);m.st=f&32?1:0;m.under=!!(f&64);m.hop=f&128?12:0;m.cs=f&256?2:0;m.ally=!!(f&512);m.ringT=f&8?.5:9;if(m.type==='boss')m.lvl=e[8];if(m.type==='cursed')m.kind=ATYPES[e[8]];m.r=e[9];m.air=e[10]||0;m.fade=e[11]===undefined?1:e[11];m.beat=e[12]?1:0});
+    m.flash=f&1?.1:0;m.burning=!!(f&2);m.angry=!!(f&4);m.rage=!!(f&16);m.st=f&32?1:0;m.under=!!(f&64);m.hop=f&128?12:0;m.cs=f&256?2:0;m.ally=!!(f&512);m.ringT=f&8?.5:9;if(m.type==='boss')m.lvl=e[8];if(m.type==='cursed')m.kind=ATYPES[e[8]];if(MT[m.type]&&MT[m.type].army){m.team=e[8]>>3;m.gear=e[8]&7}m.r=e[9];m.air=e[10]||0;m.fade=e[11]===undefined?1:e[11];m.beat=e[12]?1:0});
   S.animals=sync('A',S.animals,e=>({id:e[0],x:e[2],y:e[3],walk:0,dead:false}),(an,e)=>{an.type=ATYPES[e[1]];an.r=ANIMALS[an.type].r;an.face=e[4];an.flash=e[5]?.1:0;an.tame=!!e[6];an.coat=e[7]||0;an.baby=!!e[8];if(an.moved)an.walk+=dt*10});
   S.vill=sync('V',S.vill,e=>({id:e[0],_id:e[0],x:e[2],y:e[3],walk:0,seed:(e[0]*3.7)%99,dead:false}),(v,e)=>{v.role=ROLE_ORDER[e[1]];v.hp=e[4];v.max=e[5];v.face=e[6];const f=e[7];
     v.moving=!!(f&1);v.flash=f&2?.1:0;v.inside=!!(f&4);v.fishing=false;v.perch=!!(f&8);v.swing=f&16?.1:0;v.mode=f&32?'deposit':'work';v.idle=!!(f&64);v.tier=e[8];v.home=e[9];v.bob=e[10]?{x:e[10][0],y:e[10][1]}:null;v.food=e[11];v.mounted=!!(f&128);v.coat=e[12]||0;
