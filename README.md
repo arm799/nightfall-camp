@@ -197,6 +197,7 @@ Pick one on the title screen.
 | Survival | The normal game: survive the nights, beat the guardians and free the island. Choose Easy, Medium or Hard |
 | Peaceful | No monsters at all: no night waves, no cave or biome monsters, no lair guards or night bosses. Guardians still wait at their altars, and only fight if you summon them, so you can still win |
 | Versus | Fight a bot on the same island (Easy, Medium, Hard or Death), or other players online (Players: Blue team vs Red team) |
+| Collective | 50 bot clans on a huge island, everyone against everyone. Make alliances, break them, and be the last campfire standing |
 
 ### Versus
 
@@ -239,6 +240,15 @@ Pick the team size in the **Teams** row under the bot level. **To play 2v2 with 
 - You and your towers and soldiers can't hurt ally bots.
 - When a bot's campfire is burned, its camp crumbles and its army scatters. You win when every enemy campfire is out, and lose if your own campfire is destroyed.
 - The HUD lists every bot with its gear, workers, army and campfire health.
+
+### Collective: 50 clans, last one standing
+
+Pick **Collective** in the game mode row, then a bot level (Easy, Medium, Hard or Death). You share a huge island (640 by 640 tiles) with **50 bot clans**, and it is a free-for-all: every clan fights every other clan, not just you. Each clan plays like a Versus bot (it gathers, builds, gears up, trains and raids), but with a smaller army (up to 12 soldiers) so the island stays fast. Clans raid their closest neighbours, so they wear each other down while you build up.
+
+- **Alliances:** press **L** (or the **Alliances** button under your campfire bar) to see the clans near you. **Ask to ally**, **Accept** a clan's offer, or **Break alliance**. Allies don't attack you and you can't hurt their camp. You can have up to 3 allies at once. A clan that says no won't talk again for 45 seconds.
+- Clans also make alliances with each other, and break them, more often as the island empties. When few clans are left, your allies may **betray** you.
+- **Last one standing:** when only friends are left, every alliance breaks and it is a free-for-all again. You win when every other campfire is out. You lose if your campfire burns.
+- **With friends:** host a Collective game and share the link. Everyone who joins plays in your camp, as one team against the 50 clans.
 
 ### Ships
 
