@@ -647,8 +647,8 @@ const FRUIT_REGROW=80;
 // caves: 4 underground maps hidden in the corners of the world (sealed off by solid rock, g=6; floor is g=7).
 // Walk into a cave entrance (43) to climb down; walk into the light (44) to climb back up.
 // Iron, gold, crystal and ruby are only found in caves. The surface only has stone and coal.
-const CAVE_N=4,CAVE_S=44;
-const CAVE_RECT=k=>({x:k&1?W-2-CAVE_S:2,y:k&2?H-2-CAVE_S:2});
+const CAVE_N=4,CAVE_SZ=[44,44,44,44];// each cave's size in tiles: rolled for every world, from a tiny hollow to a huge maze
+const CAVE_RECT=k=>({x:k&1?W-2-CAVE_SZ[k]:2,y:k&2?H-2-CAVE_SZ[k]:2});
 // Trees come in four sizes. You need an axe of at least `tier` to chop one (0 = bare hands).
 const TREES={29:{tier:0,wood:1,bonus:1,s:.55,name:'Tiny tree',ins:10},30:{tier:1,wood:1,bonus:1,s:.78,name:'Small tree',ins:7},
   1:{tier:2,wood:1,bonus:2,s:1,name:'Medium tree',ins:5},31:{tier:3,wood:2,bonus:3,s:1.3,name:'Large tree',ins:3},
@@ -805,6 +805,12 @@ function genWorld(seed){
   const isl=[{x:cx,y:cy,r:82*sc,main:true}];
   {const n=4+(rnd0()*2|0),a0=rnd0()*TAU;for(let k=0;k<n;k++){const a=a0+k*TAU/n+(rnd0()-.5)*.35,dist=(116+rnd0()*6)*sc,r=(23+rnd0()*6)*sc;
     isl.push({x:cx+Math.cos(a)*dist,y:cy+Math.sin(a)*dist,r})}}
+  // caves come in all sizes: tiny hollows, mazes, and now and then a huge one. Each fits in its corner without eating the islands.
+  {const rc=mulberry(seed^0x4ca7);for(let k=0;k<CAVE_N;k++){const ox=k&1,oy=k&2;let mx=14;
+    for(let s=15;s<=Math.round(120*sc);s++){const x0=ox?W-2-s:2,y0=oy?H-2-s:2;
+      if(isl.some(q=>{const nx=Math.max(x0-4,Math.min(q.x,x0+s+4)),ny=Math.max(y0-4,Math.min(q.y,y0+s+4));return Math.hypot(q.x-nx,q.y-ny)<q.r*1.2+3}))break;mx=s}
+    const roll=rc(),want=roll<.22?14+rc()*8:roll<.45?24+rc()*12:roll<.72?38+rc()*14:roll<.9?56+rc()*24:90+rc()*40;
+    CAVE_SZ[k]=Math.max(14,Math.min(mx,Math.round(want*Math.max(1,sc*.75))))}}
   const elev=(x,y)=>{const n=fbm(x/26,y/26,seed);let e=-9;for(const s of isl){const d=Math.hypot(x-s.x,y-s.y)/s.r;e=Math.max(e,n+.38-d*d*.75)}
     const near=Math.hypot(x-cx,y-cy);if(near<10)e+=(10-near)/10*.3;return e};
   // lakes: 3-10 on the main island, 1-5 on each other island
@@ -820,7 +826,7 @@ function genWorld(seed){
     if(!got){lakes.push({x:s.x,y:s.y,r:1.6,isl:si});got=1}
     s.lakes=got}
   const inLake=(x,y)=>{for(const l of lakes){const d=Math.hypot(x-l.x,y-l.y);if(d<l.r*(.8+.4*vnoise(x/3,y/3,seed+77)))return true}return false};
-  const inPocket=(x,y,m)=>{for(let k=0;k<CAVE_N;k++){const r=CAVE_RECT(k);if(x>=r.x-m&&y>=r.y-m&&x<r.x+CAVE_S+m&&y<r.y+CAVE_S+m)return true}return false};
+  const inPocket=(x,y,m)=>{for(let k=0;k<CAVE_N;k++){const r=CAVE_RECT(k);if(x>=r.x-m&&y>=r.y-m&&x<r.x+CAVE_SZ[k]+m&&y<r.y+CAVE_SZ[k]+m)return true}return false};
   // biomes: the Meadow around camp; the rest of the main island split into 4 wobbly slices; each outer island gets one of the hard ones
   const bio=new Uint8Array(N),rndB=mulberry(seed^0x2b10),rot=rndB()*TAU,slice=[2,3,4,5];
   for(let k=3;k>0;k--){const j=rndB()*(k+1)|0;[slice[k],slice[j]]=[slice[j],slice[k]]}
@@ -908,19 +914,21 @@ function genWorld(seed){
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const j=(e[1]+dy)*W+e[0]+dx;o[j]=0;if(dy<1&&(dx||dy))g[j]=4}
       const ei=e[1]*W+e[0];o[ei]=43;
       // underground: solid rock, dug into tunnels and rooms by random walkers
-      for(let y=R.y;y<R.y+CAVE_S;y++)for(let x=R.x;x<R.x+CAVE_S;x++){const j=y*W+x;g[j]=6;o[j]=0;cid[j]=k+1}
-      const inside=(x,y)=>x>R.x+1&&y>R.y+1&&x<R.x+CAVE_S-2&&y<R.y+CAVE_S-2;
+      for(let y=R.y;y<R.y+CAVE_SZ[k];y++)for(let x=R.x;x<R.x+CAVE_SZ[k];x++){const j=y*W+x;g[j]=6;o[j]=0;cid[j]=k+1}
+      const inside=(x,y)=>x>R.x+1&&y>R.y+1&&x<R.x+CAVE_SZ[k]-2&&y<R.y+CAVE_SZ[k]-2;
       const carve=(cx,cy,r)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r+r)continue;if(inside(cx+dx,cy+dy))g[(cy+dy)*W+cx+dx]=7}};
-      const sx=R.x+(CAVE_S>>1)+((rnd()*10|0)-5),sy=R.y+(CAVE_S>>1)+((rnd()*10|0)-5);carve(sx,sy,3);
+      const CS=CAVE_SZ[k],ar=(CS/44)**2,jit=Math.min(5,CS>>3),sx=R.x+(CS>>1)+((rnd()*(jit*2)|0)-jit),sy=R.y+(CS>>1)+((rnd()*(jit*2)|0)-jit);carve(sx,sy,CS<20?2:3);
+      // more and longer tunnels in bigger caves (a huge one is a real maze)
       const pts=[[sx,sy]];
-      for(let wk=0;wk<10;wk++){let [x,y]=pts[rnd()*pts.length|0],an=rnd()*TAU;
-        for(let st=0;st<75;st++){an+=(rnd()-.5)*.9;let nx=x+Math.round(Math.cos(an)),ny=y+Math.round(Math.sin(an));
-          if(nx<R.x+3||ny<R.y+3||nx>R.x+CAVE_S-4||ny>R.y+CAVE_S-4){an+=Math.PI*(.6+rnd()*.8);continue}x=nx;y=ny;
+      const nW=Math.max(2,Math.round(8*Math.sqrt(ar))),nS=Math.max(22,Math.round(75*Math.sqrt(ar)));
+      for(let wk=0;wk<nW;wk++){let [x,y]=pts[rnd()*pts.length|0],an=rnd()*TAU;
+        for(let st=0;st<nS;st++){an+=(rnd()-.5)*.9;let nx=x+Math.round(Math.cos(an)),ny=y+Math.round(Math.sin(an));
+          if(nx<R.x+3||ny<R.y+3||nx>R.x+CAVE_SZ[k]-4||ny>R.y+CAVE_SZ[k]-4){an+=Math.PI*(.6+rnd()*.8);continue}x=nx;y=ny;
           carve(x,y,rnd()<.15?2:1);if(st%10===0)pts.push([x,y]);if(rnd()<.025)carve(x,y,3)}}
       const xi=sy*W+sx;o[xi]=44;clinks[ei]=xi;clinks[xi]=ei;
       // ore lines the walls: deeper (farther from the way out) means richer. The two farthest caves are the richest.
       const deep=k>=2;
-      for(let y=R.y+1;y<R.y+CAVE_S-1;y++)for(let x=R.x+1;x<R.x+CAVE_S-1;x++){const j=y*W+x;if(g[j]!==7)continue;const dd=Math.hypot(x-sx,y-sy);if(dd<4.5)continue;
+      for(let y=R.y+1;y<R.y+CAVE_SZ[k]-1;y++)for(let x=R.x+1;x<R.x+CAVE_SZ[k]-1;x++){const j=y*W+x;if(g[j]!==7)continue;const dd=Math.hypot(x-sx,y-sy);if(dd<4.5)continue;
         const wall=g[j-1]===6||g[j+1]===6||g[j-W]===6||g[j+W]===6,r=rnd(),dp=Math.min(1.2,dd/20);
         if(!wall){if(r<.012)o[j]=24;else if(r<.035)o[j]=54;continue}// bones and glowing cave mushrooms on the floor
         let c=.1;if(r<c){o[j]=2;continue}c+=.035;if(r<c){o[j]=20;continue}
@@ -929,10 +937,10 @@ function genWorld(seed){
         if(dp>.4){c+=(deep?.03:.016)*dp;if(r<c){o[j]=3;continue}}
         if(dp>.5){c+=(deep?.035:.028)*dp;if(r<c){o[j]=39;continue}}// ruby: in every cave now, including the main island's
         if(deep&&dp>.6){c+=.03*dp;if(r<c){o[j]=22;continue}}}// the two deepest caves have extra gold (opal stays on the small islands)
-      // a couple of chests deep inside
-      for(let n=0,t=0;n<2&&t<3000;t++){const x=R.x+2+(rnd()*(CAVE_S-4)|0),y=R.y+2+(rnd()*(CAVE_S-4)|0),j=y*W+x;
-        if(g[j]===7&&o[j]===0&&Math.hypot(x-sx,y-sy)>12){o[j]=6;n++}}
-      caves.push({k:k+1,entrance:ei,exit:xi,isl:si})}}
+      // chests deep inside: a couple, more in big caves
+      for(let n=0,t=0,nc=Math.max(1,Math.round(2*ar)),cd=Math.min(12,CS*.3);n<nc&&t<3000*nc;t++){const x=R.x+2+(rnd()*(CAVE_SZ[k]-4)|0),y=R.y+2+(rnd()*(CAVE_SZ[k]-4)|0),j=y*W+x;
+        if(g[j]===7&&o[j]===0&&Math.hypot(x-sx,y-sy)>cd){o[j]=6;n++}}
+      caves.push({k:k+1,entrance:ei,exit:xi,isl:si,size:CS})}}
   for(let i=0;i<N;i++)if(OBJHP[o[i]])hp[i]=OBJHP[o[i]];
   for(const l of lairs){hp[l.i]=LAIR_HP;for(const j of l.bld)hp[j]=EB[o[j]].hp}
   // guardian altars: one in each biome, well inside it, with a clear arena around it (own random stream, so the rest of the world stays the same)
@@ -1702,6 +1710,8 @@ function drawObj(c,ob,x,y,hpr,variant){
   if(BY_OB[ob]&&hpr<1){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x+4,y-3,T-8,4);c.fillStyle=hpr>.5?'#86c86d':hpr>.25?'#ffae4a':'#e0483e';c.fillRect(x+4,y-3,(T-8)*hpr,4);
     if(hpr<.6&&(ob===10||ob===11||ob===14||ob===15)){c.fillStyle='rgba(0,0,0,.45)';c.fillRect(x+9,y+6,2,9);c.fillRect(x+11,y+14,6,2);c.fillRect(x+20,y+18,2,8)}}
 }
+const _canSpr=new Map();// tree tops drawn once at double size and reused: trees are the most-drawn thing on screen
+function canopySpr(key,fn){let c=_canSpr.get(key);if(!c){c=document.createElement("canvas");c.width=c.height=192;const x=c.getContext("2d");x.scale(2,2);fn(x);_canSpr.set(key,c)}return c}
 function drawFruitCanopy(c,x,y,ob,alpha,wob,ripe){
   const F=FRUIT[ob],ox=wob;c.save();c.globalAlpha=alpha;
   c.fillStyle=shade(F.leaf,.42);circ(c,x+16+ox,y+6,15.5);circ(c,x+7+ox,y+11,9.5);circ(c,x+25+ox,y+11,9.5);// dark rim
@@ -2159,9 +2169,9 @@ function rebuildMinimap(){
 }
 function drawMinimap(){
   // in a cave the map zooms in on that cave
-  const VL=layerOf(me()),R=VL?CAVE_RECT(VL-1):null,ox=R?R.x*T:0,oy=R?R.y*T:0,k=180/((R?CAVE_S:W)*T);
+  const VL=layerOf(me()),R=VL?CAVE_RECT(VL-1):null,ox=R?R.x*T:0,oy=R?R.y*T:0,k=180/((R?CAVE_SZ[VL-1]:W)*T);
   mctx.imageSmoothingEnabled=false;mctx.clearRect(0,0,180,180);
-  if(R)mctx.drawImage(mmBase,R.x,R.y,CAVE_S,CAVE_S,0,0,180,180);else mctx.drawImage(mmBase,0,0,180,180);
+  if(R)mctx.drawImage(mmBase,R.x,R.y,CAVE_SZ[VL-1],CAVE_SZ[VL-1],0,0,180,180);else mctx.drawImage(mmBase,0,0,180,180);
   if(!R&&darkness(S.time)>.3){mctx.fillStyle='rgba(8,10,30,.35)';mctx.fillRect(0,0,180,180)}
   const dot=(x,y,s)=>mctx.fillRect((x-ox)*k-s/2,(y-oy)*k-s/2,s,s);
   mctx.strokeStyle='rgba(239,232,214,.5)';mctx.lineWidth=1;mctx.strokeRect((S.cam.x-ox)*k,(S.cam.y-oy)*k,view.vw*k,view.vh*k);
@@ -3167,9 +3177,10 @@ function useKey(){
   if(p.horse||(!nearFirePit()&&nearHorse(p,1.8*T))){useHorse();return}
   useFire()}
 // ---------- caves ----------
+const caveWord=i=>{const c=(S.caves||[]).find(c=>c.k===S.cid[i]),s=c&&c.size||44;return s<22?'a tiny cave':s<36?'a small cave':s<52?'the cave':s<80?'a big cave':'a HUGE cave'};
 function enterCave(p,ti){const to=S.clinks[ti],down=S.o[ti]===43;p.tpT=1;p.fish=null;
   p.x=(to%W)*T+16;p.y=(to/W|0)*T+16+T;S.mmDirty=true;sfx('cave');
-  if(down){if(!S.notified.cave){S.notified.cave=1;toast('You climbed down into a cave! Iron, gold, crystal and ruby are only found down here, and bats live here day and night. Walk into the light to climb back up.',6)}else toast('Into the cave...',1.5)}
+  if(down){if(!S.notified.cave){S.notified.cave=1;toast('You climbed down into '+caveWord(to)+'! Caves come in all sizes, from tiny hollows to huge mazes. Iron, gold, crystal and ruby are only found down here, and bats live here day and night. Walk into the light to climb back up.',6)}else toast('Into '+caveWord(to)+'...',1.5)}
   else toast('Back up in the open air.',1.5)}
 function useRaft(){
   if(NET.client){netAct(['raft']);return}// MP
@@ -4570,13 +4581,8 @@ function update(dt){
 }
 
 // ---------- render ----------
-function render(){
-  const k=view.dpr*view.scale,cam=S.cam,p=me();actAs(p);// MP: draw from this screen's player
-  const VL=layerOf(p),same=e=>layerOf(e)===VL;// caves: only draw what is on my layer
-  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#24597f';ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.setTransform(k,0,0,k,-Math.round(cam.x*k),-Math.round(cam.y*k));ctx.imageSmoothingEnabled=false;
-  const tx0=Math.max(0,Math.floor(cam.x/T)-1),ty0=Math.max(0,Math.floor(cam.y/T)-2),tx1=Math.min(W-1,Math.ceil((cam.x+view.vw)/T)+1),ty1=Math.min(H-1,Math.ceil((cam.y+view.vh)/T)+2);
-  // ground
+// the ground tiles of one area: called once per chunk by groundChunk, never every frame
+function drawGroundTiles(ctx,VL,tx0,ty0,tx1,ty1){
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,x=tx*T,y=ty*T,v=h2(tx,ty,7);let g=S.g[i];
     if(S.cid[i]!==VL){if(VL){ctx.fillStyle='#120f16';ctx.fillRect(x,y,T,T);continue}g=0}// from a cave you only see rock; from above, caves are just sea
     const BI=BIOMES[S.bio[i]],gp=BI&&BI.ground&&BI.ground[g],bc=(gp||GROUND[g])[v*3|0];ctx.fillStyle=bc;ctx.fillRect(x,y,T,T);
@@ -4595,7 +4601,6 @@ function render(){
       if(ty<H-1&&S.g[i+W]===7&&S.cid[i+W]===VL){ctx.fillStyle='#3a3341';ctx.fillRect(x,y+T-11,T,11);ctx.fillStyle='#4a4252';ctx.fillRect(x,y+T-11,T,2);ctx.fillStyle='#2c2632';ctx.fillRect(x+(v*90%24),y+T-8,3,8)}
       else if(v<.3){ctx.fillStyle='#2c2633';ctx.fillRect(x+v*70%22+4,y+v*120%22+4,5,3)}continue}
     if(g===7){if(v<.4){ctx.fillStyle=v<.15?'#5d5464':'#3d3644';ctx.fillRect(x+v*70%22+4,y+v*120%22+4,v<.15?4:3,v<.15?3:2)}continue}
-    if(g===0){if(v<.25){ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(x+8+Math.sin(now*1.6+tx+ty)*5,y+12+v*20,10,2)}}
     else{
       if(g===2||g===3){const tf=BI&&BI.tuft?BI.tuft[g-2]:(BI&&BI.ground?null:g===2?'#4f8a3d':'#326631');
         if(tf&&v<.45){ctx.fillStyle=tf;ctx.fillRect(x+v*50%24+2,y+(v*90%22)+4,2,4);ctx.fillRect(x+v*50%24+5,y+(v*90%22)+5,2,3)}
@@ -4612,6 +4617,22 @@ function render(){
       if(!VL)for(let q=0;q<4;q++){const sx=q&1,sy=q>>1,nx=tx+(sx?1:-1),ny=ty+(sy?1:-1);if(nx<0||ny<0||nx>=W||ny>=H)continue;// a rounded beach where land pokes out into the water
         if(!S.g[ty*W+nx]&&!S.g[ny*W+tx]&&!S.g[ny*W+nx]){cornerR(ctx,x,y,sx,sy,'#4f9aba',bc);ctx.fillStyle='rgba(232,240,245,.55)'}}
     }}
+}
+const _gch=new WeakMap();// cached ground chunks for each game: 16x16 tiles each, the 28 most recently seen are kept
+function groundChunk(cx,cy,VL){let M=_gch.get(S);if(!M){M=new Map();_gch.set(S,M)}const key=(cy*64+cx)*8+VL;let cc=M.get(key);
+  if(cc){M.delete(key);M.set(key,cc);return cc}
+  if(M.size>=28){const [k0,old]=M.entries().next().value;M.delete(k0);cc=old}else{cc=document.createElement('canvas');cc.width=cc.height=512}
+  const c=cc.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,512,512);c.translate(-cx*512,-cy*512);
+  drawGroundTiles(c,VL,cx*16,cy*16,Math.min(W-1,cx*16+15),Math.min(H-1,cy*16+15));M.set(key,cc);return cc}
+function render(){
+  const k=view.dpr*view.scale,cam=S.cam,p=me();actAs(p);// MP: draw from this screen's player
+  const VL=layerOf(p),same=e=>layerOf(e)===VL;// caves: only draw what is on my layer
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#24597f';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(k,0,0,k,-Math.round(cam.x*k),-Math.round(cam.y*k));ctx.imageSmoothingEnabled=false;
+  const tx0=Math.max(0,Math.floor(cam.x/T)-1),ty0=Math.max(0,Math.floor(cam.y/T)-2),tx1=Math.min(W-1,Math.ceil((cam.x+view.vw)/T)+1),ty1=Math.min(H-1,Math.ceil((cam.y+view.vh)/T)+2);
+  // ground: drawn once into cached chunks of 16x16 tiles (the ground never changes during a game); only the water shimmer is drawn live
+  {const c0=tx0>>4,c1=tx1>>4,r0=ty0>>4,r1=ty1>>4;for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++)ctx.drawImage(groundChunk(cx,cy,VL),cx*512,cy*512);
+   if(!VL){ctx.fillStyle="rgba(255,255,255,.14)";for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx;if(S.g[i]&&!S.cid[i])continue;const v=h2(tx,ty,7);if(v<.25)ctx.fillRect(tx*T+8+Math.sin(now*1.6+tx+ty)*5,ty*T+12+v*20,10,2)}}}
   // flat objects & drops
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,o=S.o[i];if(!o||S.cid[i]!==VL)continue;
     const sh=(S.tileHit.i===i&&S.tileHit.t>0)?Math.sin(S.tileHit.t*60)*2:0;const b=BY_OB[o];
@@ -4696,7 +4717,10 @@ function render(){
   // canopies
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,ob=S.o[i],tr=TREES[ob];if(!tr&&!FRUIT[ob])continue;if(S.cid[i]!==VL)continue;
     const s=tr?tr.s:1,x=tx*T,y=ty*T,near=Math.abs(p.x-(x+16))<26*s&&p.y<y+10&&p.y>y+29-60*s;const sh=(S.tileHit.i===i&&S.tileHit.t>0)?Math.sin(S.tileHit.t*60)*2:0;
-    if(tr){if(!tr.cactus)drawCanopy(ctx,x,y,S.g[i]===3,near?.55:1,sh,tr.s,S.bio[i])}else drawFruitCanopy(ctx,x,y,ob,near?.55:1,sh,S.tm[i]<=0)}
+    const bi=S.bio[i],dk=S.g[i]===3,ripe=S.tm[i]<=0;if(tr&&tr.cactus)continue;
+    if(tr&&bi===6){drawCanopy(ctx,x,y,dk,near?.55:1,sh,tr.s,bi);continue}// giant mushrooms come in colors, so they are drawn live
+    const spr=tr?canopySpr("t"+dk+tr.s+"_"+bi,c=>drawCanopy(c,32,40,dk,1,0,tr.s,bi)):canopySpr("f"+ob+ripe,c=>drawFruitCanopy(c,32,40,ob,1,0,ripe));
+    if(near)ctx.globalAlpha=.55;ctx.imageSmoothingEnabled=true;ctx.drawImage(spr,x-32+sh,y-40,96,96);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1}
   if(started&&!S.over)drawBot(ctx);
   // particles
   for(const q of S.parts){ctx.globalAlpha=Math.max(0,q.t/q.max);ctx.fillStyle=q.col;ctx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}ctx.globalAlpha=1;
@@ -4710,7 +4734,7 @@ function render(){
     if(sx<-R||sy<-R||sx>cv.width+R||sy>cv.height+R)continue;const g=ctx.createRadialGradient(sx,sy,0,sx,sy,R);
     g.addColorStop(0,'rgba(18,4,28,.62)');g.addColorStop(.6,'rgba(18,4,28,.5)');g.addColorStop(1,'rgba(18,4,28,0)');ctx.fillStyle=g;ctx.fillRect(sx-R,sy-R,R*2,R*2)}
   if(dk>.01){
-    lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,lc.width,lc.height);lctx.fillStyle=`rgba(6,8,26,${dk})`;lctx.fillRect(0,0,lc.width,lc.height);
+    const LH=lc.width/(cv.width||1);lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,lc.width,lc.height);lctx.fillStyle=`rgba(6,8,26,${dk})`;lctx.fillRect(0,0,lc.width,lc.height);
     lctx.globalCompositeOperation='destination-out';
     const cv_=VL?1.5:1;// your eyes get used to the dark down there
     const L=[{x:p.x,y:p.y-6,r:(S.up.lantern?5.8:3.2)*T*cv_,f:0}];
@@ -4721,13 +4745,13 @@ function render(){
     if(S.vfx)for(const e of S.vfx)if(VFX_LIGHT[e.type]&&same(e)&&now-e.t0<e.life)L.push({x:e.x,y:e.y,r:VFX_LIGHT[e.type]*T*(e.type==='firering'||e.type==='bloom'?Math.min(1,.4+(now-e.t0)*2):1),f:0});// ability animations light up the night
     const glow=[];
     for(const l of L){const sx=(l.x-cam.x)*k,sy=(l.y-cam.y)*k,R=l.r*k*(l.f&&!l.camp?1+Math.sin(now*9+l.x)*.03:1);
-      if(sx<-R||sy<-R||sx>lc.width+R||sy>lc.height+R)continue;
-      const gr=lctx.createRadialGradient(sx,sy,0,sx,sy,R);gr.addColorStop(0,'rgba(0,0,0,1)');
+      if(sx<-R||sy<-R||sx>cv.width+R||sy>cv.height+R)continue;
+      const gr=lctx.createRadialGradient(sx*LH,sy*LH,0,sx*LH,sy*LH,R*LH);gr.addColorStop(0,'rgba(0,0,0,1)');
       if(l.camp){gr.addColorStop(.8,'rgba(0,0,0,.93)')}else gr.addColorStop(.45,'rgba(0,0,0,.85)');gr.addColorStop(1,'rgba(0,0,0,0)');
-      lctx.fillStyle=gr;lctx.fillRect(sx-R,sy-R,R*2,R*2);glow.push([sx,sy,R,l])}
-    if(lc.width&&lc.height)ctx.drawImage(lc,0,0);
+      lctx.fillStyle=gr;lctx.fillRect((sx-R)*LH,(sy-R)*LH,R*2*LH,R*2*LH);glow.push([sx,sy,R,l])}
+    if(lc.width&&lc.height){ctx.imageSmoothingEnabled=true;ctx.drawImage(lc,0,0,cv.width,cv.height);ctx.imageSmoothingEnabled=false}// the light layer is half size: soft light needs no detail
     ctx.globalCompositeOperation='lighter';
-    for(const [sx,sy,R,l] of glow){if(l===L[0]&&!S.up.lantern)continue;const g=ctx.createRadialGradient(sx,sy,0,sx,sy,R*.7);
+    if(!view.low)for(const [sx,sy,R,l] of glow){if(l===L[0]&&!S.up.lantern)continue;const g=ctx.createRadialGradient(sx,sy,0,sx,sy,R*.7);
       const c=l.f||l===L[0]?'255,140,50':'90,190,255';g.addColorStop(0,`rgba(${c},${.22*dk})`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;ctx.fillRect(sx-R,sy-R,R*2,R*2)}
     ctx.globalCompositeOperation='source-over';
     // glowing eyes in the dark
@@ -4742,7 +4766,7 @@ function render(){
   if(S.disK==='heat'||(S.dis&&S.dis.k==='heat')){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(255,140,40,${.1+.03*Math.sin(now*2)})`;ctx.fillRect(0,0,cv.width,cv.height)}// heatwave: a hot orange haze
   else if(S.disK==='storm'||(S.dis&&S.dis.k==='storm')){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(20,24,40,.22)`;ctx.fillRect(0,0,cv.width,cv.height)}// storm clouds darken everything
   if(S.screenFx){const sf=S.screenFx,sa=1-(now-sf.t0)/sf.life;if(sa<=0)S.screenFx=null;else{ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(${sf.col},${sf.a*Math.min(1,sa*1.5)})`;ctx.fillRect(0,0,cv.width,cv.height)}}// boss moments dim or tint the screen
-  {ctx.setTransform(1,0,0,1,0,0);const w=cv.width,h=cv.height;if(!render.vg||render.vw!==w||render.vh!==h){const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.42,w/2,h/2,Math.hypot(w,h)*.56);
+  if(!view.low){ctx.setTransform(1,0,0,1,0,0);const w=cv.width,h=cv.height;if(!render.vg||render.vw!==w||render.vh!==h){const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.42,w/2,h/2,Math.hypot(w,h)*.56);
     g.addColorStop(0,'rgba(10,6,20,0)');g.addColorStop(1,'rgba(10,6,20,.32)');render.vg=g;render.vw=w;render.vh=h}ctx.fillStyle=render.vg;ctx.fillRect(0,0,w,h)}// a soft dark edge around the screen
   ctx.setTransform(k,0,0,k,-Math.round(cam.x*k),-Math.round(cam.y*k));drawVfx(ctx,false,same);for(const q of plist())if(!q.dead&&same(q))playerFx(ctx,q);
   // a little arrow around you points to the altar of the biome you are in, until its guardian is beaten
@@ -4921,7 +4945,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
   })}
 
 // ----- client: apply what the host sends -----
-function applyTiles(d){if(!d)return;for(const [i,o,hp,g,tm] of d){S.o[i]=o;S.g[i]=g;if(hp)S.hp[i]=hp;if(o===19)S.tm[i]=tm===0?60:tm===1?20:0;else if(FRUIT[o])S.tm[i]=tm===3?30:0}
+function applyTiles(d){if(!d)return;for(const [i,o,hp,g,tm] of d){S.o[i]=o;if(S.g[i]!==g){S.g[i]=g;_gch.delete(S)}if(hp)S.hp[i]=hp;if(o===19)S.tm[i]=tm===0?60:tm===1?20:0;else if(FRUIT[o])S.tm[i]=tm===3?30:0}
   S.mmDirty=true;S.lightsDirty=true}
 function applyFx(list){for(const e of list){const k=e[0];
   if(k==='s')sfx(e[1],e[2],e[3]);else if(k==='p')puff(e[1],e[2],e[3],e[4],e[5],e[6],e[7],e[8]);else if(k==='t')ftext(e[1],e[2],e[3],e[4]);
@@ -5091,12 +5115,17 @@ setInterval(()=>{if(NET.host&&started&&document.hidden&&S){const t=performance.n
 // ---------- loop ----------
 function frame(t){
   const dt=Math.max(0,Math.min(.05,(t-last)/1000||0));last=t;// (closing a menu resets the clock; the next frame can start a hair earlier, so never step backwards)
-  if(S&&started){if(!paused){now+=dt;if(NET.client)clientUpdate(dt);else update(dt)}render();updateHud(dt);updateMusic()}// MP: clients don't simulate
+  if(S&&started){if(!paused){now+=dt;if(NET.client)clientUpdate(dt);else update(dt)}render();updateHud(dt);updateMusic();autoQuality(dt)}// MP: clients don't simulate
   requestAnimationFrame(frame);
 }
+// if the game keeps running slowly (under ~40 frames a second for 3 seconds), draw at a lower resolution; at the lowest, drop the extra glow too
+let QDPR=2,qSlow=0,qEma=1/60;
+function autoQuality(dt){if(paused||document.hidden||!dt)return;qEma+=(dt-qEma)*.05;
+  if(qEma>1/40){qSlow+=dt;if(qSlow>3){qSlow=0;qEma=1/60;const top=Math.min(QDPR,window.devicePixelRatio||1);
+    if(top>1){QDPR=Math.max(1,top-.5);resize()}else view.low=true}}else qSlow=Math.max(0,qSlow-dt)}
 function resize(){
-  const dpr=Math.min(2,window.devicePixelRatio||1),w=innerWidth,h=innerHeight;
-  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);lc.width=cv.width;lc.height=cv.height;
+  const dpr=Math.min(QDPR,window.devicePixelRatio||1),w=innerWidth,h=innerHeight;
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);lc.width=Math.ceil(cv.width/2);lc.height=Math.ceil(cv.height/2);
   view.w=w;view.h=h;view.dpr=dpr;view.scale=clamp(Math.min(w,h)/(T*15),.8,2.2);view.vw=w/view.scale;view.vh=h/view.scale;
 }
 addEventListener('resize',resize);resize();

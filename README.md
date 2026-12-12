@@ -101,6 +101,7 @@ Beat a guardian and its biome is **freed**: its monsters are no tougher than the
 ## Caves, fruit and horses
 
 - **Caves:** dark holes in rocky mounds. All four open in a ring around your camp, a short walk away (about 11 to 28 tiles), one in each direction. The two farthest ones are the richest. Walk into the hole to climb down, and walk into the shaft of daylight to climb back up.
+  - **Size:** every world rolls a size for each cave, from a tiny hollow with a single chest to a huge maze of tunnels with lots of chests and rich ore deep inside. Bigger maps (Versus and Collective) can have even bigger caves. The game tells you how big a cave is when you climb in.
   - **Ore:** the surface only has stone and coal. Iron, gold and crystal are found only in caves, along the tunnel walls, and the farther you go from the way out, the richer the ore. Ruby is in every cave. Cave ore slowly grows back.
   - **Monsters:** bats, zombies and skeletons live in caves day and night. The sun never reaches them.
   - **The surface while you're below:** night monsters and bosses only come for players on the surface. While you're down a cave, surface monsters head for your camp instead.
