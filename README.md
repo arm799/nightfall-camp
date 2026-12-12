@@ -122,6 +122,8 @@ Guardians each have their own look (Bramblejaw's thorn crown, the Druid's antler
 
 ## Villagers
 
+Villagers find their way around walls, lakes and forests instead of getting stuck. Workers run home and hide when a monster comes close (or to the campfire if they have no home), and stay away from that spot for a while. Anyone badly hurt goes home to rest and heal, and resting by the campfire heals too. Fighters go first for monsters chasing your workers or attacking the camp, finish off wounded ones, and spread out instead of all hitting the same monster. Archers step back from monsters that get too close.
+
 | Building | Who lives there | What they do |
 |---|---|---|
 | House (fits 2) | Logger, Farmer, Miner | Chop trees and feed the campfire, pick berries, mine stone and ore |

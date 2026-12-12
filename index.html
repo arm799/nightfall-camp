@@ -2933,22 +2933,42 @@ function vEat(v){
   for(const [k,f] of [['bread',30],['berries',12],['mushroom',9],['cherry',10],['pear',14],['orange',16],['fish',10],['meat',15],['beef',18],['pork',16],['bigfish',25],['cooked',40],['apple',14]])if(ownerRes(v)[k]>0){ownerRes(v)[k]--;v.food=Math.min(100,v.food+f);return}
   if(now-(S.hungryWarn||-99)>60){S.hungryWarn=now;toast('Your villagers are hungry! Keep food in your stores: berries, fish or meat.',3.5)}
 }
-// walk toward a point, sidestepping when blocked
+// path finding: a search over the tiles between a villager and where they want to go, so they walk around walls, lakes and
+// forests instead of bumping into them. Only a few searches run each frame, and only when the straight way is blocked.
+let _pathBudget=0,_pPrev=new Int32Array(0),_pQ=new Int32Array(0);
+function vPath(sx,sy,gx,gy){
+  const pad=18,x0=Math.max(0,Math.min(sx,gx)-pad),y0=Math.max(0,Math.min(sy,gy)-pad),x1=Math.min(W-1,Math.max(sx,gx)+pad),y1=Math.min(H-1,Math.max(sy,gy)+pad),bw=x1-x0+1,bh=y1-y0+1,n=bw*bh;
+  if(bw>110||bh>110)return null;if(_pPrev.length<n){_pPrev=new Int32Array(n);_pQ=new Int32Array(n)}_pPrev.fill(-2,0,n);
+  const L=S.cid[sy*W+sx],s=(sy-y0)*bw+(sx-x0);_pPrev[s]=-1;_pQ[0]=s;let h=0,t=1,goal=-1;
+  while(h<t){const c=_pQ[h++],cx=c%bw+x0,cy=(c/bw|0)+y0;if(Math.abs(cx-gx)<=1&&Math.abs(cy-gy)<=1){goal=c;break}
+    for(let k=0;k<4;k++){const nx=cx+(k===0?1:k===1?-1:0),ny=cy+(k===2?1:k===3?-1:0);if(nx<x0||ny<y0||nx>x1||ny>y1)continue;const nc=(ny-y0)*bw+(nx-x0);
+      if(_pPrev[nc]!==-2)continue;const ti=ny*W+nx;if(S.cid[ti]!==L||solidAt(nx,ny,'v'))continue;_pPrev[nc]=c;_pQ[t++]=nc}}
+  if(goal<0)return null;const out=[];for(let c=goal;c!==s;c=_pPrev[c])out.push((((c/bw|0)+y0)*W)+(c%bw+x0));return out.reverse()}
+// walk toward a point: straight if they can, along a found path when something is in the way, sidestepping as a last resort
 function vMove(v,tx,ty,dt){
   const dx=tx-v.x,dy=ty-v.y,d=Math.hypot(dx,dy);if(d<3){v.moving=false;return d}
-  let ax=dx/d,ay=dy/d;if(v.det>0){v.det-=dt;const a=Math.atan2(ay,ax)+v.dd*1.35;ax=Math.cos(a);ay=Math.sin(a)}
+  let mx=tx,my=ty;const gt=(ty/T|0)*W+(tx/T|0);
+  if(v.path){const g=v.pathGoal;if(Math.abs(g%W-gt%W)>2||Math.abs((g/W|0)-(gt/W|0))>2||now>v.pathEnd||v.pi>=v.path.length)v.path=null;// the goal moved, or the path is old: drop it
+    else{const w=tileXY(v.path[v.pi]);if(Math.hypot(w.x-v.x,w.y-v.y)<9){v.pi++;if(v.pi>=v.path.length)v.path=null}if(v.path){const w2=tileXY(v.path[v.pi]);mx=w2.x;my=w2.y}}}
+  const ex=mx-v.x,ey=my-v.y,ed=Math.hypot(ex,ey)||1;let ax=ex/ed,ay=ey/ed;if(v.det>0&&!v.path){v.det-=dt;const a=Math.atan2(ay,ax)+v.dd*1.35;ax=Math.cos(a);ay=Math.sin(a)}
   // (if something grew or was built right where they stand, let them walk out of it instead of being stuck forever)
-  const spd=ROLES[v.role].spd*(v.horse?1.9:1),res=moveEntity(v,ax*spd*dt,ay*spd*dt,hitTile(v.x,v.y,v.r,'v')!==-1,'v');
+  const spd=ROLES[v.role].spd*(v.horse?1.9:1)*(v.flee>now?1.15:1),res=moveEntity(v,ax*spd*dt,ay*spd*dt,hitTile(v.x,v.y,v.r,'v')!==-1,'v');
   v.moving=true;v.walk+=dt*12;if(Math.abs(ax)>.2)v.face=ax>0?1:-1;
-  if(res.blocked&&v.det<=0){v.det=rand(.4,.9);v.dd=Math.random()<.5?-1:1}
+  if(res.blocked){
+    if(!v.path&&_pathBudget>0&&now>(v.pathCool||0)&&d>T*.8){_pathBudget--;v.pathCool=now+1.2;let stx=v.x/T|0,sty=v.y/T|0;
+      if(solidAt(stx,sty,"v")){let bd=1e9,b=null;for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const nx=stx+ox,ny=sty+oy;if(solidAt(nx,ny,"v"))continue;const dd=Math.hypot(nx*T+16-v.x,ny*T+16-v.y);if(dd<bd){bd=dd;b=[nx,ny]}}if(b){stx=b[0];sty=b[1]}}// standing half in a tree: start from the open tile they are really on
+      const p=vPath(stx,sty,tx/T|0,ty/T|0);if(p)p.unshift(sty*W+stx);
+      if(p&&p.length){v.path=p;v.pi=0;v.pathGoal=gt;v.pathEnd=now+4+p.length*.5;v.det=0}}
+    if(!v.path&&v.det<=0){v.det=rand(.4,.9);v.dd=Math.random()<.5?-1:1}}
   return d;
 }
 // nearest tile around the villager's home that passes the test (and nobody else is working on)
 function vFind(v,test,R){
   const h=v.home>=0?v.home:S.fireIdx,hx=h%W,hy=h/W|0,vx=v.x/T|0,vy=v.y/T|0;let best=-1,bd=1e9;
   const taken=new Set();for(const o of S.vill)if(o!==v&&o.tgt>=0)taken.add(o.tgt);
+  const av=v.avoid&&now<v.avoid.t?v.avoid:null;// stay away from where a monster scared them lately
   for(let y=Math.max(0,hy-R);y<=Math.min(H-1,hy+R);y++)for(let x=Math.max(0,hx-R);x<=Math.min(W-1,hx+R);x++){const i=y*W+x;
-    if(taken.has(i)||i===v.skip||S.cid[i]||!test(i))continue;const d=(x-vx)**2+(y-vy)**2;if(d<bd){bd=d;best=i}}
+    if(taken.has(i)||i===v.skip||S.cid[i]||(av&&(x-av.x)**2+(y-av.y)**2<36)||!test(i))continue;const d=(x-vx)**2+(y-vy)**2;if(d<bd){bd=d;best=i}}
   return best;
 }
 const tileXY=i=>({x:(i%W)*T+16,y:(i/W|0)*T+16});
@@ -2970,8 +2990,16 @@ function vWorkAt(v,dt,every,work){
   if(d>v.r+22){vMove(v,c.x,c.y,dt);v.stuck+=dt;if(v.stuck>12){v.skip=v.tgt;v.tgt=-1;v.stuck=0}return}
   v.moving=false;v.face=c.x>v.x?1:-1;v.stuck=0;v.t-=dt;if(v.t<=0){v.t=every;v.swing=.18;work(c)}
 }
+// the nearest monster (or enemy) that could hurt this villager, looked up a few times a second instead of every frame
+const FIGHTERS={soldier:1,knight:1,archer:1};
+function vThreat(v,dt){v.thrT=(v.thrT||0)-dt;if(v.thrT>0)return v.threat&&!v.threat.dead?v.threat:null;v.thrT=.3+Math.random()*.15;v.threat=null;
+  const L=layerOf(v);let bd=5*T;for(const m of S.mons){if(m.dead||m.ally||m.under||layerOf(m)!==L)continue;const dx=m.x-v.x;if(dx>bd||dx<-bd)continue;const d=Math.hypot(dx,m.y-v.y);if(d<bd){bd=d;v.threat=m}}
+  if(S.pvp&&!v.threat){const e=foeNear(vTeam(v),v.x,v.y,4*T);if(e)v.threat=e}return v.threat}
 function updateVillagers(dt){
-  if(!S.vill.length||dt<=0||S.over)return;const night=isNight(),p=S.player;
+  if(!S.vill.length||dt<=0||S.over)return;const night=isNight(),p=S.player;_pathBudget=4;
+  // fighters share out the work: who is already fighting what, and which workers are running from something
+  const foeN=new Map(),scared=[];for(const o of S.vill){if(o.dead)continue;if(o.foe&&!o.foe.dead)foeN.set(o.foe,(foeN.get(o.foe)||0)+1);if(o.flee>now&&!FIGHTERS[o.role]&&o.threat)scared.push(o.threat)}
+  const fxy=tileXY(S.fireIdx),cR=campR();
   for(const v of S.vill){if(v.dead)continue;if(shipStep(v,dt))continue;const R=ROLES[v.role];v.atk-=dt;v.flash-=dt;v.swing-=dt;v.idle=false;v.fishing=false;
     // lost their house? find another with room
     const fits=h=>HOMES[S.o[h]]&&HOMES[S.o[h]].roles.includes(v.role);
@@ -2981,9 +3009,16 @@ function updateVillagers(dt){
     v.food=Math.max(0,v.food-dt*.22);if(v.food<45)vEat(v);
     if(v.food<=0){v.hp-=dt*.8;if(v.hp<=0){v.dead=true;toast('Your '+R.name.toLowerCase()+' starved!',3);continue}}
     if(v.inside&&v.food>20)v.hp=Math.min(v.max,v.hp+dt*4);
+    const th=vThreat(v,dt);
+    if(!v.inside&&!th&&v.food>20&&v.hp<v.max&&Math.hypot(v.x-fxy.x,v.y-fxy.y)<cR*.6)v.hp=Math.min(v.max,v.hp+dt*2);// resting by the campfire heals too
     // bedtime: everyone sleeps at night except soldiers, who sleep by day
     // non-soldiers head home a little before dark so they are safe when monsters come
     const bed=v.raidOn||v.holdAt?false:v.role==='soldier'||v.role==='knight'?(!night&&!S.vs&&S.order==='follow'):v.role==='archer'?(!night&&!S.vs):(S.time>=.54&&S.time<.93);// Versus: the army never sleeps
+    // badly hurt fighters fall back home to heal, then come back out
+    if(FIGHTERS[v.role]&&!v.perch&&v.home>=0){
+      if(v.inside&&v.restT>now&&v.hp<v.max*.85&&!bed)continue;
+      if(!v.inside&&v.hp<v.max*.3&&!bed){const d=doorOf(v.home);v.foe=null;if(!(v.flee>now))ftext(v.x,v.y-30,'Falling back!','#7ce88c');v.flee=now+1;
+        if(vMove(v,d.x,d.y-6,dt)<T*.9){vDismount(v);v.inside=true;v.restT=now+25;v.x=d.x;v.y=d.y;v.tgt=-1;v.goal=null}continue}}
     if(v.role==='archer'&&(v.holdAt||((ordOf(vTeam(v))==='defend'||ordOf(vTeam(v))==='regroup')&&guardPoint(vTeam(v))))){v.perch=false;v.inside=false;if(v.horse)vDismount(v);const c=v.holdAt||guardPoint(vTeam(v));// the horn calls archers too
       if(Math.hypot(c.x-v.x,c.y-v.y)>2.5*T)vMove(v,c.x+T*(v.seed%2?1:-1),c.y,dt);else v.moving=false;archerShoot(v,dt);continue}
     if(v.role==='archer'&&(vsAttack(v)||(v.raidOn&&enemyBots().length))){v.perch=false;v.inside=false;if(v.horse)vDismount(v);const c=tileXY(foeFireIdx(vTeam(v),v.x,v.y)),dd=Math.hypot(c.x-v.x,c.y-v.y);// archers march with the army
@@ -3003,6 +3038,14 @@ function updateVillagers(dt){
         if(vMove(v,d.x,d.y-6,dt)<T*.9||v.homeT>16){if(carried(v))vDeposit(v);vDismount(v);v.inside=true;v.tgt=-1;v.goal=null;v.bob=null;v.homeT=0;v.x=d.x;v.y=d.y}}
       else vWander(v,dt);
       continue}
+    // workers run from monsters: home if they have one (and hide inside until it's safe), otherwise to the campfire. Badly hurt ones go rest.
+    if(!FIGHTERS[v.role]){
+      if(v.inside&&(v.hideT>now||(th&&Math.hypot(th.x-v.x,th.y-v.y)<6*T)||(v.restT>now&&v.hp<v.max*.9)))continue;
+      if(!v.inside&&(th||v.hp<v.max*.35)){if(th&&!(v.flee>now))ftext(v.x,v.y-30,'Run!','#ffae4a');if(th){v.flee=now+2.5;v.avoid={x:th.x/T,y:th.y/T,t:now+40}}v.tgt=-1;
+        const safe=v.home>=0?doorOf(v.home):{x:fxy.x,y:fxy.y+T},dd=vMove(v,safe.x,safe.y-(v.home>=0?6:0),dt);
+        if(v.home>=0&&dd<T*.9){v.inside=true;v.hideT=now+5;v.restT=now+30;v.x=safe.x;v.y=safe.y;v.goal=null;if(carried(v))vDeposit(v)}
+        else if(v.home<0&&dd<T*1.5&&!th)v.moving=false;
+        continue}}
     if(v.inside){v.inside=false;const d=doorOf(v.home);v.x=d.x;v.y=d.y;v.mode='work';v.goal=null}
     // bring things home (loggers bring wood to the campfire)
     if(v.mode==='deposit'){const f=tileXY(S.fireIdx),dest=v.role==='logger'&&S.o[S.fireIdx]===7&&!S.pvp?{x:f.x,y:f.y+T}:v.home>=0?doorOf(v.home):{x:f.x,y:f.y+T};
@@ -3030,7 +3073,14 @@ function updateVillagers(dt){
       const vt=vTeam(v),gb=v.holdAt||guardPoint(vt);if(!gb&&vGrabHorse(v,dt))continue;
       // fight the nearest monster that is near you (or the banner they guard) or near the soldier
       const pn=gb||nearestMate(v)||tileXY(teamFire(vTeam(v)));// MP: guard whichever player is closest
-      let best=null,bd=10*T;for(const m of S.mons){if(m.dead||m.ally)continue;const d=Math.min(Math.hypot(m.x-v.x,m.y-v.y),Math.hypot(m.x-pn.x,m.y-pn.y));if(d<bd){bd=d;best=m}}
+      // pick a target with some sense: close ones first, but also whatever is chasing a worker or at the campfire, finish off wounded
+      // monsters, and spread out instead of everyone piling onto the same one
+      let best=null,bs=1e9;const L=layerOf(v),cur=v.foe&&!v.foe.dead?v.foe:null;if(cur)foeN.set(cur,(foeN.get(cur)||1)-1);
+      for(const m of S.mons){if(m.dead||m.ally||m.under||layerOf(m)!==L)continue;const dv=Math.hypot(m.x-v.x,m.y-v.y),dp=Math.hypot(m.x-pn.x,m.y-pn.y),df=Math.hypot(m.x-fxy.x,m.y-fxy.y);
+        const chasing=scared.includes(m),atCamp=df<cR&&!gb;if(Math.min(dv,dp)>=10*T&&!chasing&&!atCamp)continue;
+        const sc=Math.min(dv,dp+T)-(chasing?3*T:0)-(atCamp?1.5*T:0)-(m.hp<m.max*.35?1.5*T:0)+(foeN.get(m)||0)*1.3*T-(m===cur?.6*T:0);
+        if(sc<bs){bs=sc;best=m}}
+      v.foe=best;if(best)foeN.set(best,(foeN.get(best)||0)+1);
       if(S.pvp){const e=foeNear(vt,v.x,v.y,8*T)||foeNear(vt,pn.x,pn.y,8*T);if(e&&(!best||Math.hypot(e.x-v.x,e.y-v.y)<Math.hypot(best.x-v.x,best.y-v.y)))best=e}// PvP: enemy players and villagers too
       if(best){const d=Math.hypot(best.x-v.x,best.y-v.y);v.face=best.x>v.x?1:-1;
         if(d>(best.r||9)+v.r+(best.type?14:22))vMove(v,best.x,best.y,dt);
@@ -3056,6 +3106,8 @@ function vDismount(v){const a=v.horse;v.horseTgt=null;if(!a)return;v.horse=null;
 const homeName=role=>role==='knight'?'Training Yard':role==='naturalist'?'Naturalist Hut':role==='breeder'?'stable':role==='soldier'?'barracks':role==='archer'?'watch tower':'house';
 // archers fire arrows at the nearest monster in range (9 tiles)
 function archerShoot(v,dt){
+  if(!v.perch&&dt>0){const th=vThreat(v,0);if(th&&Math.hypot(th.x-v.x,th.y-v.y)<2.3*T){// too close: back away while still shooting
+    const a=Math.atan2(v.y-th.y,v.x-th.x),s=ROLES[v.role].spd*(v.horse?1.9:1)*dt;moveEntity(v,Math.cos(a)*s,Math.sin(a)*s,false,'v');v.moving=true;v.walk+=dt*12}}
   if(v.atk>0)return;const L=layerOf(v);let best=null,bd=9*T;if(S.pvp){best=foeNear(vTeam(v),v.x,v.perch?v.y-52:v.y,9*T);if(best&&layerOf(best)!==L)best=null}else
   for(const m of S.mons){if(m.dead||m.ally||layerOf(m)!==L)continue;const d=Math.hypot(m.x-v.x,m.y-(v.perch?v.y-52:v.y));if(d<bd){bd=d;best=m}}
   if(!best){v.atk=.25;return}
