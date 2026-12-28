@@ -831,6 +831,13 @@ function vnoise(x,y,s){const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;c
 function fbm(x,y,s){let t=0,amp=1,f=1,n=0;for(let o=0;o<4;o++){t+=vnoise(x*f,y*f,s+o*17)*amp;n+=amp;amp*=.5;f*=2}return t/n}
 
 // ---------- world ----------
+// a good place to start: a patch of rock (with some coal) and a stand of small trees a few steps from campfire (cx,cy). av = tiles to keep clear (the cave mouth)
+function starterPatch(g,o,cx,cy,av,rnd){const ca=av>=0?Math.atan2((av/W|0)-cy,av%W-cx):rnd()*TAU,ax=av>=0?av%W:-99,ay=av>=0?av/W|0:-99;
+  const put=(ang,dist,spread,list)=>{for(let t=0,n=0;t<3000&&n<list.length;t++){const a=ang+(rnd()-.5)*(t>600?TAU:.5),d=dist+(t>600?rnd()*4:0),r=rnd()*spread,b=rnd()*TAU,x=Math.round(cx+Math.cos(a)*d+Math.cos(b)*r),y=Math.round(cy+Math.sin(a)*d+Math.sin(b)*r),i=y*W+x;
+    if(g[i]<1||g[i]>4||(o[i]&&o[i]!==4&&o[i]!==5&&o[i]!==53)||Math.hypot(x-cx,y-cy)<4.6||Math.hypot(x-ax,y-ay)<2.6)continue;o[i]=list[n++]}};
+  put(ca+1.05,6.3,1.8,[2,2,2,20,2,2,20,2,2,2]);put(ca-1.1,6.6,2.4,[29,29,29,30,29,29,30,29,29,30,29,29]);
+  // an open path from the fire to the cave mouth
+  if(av>=0)for(let s=0,tx=ax,ty=ay+1;s<=40;s++){const f=s/40,x=Math.round(tx+(cx-tx)*f),y=Math.round(ty+(cy+1-ty)*f);for(const i of [y*W+x,y*W+x+1]){if(i===av||o[i]===7||o[i]===43)continue;if(g[i]===0)g[i]=2;if(TREES[o[i]]||OBJHP[o[i]]||PICK_REQ[o[i]])o[i]=0}}}
 function genWorld(seed){
   const N=W*H, g=new Uint8Array(N), o=new Uint8Array(N), hp=new Float32Array(N), ex=new Uint8Array(N);
   const cx=W/2, cy=H/2,sc=W/300; let land=0;// sc: bigger maps scale everything up
@@ -945,8 +952,8 @@ function genWorld(seed){
         x=Math.round(s.x+Math.cos(a)*d),y=Math.round(s.y+Math.sin(a)*d);if(x<4||y<4||x>=W-4||y>=H-4||inPocket(x,y,4))continue;let ok=true;
         for(let dy=-2;dy<=2&&ok;dy++)for(let dx=-2;dx<=2;dx++){const j=(y+dy)*W+x+dx;if(g[j]<2||g[j]>4||o[j]===23||o[j]===7||o[j]===43||EB[o[j]]){ok=false;break}}
         if(ok&&!lairs.some(l=>Math.hypot(l.tx-x,l.ty-y)<12))return [x,y]}return null};
-    // all four caves open in a ring around your camp, one in each direction, a short walk away
-    const ca0=rnd()*TAU,plan=[[0,11,16],[0,14,20],[0,17,24],[0,20,28]].map((p,k)=>p.concat([ca0+k*TAU/4]));
+    // the first cave opens right beside your camp, the other three in a ring around it, one in each direction
+    const ca0=rnd()*TAU,plan=[[0,5.6,7],[0,14,20],[0,17,24],[0,20,28]].map((p,k)=>p.concat([ca0+k*TAU/4]));
     for(let k=0;k<CAVE_N;k++){const R=CAVE_RECT(k),[si,a,b,an]=plan[k],e=entSpot(si,a,b,an)||entSpot(0,10,40);if(!e)continue;
       // a rocky mound around the hole, with the tile below it left open
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const j=(e[1]+dy)*W+e[0]+dx;o[j]=0;if(dy<1&&(dx||dy))g[j]=4}
@@ -979,6 +986,7 @@ function genWorld(seed){
       for(let n=0,t=0,nc=Math.max(1,Math.round(2*ar)),cd=Math.min(12,CS*.3);n<nc&&t<3000*nc;t++){const x=R.x+2+(rnd()*(CAVE_SZ[k]-4)|0),y=R.y+2+(rnd()*(CAVE_SZ[k]-4)|0),j=y*W+x;
         if(g[j]===7&&o[j]===0&&Math.hypot(x-sx,y-sy)>cd){o[j]=6;n++}}
       caves.push({k:k+1,entrance:ei,exit:xi,isl:si,size:CS})}}
+  starterPatch(g,o,cx,cy,caves.length&&caves[0].k===1?caves[0].entrance:-1,mulberry(seed^0x57a7));
   for(let i=0;i<N;i++)if(OBJHP[o[i]])hp[i]=OBJHP[o[i]];
   for(const l of lairs){hp[l.i]=LAIR_HP;for(const j of l.bld)hp[j]=EB[o[j]].hp}
   // guardian altars: one in each biome, well inside it, with a clear arena around it (own random stream, so the rest of the world stays the same)
@@ -2286,6 +2294,16 @@ function rebuildMinimap(){
     d[j]=cm?(c[0]+255)/2:c[0];d[j+1]=cm?(c[1]+190)/2:c[1];d[j+2]=cm?(c[2]+90)/2:c[2];d[j+3]=255}
   mbctx.putImageData(mmImg,0,0);S.mmDirty=false;
 }
+// where the enemy is: a big red arrow around you points to the nearest enemy camp (with how far, in steps), and small ones at the
+// edge of the screen point to enemies close by that you can't see yet
+function drawFoeArrows(){const q=me();if(q.dead||S.over)return;const L=layerOf(q),tri=(x,y,a,s,col)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(s,s);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-5,-7);ctx.lineTo(-1,0);ctx.lineTo(-5,7);ctx.closePath();ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=1.2;ctx.stroke();ctx.restore()};
+  ctx.save();if(S.vs&&!L){const i=botIdx();if(i>=0){const c=tileXY(i),d=Math.hypot(c.x-q.x,c.y-q.y);if(d>9*T){const a=Math.atan2(c.y-q.y,c.x-q.x),x=q.x+Math.cos(a)*70,y=q.y-6+Math.sin(a)*70;
+      ctx.globalAlpha=.9;tri(x,y,a,1.35,'#ff3a2e');const t='Enemy '+Math.round(d/T),tx=q.x+Math.cos(a)*98,ty=q.y-2+Math.sin(a)*90;ctx.font='600 11px "Pixelify Sans", monospace';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(t,tx+1,ty+1);ctx.fillStyle='#ffb0a8';ctx.fillText(t,tx,ty)}}}
+  const x0=S.cam.x,y0=S.cam.y,x1=x0+view.vw,y1=y0+view.vh,near=[];
+  for(const m of S.mons){if(m.dead||m.ally||m.worker||m.type==='botworker'||Math.abs(m.x-q.x)>32*T||Math.abs(m.y-q.y)>32*T||(m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1)||layerOf(m)!==L)continue;near.push([Math.hypot(m.x-q.x,m.y-q.y),m])}
+  near.sort((a,b)=>a[0]-b[0]);const cx=(x0+x1)/2,cy=(y0+y1)/2,hw=view.vw/2-16,hh=view.vh/2-16;
+  for(const [d,m] of near.slice(0,5)){const dx=m.x-cx,dy=m.y-cy,s=Math.min(hw/(Math.abs(dx)||1),hh/(Math.abs(dy)||1));ctx.globalAlpha=Math.max(.35,1-d/(40*T));tri(cx+dx*s,cy+dy*s,Math.atan2(dy,dx),m.type==='boss'?1.5:.9,'#e0483e')}
+  ctx.restore()}
 function drawMinimap(){
   // in a cave the map zooms in on that cave
   const VL=layerOf(me()),R=VL?CAVE_RECT(VL-1):null,ox=R?R.x*T:0,oy=R?R.y*T:0,k=180/((R?CAVE_SZ[VL-1]:W)*T);
@@ -2294,7 +2312,7 @@ function drawMinimap(){
   if(!R&&darkness(S.time)>.3){mctx.fillStyle='rgba(8,10,30,.35)';mctx.fillRect(0,0,180,180)}
   const dot=(x,y,s)=>mctx.fillRect((x-ox)*k-s/2,(y-oy)*k-s/2,s,s);
   mctx.strokeStyle='rgba(239,232,214,.5)';mctx.lineWidth=1;mctx.strokeRect((S.cam.x-ox)*k,(S.cam.y-oy)*k,view.vw*k,view.vh*k);
-  {const mp=me(),seen=m=>!S.vs||m.ally||Math.hypot(m.x-mp.x,m.y-mp.y)<22*T;// Versus: enemies only show when they are near you
+  {const mp=me(),seen=m=>!S.coll||m.ally||Math.hypot(m.x-mp.x,m.y-mp.y)<60*T;// enemies show anywhere (Collective has hundreds: only those within 60 tiles)
     for(const m of S.mons)if(layerOf(m)===VL&&seen(m)){mctx.fillStyle=m.ally?'#4a8aff':'#e0483e';dot(m.x,m.y,3)}}
   mctx.fillStyle='#d68aff';for(const m of S.mons)if(m.type==='boss'&&layerOf(m)===VL)dot(m.x,m.y,6);
   // guardian altars you have found: a purple diamond, gold once freed
@@ -2303,8 +2321,10 @@ function drawMinimap(){
     mctx.fillStyle=fr?'#ffe05a':'#c060ff';mctx.beginPath();mctx.moveTo(x,y-s);mctx.lineTo(x+s,y);mctx.lineTo(x,y+s);mctx.lineTo(x-s,y);mctx.fill()}
   // MP: other players as colored dots, you in white
   if(NET.on)for(const q of plist())if(q!==me()&&!q.dead&&layerOf(q)===VL&&(!S.pvp||teamOf(q)===teamOf(me())||Math.hypot(q.x-me().x,q.y-me().y)<22*T)){mctx.fillStyle=S.pvp?TEAM_COLS[teamOf(q)]:q.col;dot(q.x,q.y,4)}
-  // enemy camps are NOT shown: you have to find them. Ally bot camps show as blue dots.
-  if(!S.pvp)for(const b of botInfo()){if(!b.alive||b.team)continue;mctx.fillStyle='#4a8aff';dot((b.i%W)*T+16,(b.i/W|0)*T+16,5)}
+  // every camp is on the map: enemies red, allies blue, and a pulsing ring on the nearest enemy
+  if(!VL){const ni=botIdx(),cd=(i,foe)=>{const x=(i%W)*T+16,y=(i/W|0)*T+16,s=S.coll?4:6;mctx.fillStyle='#000';dot(x,y,s+2);mctx.fillStyle=foe?'#ff3a2e':'#4a8aff';dot(x,y,s)};
+    if(!S.pvp)for(const b of S.bots||S.botsC||[])if(b.alive)cd(b.i,S.bots?foeP(b):b.foe);
+    if(ni>=0){if(S.pvp)cd(ni,true);const c=tileXY(ni);mctx.strokeStyle='#ff3a2e';mctx.lineWidth=1.5;mctx.beginPath();mctx.arc(c.x*k,c.y*k,6+2*Math.sin(now*4),0,TAU);mctx.stroke()}}
   mctx.fillStyle='#fff';dot(me().x,me().y,4);
 }
 
@@ -3522,6 +3542,11 @@ function setupPvp(){const f=S.fireIdx,fx=f%W,fy=f/W|0,sc=W/300;let best=-1,bs=-1
     const B=BIOMES[bioAt(x*T,y*T)]||{},sco=-Math.abs(d-90*sc)+Math.random()*10-(B.danger||0)*6;if(sco>bs){bs=sco;best=y*W+x}}
   if(best<0)best=f+40;const cx=best%W,cy=best/W|0;
   for(let yy=cy-6;yy<=cy+6;yy++)for(let xx=cx-6;xx<=cx+6;xx++){const i=yy*W+xx;if(Math.hypot(xx-cx,yy-cy)<=6.3&&S.o[i]&&S.o[i]!==44&&S.o[i]!==43)S.o[i]=0}
+  // fair start: Red gets a cave of its own (the farthest one moves its way in next to Red's fire), rock and trees too
+  const C=(S.caves||[]).find(c=>c.k===4);let ent=-1;if(C){for(let t=0;t<4000&&ent<0;t++){const a=Math.random()*TAU,d=5.6+Math.random()*(t>1500?6:1.4),x=Math.round(cx+Math.cos(a)*d),y=Math.round(cy+Math.sin(a)*d);if(x<4||y<4||x>=W-4||y>=H-4)continue;let ok=true;
+      for(let yy=y-2;yy<=y+2&&ok;yy++)for(let xx=x-2;xx<=x+2;xx++){const i=yy*W+xx;if(S.g[i]<1||S.g[i]>4||S.cid[i]||[7,23,43,44,59].includes(S.o[i])||EB[S.o[i]]){ok=false;break}}if(ok)ent=y*W+x}
+    if(ent>=0){const old=C.entrance;S.o[old]=0;delete S.clinks[old];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const j=ent+dy*W+dx;S.o[j]=0;if(dy<1&&(dx||dy))S.g[j]=4}S.o[ent]=43;S.clinks[ent]=C.exit;S.clinks[C.exit]=ent;C.entrance=ent}}
+  starterPatch(S.g,S.o,cx,cy,ent,Math.random);for(let yy=cy-14;yy<=cy+14;yy++)for(let xx=cx-14;xx<=cx+14;xx++){const i=yy*W+xx;if(OBJHP[S.o[i]])S.hp[i]=OBJHP[S.o[i]]}
   S.o[best]=7;S.fire2=best;S.camp=null;S.mmDirty=true;S.lightsDirty=true}
 function placeTeams(){for(const q of plist())if(teamOf(q)===1){const c=tileXY(S.fire2),k=q.k||0;q.x=c.x+((k>>1)%2?1.5:-1.5)*T;q.y=c.y+2.5*T}}
 // The bot plays like you do: it starts with nothing but its campfire and two workers. Workers chop trees and mine
@@ -3616,7 +3641,7 @@ function workerAI(m,D,dt){const b=m.bot,E=BOT_ECON[S.vs];if(!b||!b.alive){m.dead
     if(threat)m.fleeT=3}if(m.fleeT>0){m.fleeT-=dt;go(b.x,b.y+T);return}}
   // boxed in by trees or rocks: cut a way through
   if(m.clr>=0){const c=tileXY(m.clr);if(!BOT_LOOT(S.o[m.clr])||Math.hypot(c.x-m.x,c.y-m.y)>2.2*T)m.clr=-1;else{if(m.atk>0)return;m.atk=.8;m.swing=.25;S.hp[m.clr]-=1;S.tileHit={i:m.clr,t:.2};const tr=TREES[S.o[m.clr]];if(tr&&(!(m.carry>0)||m.cargo==='wood'&&m.carry<8)){m.cargo='wood';m.carry=(m.carry||0)+E.gather*2}puff(c.x,c.y,tr?'#6b4428':'#9ea3ab',3,60,180,3,.3);
-    if(S.hp[m.clr]<=0){const o=S.o[m.clr];S.o[m.clr]=0;S.mmDirty=true;if(tr)addGhg(GHG.tree*.3);if(o===3||o===39)S.lightsDirty=true;m.clr=-1}return}}
+    if(S.hp[m.clr]<=0){const o=S.o[m.clr];S.o[m.clr]=0;S.mmDirty=true;if(tr)addGhg(GHG.tree*(S.coll?.008:.3));if(o===3||o===39)S.lightsDirty=true;m.clr=-1}return}}
   if(m.carry>=8||(m.carry>0&&m.home)){m.home=true;if(go(b.x,b.y+T)<1.6*T){b.res[m.cargo]=(b.res[m.cargo]||0)+m.carry;m.carry=0;m.home=false;m.tgt=-1}return}
   if(m.tgt===undefined||m.tgt<0||!BOT_LOOT(S.o[m.tgt])){m.tgt=-1;m.findT=(m.findT||0)-dt;if(m.findT>0){go(b.x+Math.cos(now+m.seed)*2*T,b.y+Math.sin(now+m.seed)*2*T);return}m.findT=2;
     const bx=b.x/T|0,by=b.y/T|0,taken=new Set(S.mons.filter(o=>o.worker&&o!==m).map(o=>o.tgt));let bd=1e9;
@@ -3627,7 +3652,7 @@ function workerAI(m,D,dt){const b=m.bot,E=BOT_ECON[S.vs];if(!b||!b.alive){m.dead
   const c=tileXY(m.tgt);if(go(c.x,c.y)>m.r+24)return;
   if(m.atk>0)return;m.atk=1.1;m.swing=.25;const o=S.o[m.tgt],k=BOT_LOOT(o);if(!k){m.tgt=-1;return}
   if(m.cargo&&m.cargo!==k&&m.carry>0){m.home=true;return}m.cargo=k;m.carry+=2*E.gather*(D.chief?2.5:1);S.hp[m.tgt]-=1;S.tileHit={i:m.tgt,t:.2};sfx(TREES[o]?'chop':'mine',c.x,c.y);puff(c.x,c.y,TREES[o]?'#6b4428':'#9ea3ab',3,60,180,3,.3);
-  if(S.hp[m.tgt]<=0){S.o[m.tgt]=0;S.mmDirty=true;if(TREES[o])addGhg(GHG.tree*.3);if(o===3||o===39)S.lightsDirty=true;m.tgt=-1}}
+  if(S.hp[m.tgt]<=0){S.o[m.tgt]=0;S.mmDirty=true;if(TREES[o])addGhg(GHG.tree*(S.coll?.008:.3));if(o===3||o===39)S.lightsDirty=true;m.tgt=-1}}
 // a bot's brain: every couple of seconds, spend loot on the next thing it needs
 function botThink(b){const B=BOTS[S.vs],E=BOT_ECON[S.vs],r=b.res,can=c=>{for(const k in c)if((r[k]||0)<c[k])return false;return true},pay=c=>{for(const k in c)r[k]-=c[k]};
   const put=(i,o)=>{S.o[i]=o;S.hp[i]=(BY_OB[o]||EB[o]).hp;S.tm[i]=rand(0,2);S.tt[i]=b.team+1;S.botTiles.add(i);S.mmDirty=true;S.lightsDirty=true;/* the same buildings you build */const c=tileXY(i);puff(c.x,c.y,'#c9b38a',8,70,150,3,.5);sfx('build',c.x,c.y)};
@@ -4295,15 +4320,15 @@ let MODE=MODES.medium;
 MODES.versus={name:'Versus',hp:.45,dmg:.4,spd:.9,cap:.3,every:2.6,food:.7,fuel:.6,boss:.4};
 const vsType=t=>t==='versus'||t==='collective';
 const GAME_TYPES=['survival','peaceful','versus','collective'],GAME={type:'survival',bot:'medium',size:1};
-const botIdx=()=>{if(S.pvp)return S.fire2>=0&&S.o[teamFire(1-teamOf(me()))]===7?teamFire(1-teamOf(me())):-1;const p=me();let bi=-1,bd=1e18;for(const b of botInfo()){if(!b.foe||!b.alive)continue;const c=tileXY(b.i),d=Math.hypot(c.x-p.x,c.y-p.y);if(d<bd){bd=d;bi=b.i}}return bi};
+const botIdx=()=>{if(S.pvp)return S.fire2>=0&&S.o[teamFire(1-teamOf(me()))]===7?teamFire(1-teamOf(me())):-1;const p=me();let bi=-1,bd=1e18;for(const b of S.bots||S.botsC||[]){if(!b.alive||!(S.bots?foeP(b):b.foe))continue;const c=tileXY(b.i),d=Math.hypot(c.x-p.x,c.y-p.y);if(d<bd){bd=d;bi=b.i}}return bi};
 const ebAlly=i=>{if(!S||!S.vs||S.pvp)return false;const x=i%W,y=i/W|0;for(const b of (S.bots||S.botsC||[]))if(Math.abs(b.i%W-x)<8&&Math.abs((b.i/W|0)-y)<8)return S.bots?!foeP(b):!b.foe;return false};// is this bot building in an ally camp?
 function botInfo(){if(S.bots)return S.bots.map(b=>({i:b.i,team:b.team,foe:foeP(b),offer:b.offer>now,name:b.name,hp:b.alive?Math.max(0,S.hp[b.i]):0,gear:b.gear,workers:S.mons.filter(m=>m.bot===b&&m.worker&&!m.dead).length,army:S.mons.filter(m=>m.bot===b&&m.guard&&!m.dead).length,wave:b.wave,alive:b.alive}));return S.botsC||[]}
 function gameIntro(){
   if(GAME.type==='collective')return 'Collective! '+COLL_N+' '+BOTS[S&&S.vs?S.vs:'medium'].name+' clans live on this huge island, and every clan fights every other. Make alliances (press L), raid your neighbours, and be the last campfire standing.';
   if(GAME.type==='peaceful')return 'Peaceful mode. No monsters: explore, build, and summon the guardians when you are ready.';
-  if(GAME.type==='versus'&&GAME.bot==='pvp')return 'Player vs player! You are on the '+TEAM_NAMES[S&&me()?teamOf(me()):0]+' team. Find the '+TEAM_NAMES[1-(S&&me()?teamOf(me()):0)]+' camp somewhere on this big island and burn its campfire.';
-  if(GAME.type==='versus'&&GAME.size>1)return GAME.size+'v'+GAME.size+' against '+BOTS[GAME.bot].name+' bots! You and your team (friends who joined, plus ally bots in blue) vs '+GAME.size+' enemy bots hidden somewhere on the island. Find them, and burn every red campfire to win.';
-  if(GAME.type==='versus')return 'Versus a '+BOTS[GAME.bot].name+' bot. Its camp is hidden somewhere on this big island: find it, build an army, and burn its campfire. Its raiders come for yours!';
+  if(GAME.type==='versus'&&GAME.bot==='pvp')return 'Player vs player! You are on the '+TEAM_NAMES[S&&me()?teamOf(me()):0]+' team. The red arrow points to the '+TEAM_NAMES[1-(S&&me()?teamOf(me()):0)]+' camp: go and burn its campfire.';
+  if(GAME.type==='versus'&&GAME.size>1)return GAME.size+'v'+GAME.size+' against '+BOTS[GAME.bot].name+' bots! You and your team (friends who joined, plus ally bots in blue) vs '+GAME.size+' enemy bots. Follow the red arrow to their camps (red on your map), and burn every red campfire to win.';
+  if(GAME.type==='versus')return 'Versus a '+BOTS[GAME.bot].name+' bot. The red arrow and the red mark on your map show its camp: build an army, and burn its campfire. Its raiders come for yours!';
   return MODE.name+' mode. Explore, gather and get ready for night.'}
 // bot levels: how often it raids, how big raids are (and how fast they grow), how tough its soldiers are, its campfire and its defenses
 const BOTS={
@@ -5018,6 +5043,7 @@ function render(){
   if(!view.low){ctx.setTransform(1,0,0,1,0,0);const w=cv.width,h=cv.height;if(!render.vg||render.vw!==w||render.vh!==h){const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.42,w/2,h/2,Math.hypot(w,h)*.56);
     g.addColorStop(0,'rgba(10,6,20,0)');g.addColorStop(1,'rgba(10,6,20,.32)');render.vg=g;render.vw=w;render.vh=h}ctx.fillStyle=render.vg;ctx.fillRect(0,0,w,h)}// a soft dark edge around the screen
   ctx.setTransform(k,0,0,k,-Math.round(cam.x*k),-Math.round(cam.y*k));drawVfx(ctx,false,same);for(const q of plist())if(!q.dead&&same(q))playerFx(ctx,q);
+  drawFoeArrows();
   // a little arrow around you points to the altar of the biome you are in, until its guardian is beaten
   {const q=me();if(!layerOf(q)&&S.guards&&!q.dead){const bi=bioAt(q.x,q.y),G=S.guards.find(g=>g.b===bi&&S.o[g.i]===59);if(G){const gx=(G.i%W)*T+16,gy=(G.i/W|0)*T+16,d=Math.hypot(gx-q.x,gy-q.y);
     if(d>6*T&&d<70*T){const a=Math.atan2(gy-q.y,gx-q.x),pu=(Math.sin(now*5)+1)/2;ctx.save();ctx.translate(q.x+Math.cos(a)*46,q.y-6+Math.sin(a)*46);ctx.rotate(a);ctx.globalAlpha=.55+.35*pu;
@@ -5354,7 +5380,7 @@ function mpStart(){
   if(!NET.host||NET.started)return;if(GAME.type==='versus'&&GAME.bot==='pvp'&&NET.lobby.length<2){lobbyMsg('Player vs player needs at least 2 players. Share the room code first.');return}MODE=vsType(GAME.type)?MODES.versus:MODES[modeKey]||MODES.medium;modePref(modeKey);ensureAudio();startMusic();
   newGame(undefined,NET.lobby,NET.myId);netResetSent();NET.started=true;started=true;paused=false;
   $('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;setHint();tutStart(false);rebuildLights();rebuildMinimap();
-  banner('Day 1',gameIntro()+' '+NET.lobby.length+' players.');last=performance.now();
+  banner('Day 1',gameIntro()+' '+NET.lobby.length+' players.',true);last=performance.now();
   for(const q of NET.lobby)if(q.id!==NET.myId)sendHello(q.id);
 }
 // the host keeps the world running even if its tab is in the background (browsers slow this down, so keep it visible)

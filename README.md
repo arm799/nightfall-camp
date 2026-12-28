@@ -100,7 +100,7 @@ Beat a guardian and its biome is **freed**: its monsters are no tougher than the
 
 ## Caves, fruit and horses
 
-- **Caves:** dark holes in rocky mounds. All four open in a ring around your camp, a short walk away (about 11 to 28 tiles), one in each direction. The two farthest ones are the richest. Walk into the hole to climb down, and walk into the shaft of daylight to climb back up.
+- **Caves:** dark holes in rocky mounds. The first one is right beside your camp, next to a patch of rock and coal and a stand of small trees. The other three open in a ring around it (about 14 to 28 tiles away), one in each direction. In player vs player, the Red team gets a cave, rock and trees beside its campfire too. The two farthest ones are the richest. Walk into the hole to climb down, and walk into the shaft of daylight to climb back up.
   - **Size:** every world rolls a size for each cave, from a tiny hollow with a single chest to a huge maze of tunnels with lots of chests and rich ore deep inside. Bigger maps (Versus and Collective) can have even bigger caves. The game tells you how big a cave is when you climb in.
   - **Ore:** the surface only has stone and coal. Iron, gold and crystal are found only in caves, along the tunnel walls, and the farther you go from the way out, the richer the ore. Ruby is in every cave. Cave ore slowly grows back.
   - **Monsters:** bats, zombies and skeletons live in caves day and night. The sun never reaches them.
@@ -213,7 +213,7 @@ Pick one on the title screen.
 
 ### Versus
 
-Versus is played on a much bigger island (500 by 500 tiles instead of 300). The bot's camp is hidden somewhere far across it: it is **not shown on the map**, and enemy soldiers only show on the minimap when they are near you, so you have to scout. **It starts with nothing but its campfire and a couple of workers, and has to gather and build just like you:**
+Versus is played on a much bigger island (500 by 500 tiles instead of 300). The bot's camp is far across it. **A red arrow next to you points to the nearest enemy camp** and says how many tiles away it is. Enemy camps and soldiers show in red on the minimap (in Collective, soldiers only within 60 tiles). In every mode, small red arrows at the edge of the screen point to enemies close by. In player vs player you see the other team's camp, but its players only when they are near you. **It starts with nothing but its campfire and a couple of workers, and has to gather and build just like you:**
 
 - **The bot plays like a person:** it has its own leader, drawn just like a player with a name tag, who gathers, fights anyone who comes near its camp, and leads its raids. Beat it and it comes back at its campfire 30 seconds later. Its campfire looks like yours, and it builds the same buildings you do: wood and stone walls, Arrow Towers, Barracks, Houses and torches.
 - **Smart bots:** bot armies are bigger (up to 40 soldiers each, trained several at a time on harder levels) and fight smarter:
@@ -250,7 +250,7 @@ Versus works in online co-op too: all players are on the same team against the b
 Pick the team size in the **Teams** row under the bot level. **To play 2v2 with a friend:** choose Versus, a bot level and 2v2, press Host game, and send your friend the link. They join your team instead of an ally bot, and you both fight 2 enemy bots. The lobby shows the teams before you start. You are on the Blue team with **ally bots**, against the same number of **enemy bots** on the Red team. Online, friends who join fill Blue team slots first, and bots fill the rest (a 3v3 with 2 players has 1 ally bot).
 
 - Every bot has its own camp, workers, gear and army, and grows on its own.
-- Ally bots wear blue, with blue tents, flags and flames, and their camps show as blue dots on the minimap. Enemy bots wear red and stay hidden until you find them.
+- Ally bots wear blue, with blue tents, flags and flames, and their camps show as blue dots on the minimap. Enemy bots wear red, and their camps show as red marks.
 - Ally bots raid the nearest enemy bot. Enemy bots raid you or your ally bots, whichever is nearest. When a raid reaches your campfire, ally bots send soldiers to help defend it.
 - You and your towers and soldiers can't hurt ally bots.
 - When a bot's campfire is burned, its camp crumbles and its army scatters. You win when every enemy campfire is out, and lose if your own campfire is destroyed.
