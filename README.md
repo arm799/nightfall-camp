@@ -289,6 +289,17 @@ In the Versus bot row, pick **Players**, then **Host game** and share the room c
 - Night monsters still come for everyone, but much weaker, like in Versus against a bot.
 
 
+## Player stats at the end of a game
+
+The win and lose screens show a scoreboard with a row for each player. Tap a player to see more (bosses, animals, fish, time alive, favorite weapon and so on).
+
+- **Player kills** are other real players you beat. They only show in Player vs player.
+- **NPC kills** are everything else: monsters, bosses, bot soldiers and enemy villagers.
+- The last hit gets the kill. Everyone gets credit for the damage they did.
+- Kills by your villagers, towers and spikes go in a "Camp helpers" row. Kills by ally clans and sunlight belong to nobody.
+- Players who leave stay on the list, marked "left".
+- The host counts everything and sends every player the same scoreboard.
+
 ## New buildings
 
 | Building | What it does |
