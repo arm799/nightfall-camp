@@ -8,6 +8,14 @@ Play **solo**, or **online co-op with 2–4 friends**.
 
 The version number and release notes are on the title screen ("what is new"). They live in `RELEASES` near the top of the script in `index.html`: add an entry for every change.
 
+## Beta
+
+Big changes are tried first in the beta: https://arm799.github.io/nightfall-camp/beta/. It is a full copy of the game in the `beta/` folder, with its own online rooms.
+
+- **Work on the beta:** change only files in `beta/`, and add a `2.5 beta 2`-style entry to its `RELEASES`. Check with `git status` that nothing outside `beta/` changed.
+- **Make it live:** copy `beta/index.html` and `beta/net.js` over the main ones, and replace the beta entries in `RELEASES` with one normal version. The BETA label and beta rooms only switch on inside the `beta/` folder.
+- **Throw it away:** copy the main files back into `beta/`, and carry the beta labels over if the main game does not have them yet.
+
 ## Files
 
 | File | What it is |
@@ -15,6 +23,7 @@ The version number and release notes are on the title screen ("what is new"). Th
 | `index.html` | The whole game |
 | `net.js` | Online co-op networking (PeerJS). Has a **CONFIG** block at the top |
 | `start-server.ps1` | A tiny local web server for testing on Windows |
+| `beta/` | The test version of the game |
 | `netlify.toml` | Tells Netlify this is a plain static site (nothing to build) |
 
 ## Controls
