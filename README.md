@@ -36,7 +36,8 @@ Play **solo**, or **online co-op with 2–4 friends**.
 | F | Eat |
 | R | Get on or off your raft |
 | G | Fish from your raft |
-| M / N | Sound / music on or off |
+| M (or click / tap the minimap) | Full-screen map. The game keeps going, and you can walk while it is open |
+| K / N | Sound / music on or off |
 | Esc (or the Menu button under the minimap) | Pause menu: Resume, or Quit to main menu |
 
 ## Biomes
@@ -294,7 +295,7 @@ The War Banner has these orders too, plus Guard this banner.
 In the Versus bot row, pick **Players**, then **Host game** and share the room code (2 to 4 players). Players split into two teams in join order: the **Blue** team keeps the main campfire, and the **Red** team gets its own campfire far across the island.
 
 - Each campfire has 2000 health and a team flag. Adding wood next to your own campfire repairs it.
-- You can only build in your own camp. Your buildings, villagers and towers belong to your team.
+- You can only build in your own team's light: your camp, or around your team's Mini Campfires. Your buildings, villagers and towers belong to your team.
 - Sword and arrow hits, soldiers, knights, archers and towers (arrow, ruby and ballista) all fight the other team's players and villagers. Player hits on other players do half damage.
 - Each team has its own War Banner orders. **Attack the enemy camp** sends your army to smash the other team's buildings and burn its campfire.
 - When a campfire burns out, its team loses: they see the defeat screen and the other team sees **Victory!**
@@ -317,6 +318,10 @@ The win and lose screens show a scoreboard with a row for each player. Tap a pla
 - Kills by your villagers, towers and spikes go in a "Camp helpers" row. Kills by ally clans and sunlight belong to nobody.
 - Players who leave stay on the list, marked "left".
 - The host counts everything and sends every player the same scoreboard.
+
+## Mini Campfire
+
+Build a **Mini Campfire** (10 wood, 6 stone, unlocked from the start) anywhere you can stand, even across the island or inside a cave. It lights a circle of 5 tiles around it, and you can put any building in that light. It also cooks meat and keeps monsters from appearing close by. Enemies can smash it; buildings around it stay, but you can't add more until you place a new one. It can't go within 16 tiles of a bot's camp or the other team's campfire, and nobody can build on the Hill in PvP.
 
 ## New buildings
 

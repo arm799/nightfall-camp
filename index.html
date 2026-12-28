@@ -52,6 +52,12 @@ body{margin:0;background:var(--night);color:var(--text);font-family:var(--body);
 .eat:focus-visible{outline:2px solid var(--crystal);outline-offset:2px}
 #miniWrap{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);padding:6px;display:grid;gap:4px}
 #mini{width:150px;height:150px;image-rendering:pixelated;display:block;background:#0b0e14}
+#mini{cursor:pointer}
+#bigMap{position:fixed;inset:0;z-index:70;background:rgba(8,10,18,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+#bigMap[hidden]{display:none}
+#bigMap canvas{image-rendering:pixelated;background:#0b0e14;border:3px solid var(--ink);box-shadow:0 0 0 2px #3a4358;width:min(calc(100vw - 24px),calc(100vh - 92px));width:min(calc(100vw - 24px),calc(100dvh - 92px));aspect-ratio:1}
+#bigMap .leg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:13px;color:var(--text);padding:0 12px}
+#bigMap .leg i{display:inline-block;width:10px;height:10px;margin-right:5px;border:1px solid #000}
 #explored{font-size:12px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
 #hotbar{position:fixed;left:0;right:0;margin-inline:auto;width:max-content;bottom:calc(env(safe-area-inset-bottom,0px) + 36px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px;max-width:calc(100vw - 24px);box-sizing:border-box}
 .slot{position:relative;width:54px;height:54px;background:#1d2332;border:2px solid var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;color:var(--text);font-family:var(--body)}
@@ -222,7 +228,8 @@ body.touch .slot .cost{font-size:9px}
     <div class="buffs" id="buffs"></div>
   </div>
   <div id="feed" aria-live="polite"></div>
-  <div id="miniWrap" class="panel"><canvas id="mini" width="180" height="180"></canvas><span id="explored">Explored 0%</span><button class="btn sm ghost" id="menuBtn" title="Pause menu (Esc)" style="padding:2px 8px;font-size:12px">Menu</button></div>
+  <div id="bigMap" role="dialog" aria-label="Map" hidden><canvas id="bigMapC"></canvas><div class="leg" id="bigLeg"></div></div>
+  <div id="miniWrap" class="panel"><canvas id="mini" width="180" height="180" title="Open the full map (M)"></canvas><span id="explored">Explored 0%</span><button class="btn sm ghost" id="menuBtn" title="Pause menu (Esc)" style="padding:2px 8px;font-size:12px">Menu</button></div>
   <div id="hotbar" class="panel"></div>
   <div id="hint"></div>
   <div id="toast" class="panel"></div>
@@ -277,7 +284,8 @@ body.touch .slot .cost{font-size:9px}
       <kbd>X</kbd><span>Next to a horse: feed it apples to tame it, then ride it (X again to get off). Next to the campfire: add wood. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>
       <kbd>C</kbd><span>Craft. Click a Crafting Table or Builder's Bench next to you to use it</span>
       <kbd>Wheel</kbd><span>Next weapon (or the next building in build mode)</span>
-      <kbd>M</kbd><span>Sound and music on or off</span>
+      <kbd>M</kbd><span>Full-screen map (or click the minimap)</span>
+      <kbd>K</kbd><span>Sound and music on or off</span>
       <kbd>N</kbd><span>Music only on or off</span>
     </div>
     <div class="modes" id="gameModes" role="radiogroup" aria-label="Game mode">
@@ -460,7 +468,7 @@ body.touch .slot .cost{font-size:9px}
 (()=>{
 'use strict';
 const cv=document.getElementById('c'), ctx=cv.getContext('2d');
-const mm=document.getElementById('mini'), mctx=mm.getContext('2d');
+const mm=document.getElementById('mini'), miniCtx=mm.getContext('2d');let mctx=miniCtx,MS=180;// MS: size of the map being drawn, in map units (the full-screen map uses more)
 const lc=document.createElement('canvas'), lctx=lc.getContext('2d');
 const mmBase=document.createElement('canvas'), mbctx=mmBase.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -493,6 +501,7 @@ const BUILDS=[
   {ob:10,name:'Wood Wall',cost:{wood:4},hp:160,solid:1},
   {ob:15,name:'Door',cost:{wood:6},hp:240,door:1},
   {ob:12,name:'Torch',cost:{wood:2,stone:1},hp:30},
+  {ob:83,name:'Mini Campfire',cost:{wood:10,stone:6},hp:220,solid:1},
   {ob:42,name:'House',cost:{wood:20,stone:10},hp:320,solid:1},
   {ob:49,name:'Stable',cost:{wood:24,stone:6},hp:300,solid:1},
   {ob:50,name:'Barracks',cost:{wood:18,stone:16},hp:420,solid:1},
@@ -538,7 +547,7 @@ const HOMES={42:{name:'House',cap:2,roles:['logger','farmer','miner'],empty:'Nob
   51:{name:'Watch Tower',cap:2,roles:['archer'],empty:'No archers yet. A watch tower fits 2.'},
   71:{name:'Training Yard',cap:3,roles:['knight'],empty:'No knights yet. Knights are your strongest fighters: very tough and hard-hitting. The yard fits 3.'},
   68:{name:'Naturalist Hut',cap:2,roles:['naturalist'],empty:'No naturalist yet. A naturalist plants trees around the hut, which brings the greenhouse gas down. The hut fits 2.'}};
-const BUILD_TIPS={78:'Click it to move in medics. They follow you and heal you and your fighters. Fits 2.',79:'Click it to move in fire mages. Their fireballs burst and burn groups. Fits 2.',80:'Digs up coal and raw iron over time. Pick it up next to it.',81:'Zaps a monster, and the lightning jumps to 3 more.',82:'Lobs burning shells a very long way. They land with a big blast.',76:'Build it on a shore (it can go outside your camp light). Click it to build ships and send your fighters across the sea.',70:'Click it to give your fighters orders: follow you, guard the banner, or (in Versus) attack the enemy camp.',71:'Click it to move in knights, your strongest fighters. Fits 3.',72:'Heals anyone standing next to it, and puts out burning trees nearby.',73:'Grinds grain into bread over time. Pick it up next to it.',68:'Click it to move in a naturalist. They plant trees nearby, which lowers the greenhouse gas.',42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
+const BUILD_TIPS={83:'Place it anywhere, even far from home or in a cave. You can build in the light around it. It also cooks meat and keeps monsters from appearing close by.',78:'Click it to move in medics. They follow you and heal you and your fighters. Fits 2.',79:'Click it to move in fire mages. Their fireballs burst and burn groups. Fits 2.',80:'Digs up coal and raw iron over time. Pick it up next to it.',81:'Zaps a monster, and the lightning jumps to 3 more.',82:'Lobs burning shells a very long way. They land with a big blast.',76:'Build it on a shore (it can go outside your camp light). Click it to build ships and send your fighters across the sea.',70:'Click it to give your fighters orders: follow you, guard the banner, or (in Versus) attack the enemy camp.',71:'Click it to move in knights, your strongest fighters. Fits 3.',72:'Heals anyone standing next to it, and puts out burning trees nearby.',73:'Grinds grain into bread over time. Pick it up next to it.',68:'Click it to move in a naturalist. They plant trees nearby, which lowers the greenhouse gas.',42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
   50:'Click it to move in soldiers and spearmen. Fits 4.',51:'Click it to move in archers. At night they shoot monsters from the top.',52:'Click it to cook 4 ingredients into a special meal with buffs.',58:'Click it to put shards into a weapon and give it an ability move (V).',66:'Click it to smelt raw iron, gold and ruby into usable bars and gems. Burns 1 coal per ore.',61:'Fires huge bolts that pierce through monsters, from far away.',62:'Blasts nearby monsters with a ring of fire and sets them burning.',63:'Chills monsters near it so they move at half speed.',64:'Makes wood over time. Pick it up next to it.',65:'Digs up stone (and sometimes coal) over time.',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
 const UPGRADES=[
   {id:'horn',name:'War Horn',max:1,cost:{wood:6,bones:6,iron:2},desc:'Blow it anywhere (H, or the Horn button) to command your fighters: Follow me, Attack, Defend the camp, or Regroup on you.'},
@@ -555,17 +564,27 @@ const fireR=()=>{const l=S.fireLv-1;return (7+2*Math.min(l,4)+Math.max(0,l-4))*T
 const fireXY=()=>({x:(S.fireIdx%W)*T+16,y:(S.fireIdx/W|0)*T+16});
 // Torches add to the campfire's light: every torch makes the one camp circle a little bigger (half a tile each).
 const TORCH_BONUS=.5;
-function countTorches(){let n=0;for(let i=0;i<W*H;i++)if(S.o[i]===12&&!isBotTile(i))n++;S.torchN=n}// bots' torches don't grow your camp
+function countTorches(){let n=0;S.minis=[];for(let i=0;i<W*H;i++){if(S.o[i]===12&&!isBotTile(i))n++;else if(S.o[i]===83)S.minis.push(i)}S.torchN=n}// bots' torches don't grow your camp
 const isBotTile=i=>S.botTiles?S.botTiles.has(i):(S.botsC||[]).some(b=>Math.abs(b.i%W-i%W)<9&&Math.abs((b.i/W|0)-(i/W|0))<9);
 const campR=()=>fireR()+(S.torchN||0)*TORCH_BONUS*T;
+// Mini Campfires: placed anywhere, each lights its own small circle you can build in. The camp mask holds 1 for Blue (or everyone) and 2 for Red.
+const MINI_R=5,MINI_GAP=16;
+// why a Mini Campfire can't go on tile i (or '' if it can): not on top of a bot's or the other team's camp
+function miniWhy(i){const c=tileXY(i),far=j=>{const q=tileXY(j);return Math.hypot(q.x-c.x,q.y-c.y)>=MINI_GAP*T};if(S.cid[i])return '';
+  if(S.pvp){if(S.fire2>=0&&!far(teamFire(1-teamOf(S.player))))return 'Too close to the '+TEAM_NAMES[1-teamOf(S.player)]+' camp. Move a bit farther away.'}
+  else for(const b of S.bots||S.botsC||[])if(b.alive&&!far(b.i))return 'Too close to '+b.name+'\'s camp. Move a bit farther away.';return ''}
+// may the acting player build on tile i? (in PvP only in their own team's light, and never on the Hill)
+const canBuildAt=i=>{if(!S.camp)buildCampMask();return i>=0&&!!(S.camp[i]&(S.pvp?1<<teamOf(S.player):3))};
+const onHill=i=>{if(!S.pvp||!S.pv||S.cid[i])return false;const c=tileXY(i);return Math.hypot(c.x-S.pv.hx,c.y-S.pv.hy)<(PV_HILL_R+.7)*T};
 function buildCampMask(){
   countTorches();const m=new Uint8Array(W*H),f=fireXY(),R=campR(),r=Math.ceil(R/T),tx=f.x/T|0,ty=f.y/T|0;
   for(let y=Math.max(0,ty-r);y<=Math.min(H-1,ty+r);y++)for(let x=Math.max(0,tx-r);x<=Math.min(W-1,tx+r);x++)
     if(Math.hypot(x*T+16-f.x,y*T+16-f.y)<=R)m[y*W+x]=1;
-  if(S.pvp&&S.fire2>=0){const f2=tileXY(S.fire2),t2x=f2.x/T|0,t2y=f2.y/T|0;for(let y=Math.max(0,t2y-r);y<=Math.min(H-1,t2y+r);y++)for(let x=Math.max(0,t2x-r);x<=Math.min(W-1,t2x+r);x++)if(Math.hypot(x*T+16-f2.x,y*T+16-f2.y)<=R)m[y*W+x]=1}
+  if(S.pvp&&S.fire2>=0){const f2=tileXY(S.fire2),t2x=f2.x/T|0,t2y=f2.y/T|0;for(let y=Math.max(0,t2y-r);y<=Math.min(H-1,t2y+r);y++)for(let x=Math.max(0,t2x-r);x<=Math.min(W-1,t2x+r);x++)if(Math.hypot(x*T+16-f2.x,y*T+16-f2.y)<=R)m[y*W+x]|=2}
+  for(const i of S.minis){const mx=i%W,my=i/W|0,b=S.pvp&&S.tt[i]===2?2:1;for(let y=Math.max(0,my-MINI_R);y<=Math.min(H-1,my+MINI_R);y++)for(let x=Math.max(0,mx-MINI_R);x<=Math.min(W-1,mx+MINI_R);x++){const j=y*W+x;if(S.g[j]!==6&&S.cid[j]===S.cid[i]&&Math.hypot(x-mx,y-my)<=MINI_R)m[j]|=b}}
   S.camp=m;S.mmDirty=true;
 }
-function inCamp(i){if(!S.camp)buildCampMask();return i>=0&&S.camp[i]===1}
+function inCamp(i){if(!S.camp)buildCampMask();return i>=0&&S.camp[i]>0}
 const MT={
   zombie:{hp:30,speed:50,dmg:10,r:10,wall:10,drop:[1,2]},
   bat:{hp:14,speed:112,dmg:6,r:8,fly:true,wall:0,drop:[1,1]},
@@ -1103,7 +1122,7 @@ function newGame(seed,roster,meId,client){
   S={...w,seed,time:.05,day:1,kills:0,helpers:[{st:newStat()},{st:newStat()}],gone:[],spawnT:2,mons:[],proj:[],parts:[],texts:[],drops:[],regrow:[],animals:[],
     visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
     phase:'day',notified:{},shake:0,revealT:0,mmT:0,mmDirty:true,lightsDirty:true,lights:[],towers:[],farms:[],
-    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1,66:1,68:1,70:1,72:1,76:1,78:1},ghg:0,disT:60,dis:null,burn:[],vill:[],houses:[],
+    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1,66:1,68:1,70:1,72:1,76:1,78:1,83:1},ghg:0,disT:60,dis:null,burn:[],vill:[],houses:[],
     tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],fruitT:[],vfx:[],
     fireIdx:(H/2)*W+W/2,fireLv:1,fireXp:0,
     cam:{x:0,y:0},bar:[],over:false,exCount:0,hudT:0,tileHit:{i:-1,t:0},hintStep:0,hintT:3};
@@ -1470,7 +1489,7 @@ function setHint(){
   if(isTouch)return;
   $('hint').innerHTML=S.build
     ?'<b>Click</b> place · <b>Right-click</b> remove · <b>1–0</b>, <b>Q</b> or wheel pick piece · <b>B</b> back to weapons'
-    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–9</b> / wheel weapons · <b>Q</b> dash · <b>T</b> plant · <b>F</b> eat · <b>E</b> inventory · <b>V</b> / <b>Z</b> abilities · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> sound';
+    :'<b>WASD</b> move · <b>Click</b> attack · <b>1–9</b> / wheel weapons · <b>Q</b> dash · <b>T</b> plant · <b>F</b> eat · <b>E</b> inventory · <b>V</b> / <b>Z</b> abilities · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> map · <b>K</b> sound';
 }
 
 // ---------- drawing primitives ----------
@@ -1697,6 +1716,10 @@ function drawObj(c,ob,x,y,hpr,variant){
       c.fillStyle='rgba(0,0,0,.28)';ell(c,x+16,y+28,13,4);c.fillStyle='#5d6068';c.fillRect(x+6,y+18,20,10);c.fillStyle='#7a7e88';c.fillRect(x+6,y+18,20,3);c.fillStyle='#4a4e58';c.fillRect(x+13,y-8,6,27);c.fillStyle='#d08a4a';for(let k=0;k<5;k++)c.fillRect(x+10,y-4+k*5,12,2);
       c.fillStyle='rgba(255,240,130,.3)';circ(c,x+16,y-13,11);c.fillStyle='#c8ccd8';circ(c,x+16,y-13,6);c.fillStyle='#fff';c.fillRect(x+13,y-17,3,3);
       c.strokeStyle='#fff6a0';c.lineWidth=1.5;for(let k=0;k<2;k++){const a=(now*7|0)*2.4+k*2.6+(variant||0);c.beginPath();c.moveTo(x+16+Math.cos(a)*6,y-13+Math.sin(a)*6);c.lineTo(x+16+Math.cos(a+.4)*10,y-13+Math.sin(a+.4)*10);c.lineTo(x+16+Math.cos(a)*14,y-13+Math.sin(a)*14);c.stroke()}break;}
+    case 83: {// Mini Campfire: a small ring of stones with a little flame (and a team pennant in PvP)
+      c.fillStyle='rgba(0,0,0,.25)';ell(c,x+16,y+25,11,4);c.fillStyle='#6d7078';for(let k=0;k<6;k++){const a=k/6*TAU+.3;c.fillRect(x+16+Math.cos(a)*8-2,y+23+Math.sin(a)*4-2,4,4)}c.fillStyle='#6b4428';c.fillRect(x+10,y+20,12,3);c.fillRect(x+14,y+18,4,6);
+      const f=Math.sin(now*13+(variant||0))*1.2;c.fillStyle='#ff7a2a';c.beginPath();c.moveTo(x+11,y+21);c.lineTo(x+16,y+9+f);c.lineTo(x+21,y+21);c.fill();c.fillStyle='#ffd34a';c.beginPath();c.moveTo(x+13,y+21);c.lineTo(x+16,y+13-f);c.lineTo(x+19,y+21);c.fill();
+      if(S&&S.pvp&&variant){c.fillStyle='#5a3a20';c.fillRect(x+25,y+2,2,22);c.fillStyle=TEAM_COLS[S.tt[variant]===2?1:0];c.beginPath();c.moveTo(x+27,y+2);c.lineTo(x+35,y+5);c.lineTo(x+27,y+9);c.fill()}break;}
     case 82: {// Mortar: a fat iron barrel in a ring of sandbags
       c.fillStyle='rgba(0,0,0,.28)';ell(c,x+16,y+28,16,4);c.fillStyle='#6b4428';c.fillRect(x+7,y+15,18,8);c.save();c.translate(x+16,y+16);c.rotate(.35);c.fillStyle='#2a2d34';c.fillRect(-7,-20,14,22);c.fillStyle='#4a4e58';c.fillRect(-7,-20,4,22);c.fillStyle='#5a5e66';c.fillRect(-8,-21,16,4);c.fillStyle='#0c0c10';c.fillRect(-5,-21,10,2);c.restore();
       c.fillStyle='#b89a6a';for(const [sx,sy] of [[4,24],[12,26],[20,26],[28,24]])ell(c,x+sx,y+sy,5,3.5);c.fillStyle='#d0b484';for(const [sx,sy] of [[4,23],[12,25],[20,25],[28,23]])ell(c,x+sx,y+sy,3.5,1.6);break;}
@@ -2285,7 +2308,7 @@ function reveal(){
     const i=ty*W+tx;if(S.cid[i]!==L)continue;if(!S.ex[i]){S.ex[i]=1;if(S.g[i]!==0&&!L)S.exCount++;S.mmDirty=true}}
 }
 const MM_G=[[29,74,107],[201,179,122],[79,138,61],[53,107,49],[110,114,121],[70,55,85],[26,22,30],[96,88,104]];
-const MM_O={78:[90,180,122],79:[116,98,154],80:[122,126,136],81:[255,240,130],82:[74,78,88],76:[150,110,70],77:[90,150,210],69:[255,40,40],74:[200,40,40],75:[180,30,30],70:[60,110,220],71:[196,164,106],72:[120,170,230],73:[216,205,184],67:[90,200,90],68:[63,122,58],39:[224,36,94],32:[150,60,170],33:[120,90,120],34:[150,70,50],35:[200,90,255],36:[90,60,90],37:[110,80,60],38:[120,60,150],1:[38,84,40],29:[70,120,60],30:[50,100,48],31:[26,64,30],2:[85,88,94],3:[134,220,255],4:[60,120,60],5:[60,120,60],6:[255,204,77],7:[255,154,60],10:[192,138,74],11:[200,204,210],12:[255,210,90],13:[160,160,160],
+const MM_O={83:[255,154,60],78:[90,180,122],79:[116,98,154],80:[122,126,136],81:[255,240,130],82:[74,78,88],76:[150,110,70],77:[90,150,210],69:[255,40,40],74:[200,40,40],75:[180,30,30],70:[60,110,220],71:[196,164,106],72:[120,170,230],73:[216,205,184],67:[90,200,90],68:[63,122,58],39:[224,36,94],32:[150,60,170],33:[120,90,120],34:[150,70,50],35:[200,90,255],36:[90,60,90],37:[110,80,60],38:[120,60,150],1:[38,84,40],29:[70,120,60],30:[50,100,48],31:[26,64,30],2:[85,88,94],3:[134,220,255],4:[60,120,60],5:[60,120,60],6:[255,204,77],7:[255,154,60],10:[192,138,74],11:[200,204,210],12:[255,210,90],13:[160,160,160],
   14:[120,128,140],15:[160,106,54],16:[255,154,60],17:[139,90,43],18:[255,224,122],19:[110,75,40],20:[30,30,36],21:[214,140,90],22:[255,207,58],23:[220,60,240],24:[200,195,180],25:[90,90,95],26:[168,113,58],27:[61,111,176],28:[90,214,106],
   43:[12,10,16],44:[255,244,200],45:[200,70,50],46:[170,190,70],47:[230,140,50],48:[170,40,80],55:[200,240,235],56:[63,138,68],57:[240,100,30],59:[190,70,255],60:[255,225,90]};
 let mmImg=mbctx.createImageData(W,H);
@@ -2308,10 +2331,10 @@ function drawFoeArrows(){const q=me();if(q.dead||S.over)return;const L=layerOf(q
   ctx.restore()}
 function drawMinimap(){
   // in a cave the map zooms in on that cave
-  const VL=layerOf(me()),R=VL?CAVE_RECT(VL-1):null,ox=R?R.x*T:0,oy=R?R.y*T:0,k=180/((R?CAVE_SZ[VL-1]:W)*T);
-  mctx.imageSmoothingEnabled=false;mctx.clearRect(0,0,180,180);
-  if(R)mctx.drawImage(mmBase,R.x,R.y,CAVE_SZ[VL-1],CAVE_SZ[VL-1],0,0,180,180);else mctx.drawImage(mmBase,0,0,180,180);
-  if(!R&&darkness(S.time)>.3){mctx.fillStyle='rgba(8,10,30,.35)';mctx.fillRect(0,0,180,180)}
+  const VL=layerOf(me()),R=VL?CAVE_RECT(VL-1):null,ox=R?R.x*T:0,oy=R?R.y*T:0,k=MS/((R?CAVE_SZ[VL-1]:W)*T);
+  mctx.imageSmoothingEnabled=false;mctx.clearRect(0,0,MS,MS);
+  if(R)mctx.drawImage(mmBase,R.x,R.y,CAVE_SZ[VL-1],CAVE_SZ[VL-1],0,0,MS,MS);else mctx.drawImage(mmBase,0,0,MS,MS);
+  if(!R&&darkness(S.time)>.3){mctx.fillStyle='rgba(8,10,30,.35)';mctx.fillRect(0,0,MS,MS)}
   const dot=(x,y,s)=>mctx.fillRect((x-ox)*k-s/2,(y-oy)*k-s/2,s,s);
   mctx.strokeStyle='rgba(239,232,214,.5)';mctx.lineWidth=1;mctx.strokeRect((S.cam.x-ox)*k,(S.cam.y-oy)*k,view.vw*k,view.vh*k);
   {const mp=me(),seen=m=>!S.coll||m.ally||Math.hypot(m.x-mp.x,m.y-mp.y)<60*T;// enemies show anywhere (Collective has hundreds: only those within 60 tiles)
@@ -2330,6 +2353,18 @@ function drawMinimap(){
     if(ni>=0){if(S.pvp)cd(ni,true);const c=tileXY(ni);mctx.strokeStyle='#ff3a2e';mctx.lineWidth=1.5;mctx.beginPath();mctx.arc(c.x*k,c.y*k,6+2*Math.sin(now*4),0,TAU);mctx.stroke()}}
   mctx.fillStyle='#fff';dot(me().x,me().y,4);
 }
+// ---------- full-screen map (M, or tap the minimap) ----------
+// The game keeps going underneath, so you can walk while you look.
+let mapOpen=false;
+function openMap(){if(!S||!started||S.over)return;mapOpen=true;$('bigMap').hidden=false;ptr.down=false;
+  const L=[['#fff','You']];
+  if(S.pvp){L.push(['#ff3a2e','Enemy camp'],['#efe8d6','The Hill'],['#ffd34a','Supply crate'])}else if(S.bots||S.botsC)L.push(['#ff3a2e','Enemy camps']);
+  L.push(['#e0483e','Monsters'],['#c060ff','Guardian altars'],['#ff9a3c','Campfires']);
+  $('bigLeg').innerHTML=L.map(([c,n])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')+`<span>${isTouch?'Tap':'M, Esc or click'} to close</span>`;drawBigMap()}
+function closeMap(){mapOpen=false;$('bigMap').hidden=true}
+function drawBigMap(){if(S.over){closeMap();return}
+  const c=$('bigMapC'),px=Math.max(180,Math.round(c.clientWidth*Math.min(2,window.devicePixelRatio||1)));if(c.width!==px)c.width=c.height=px;
+  const x=c.getContext('2d');MS=clamp(c.clientWidth/1.7,200,520);x.setTransform(px/MS,0,0,px/MS,0,0);mctx=x;try{drawMinimap()}finally{mctx=miniCtx;MS=180}}
 
 // ---------- hotbar ----------
 function slotCanvas(draw){const c=document.createElement('canvas');c.width=32;c.height=32;const x=c.getContext('2d');draw(x);return c}
@@ -4338,7 +4373,7 @@ function openChest(i,x,y){
 function tileAtWorld(wx,wy){const tx=Math.floor(wx/T),ty=Math.floor(wy/T);if(tx<0||ty<0||tx>=W||ty>=H)return -1;return ty*W+tx}
 function canPlace(i){
   if(i<0)return false;const p=S.player,tx=i%W,ty=i/W|0,cx=tx*T+16,cy=ty*T+16;
-  if(S.g[i]===0||S.o[i]!==0)return false;if(Math.hypot(cx-p.x,cy-p.y)>5.5*T)return false;if(BUILDS[S.piece].ob===76)return dockSpot(i);if(!inCamp(i))return false;
+  if(S.g[i]===0||S.o[i]!==0)return false;if(Math.hypot(cx-p.x,cy-p.y)>5.5*T)return false;if(BUILDS[S.piece].ob===76)return dockSpot(i);if(onHill(i))return false;if(BUILDS[S.piece].ob===83){if(S.g[i]===6||miniWhy(i))return false}else if(!canBuildAt(i))return false;
   const b=BUILDS[S.piece];
   if(b.solid||b.door){const ov=(e)=>{const nx=clamp(e.x,tx*T,tx*T+T),ny=clamp(e.y,ty*T,ty*T+T);return (e.x-nx)**2+(e.y-ny)**2<e.r*e.r};
     if(b.solid&&ov(p))return false;for(const m of S.mons)if(!MT[m.type].fly&&ov(m))return false;for(const a of S.animals)if(ov(a))return false}
@@ -4350,9 +4385,10 @@ function placeAt(i){
     if(canPlace(i)&&S.bp[BUILDS[S.piece].ob]&&hasCost(BUILDS[S.piece].cost))netAct(['place',i,S.piece]);else if(S.o[i]===0)toastPlaceWhy(i);return}
   const b=BUILDS[S.piece];
   if(b.ob===76&&i>=0&&!dockSpot(i)){if(!S.notified.dock||now-S.notified.dock>2.5){S.notified.dock=now;sfx('deny');toast('A Dock has to touch the sea (or a lake). Build it right on the shore.',3)}return}
-  if(i>=0&&b.ob!==76&&!inCamp(i)){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');
-    toast('You can only build inside your camp\'s light. Feed the fire lots of wood ('+(isTouch?'Fuel':'X')+') to grow it, or place torches to make it bigger.',3.5)}return}
-  if(S.pvp&&i>=0){const t=teamOf(S.player),c=tileXY(i),a=tileXY(teamFire(t)),o=tileXY(teamFire(1-t));if(Math.hypot(c.x-o.x,c.y-o.y)<Math.hypot(c.x-a.x,c.y-a.y)){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');toast('That is the '+TEAM_NAMES[1-t]+' team\'s camp. Build in your own camp.',2.5)}return}}
+  if(i>=0&&(onHill(i)||b.ob===83&&miniWhy(i))){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');toast(onHill(i)?'Nobody can build on the Hill.':miniWhy(i),2.5)}return}
+  if(i>=0&&b.ob!==76&&b.ob!==83&&!inCamp(i)){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');
+    toast('You can only build inside your camp\'s light. Feed the fire lots of wood ('+(isTouch?'Fuel':'X')+') to grow it, place torches, or put down a Mini Campfire to build somewhere else.',3.5)}return}
+  if(S.pvp&&i>=0&&b.ob!==76&&b.ob!==83){const t=teamOf(S.player);if(!canBuildAt(i)){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');toast('That is the '+TEAM_NAMES[1-t]+' team\'s light. Build in your own.',2.5)}return}}
   if(!canPlace(i))return;
   if(!S.bp[b.ob]){if(!S.notified.poor||now-S.notified.poor>2){S.notified.poor=now;toast(b.name+' is locked. Unlock it at a Builder\'s Bench.',2.5)}return}
   if(!hasCost(b.cost)){if(!S.notified.poor||now-S.notified.poor>2){S.notified.poor=now;toast('Not enough materials for a '+b.name+'.',2)}return}
@@ -4652,6 +4688,7 @@ function rebuildLights(){
   countTorches();S.lights=[];S.towers=[];S.prod=[];S.wells=[];S.farms=[];S.shrines=[];S.houses=[];for(let i=0;i<W*H;i++){const o=S.o[i];if(HOMES[o]&&!isBotTile(i))S.houses.push(i);if(o===64||o===65||o===73||o===80)S.prod.push(i);if(o===72)S.wells.push(i);if((o===17||o===41||o===61||o===62||o===63||o===81||o===82)&&!isBotTile(i))S.towers.push(i);else if(o===19)S.farms.push(i);
     else if(o===28){S.shrines.push(i);S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+8,r:2.5*T,fire:false})}
     else if(o===52){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+20,r:2.8*T,fire:true,safe:4*T})}// the pot glows, but doesn't cook what you carry (you need it raw for recipes)
+    else if(o===83){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+18,r:(MINI_R+.6)*T,fire:true,safe:(MINI_R+3)*T,cook:true})}// Mini Campfire
     else if(o===44){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+10,r:3.6*T,fire:false})}// daylight down the cave shaft
     else if(o===57&&h2(i%W,i/W|0,58)<.3){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+16,r:2.2*T,fire:false})}// lava glows (some tiles, to keep it fast)
     else if(o===59){S.lights.push({x:(i%W)*T+16,y:(i/W|0)*T+8,r:2.4*T,fire:false})}
@@ -4998,6 +5035,9 @@ function render(){
     ctx.beginPath();ctx.arc(f.x,f.y,R,0,TAU);ctx.fillStyle=`rgba(255,185,95,${.16*a})`;ctx.fill();
     ctx.strokeStyle=`rgba(255,190,90,${(S.build?.9:.55)*a})`;ctx.lineWidth=S.build?3:2;ctx.stroke();
     if(S.pvp&&S.fire2>=0&&S.o[S.fire2]===7){const f2=tileXY(S.fire2);ctx.beginPath();ctx.arc(f2.x,f2.y,R,0,TAU);ctx.fillStyle='rgba(255,185,95,.16)';ctx.fill();ctx.strokeStyle=`rgba(255,190,90,${S.build?.9:.55})`;ctx.stroke()}}
+  // Mini Campfires light their own circles, caves too
+  for(const i of S.minis||[]){if(S.cid[i]!==VL||S.o[i]!==83)continue;const c=tileXY(i),R=(MINI_R+.5)*T;if(c.x+R<cam.x||c.x-R>cam.x+view.vw||c.y+R<cam.y||c.y-R>cam.y+view.vh)continue;
+    ctx.beginPath();ctx.arc(c.x,c.y,R,0,TAU);ctx.fillStyle='rgba(255,185,95,.14)';ctx.fill();ctx.strokeStyle=`rgba(255,190,90,${S.build?.9:.5})`;ctx.lineWidth=S.build?3:2;ctx.stroke()}
   if(S.pvp&&!VL)drawHill();
   for(const d of S.drops){if(!same(d))continue;const bob=Math.sin(now*6+d.x)*1.5;ctx.fillStyle='rgba(0,0,0,.25)';ell(ctx,d.x,d.y+5,4,2);ctx.fillStyle=RES_COL[d.k];
     if(d.k==='crystal'){ctx.beginPath();ctx.moveTo(d.x,d.y-6+bob);ctx.lineTo(d.x+4,d.y+bob);ctx.lineTo(d.x,d.y+4+bob);ctx.lineTo(d.x-4,d.y+bob);ctx.fill()}
@@ -5007,7 +5047,8 @@ function render(){
     ctx.strokeStyle='rgba(255,174,74,.25)';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(p.x,p.y,5.5*T,0,TAU);ctx.stroke();ctx.setLineDash([]);
     if(!isTouch||ptr.down){const i=tileAtWorld(wx,wy);if(i>=0){const x=(i%W)*T,y=(i/W|0)*T,ok=canPlace(i)&&hasCost(BUILDS[S.piece].cost)&&S.bp[BUILDS[S.piece].ob];
       ctx.globalAlpha=.55;if(S.o[i]===0)drawObj(ctx,BUILDS[S.piece].ob,x,y,1,0);ctx.globalAlpha=1;
-      ctx.strokeStyle=isBuilt(i)?'#ffae4a':ok?'#86c86d':'#e0483e';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,T-2,T-2)}}}
+      ctx.strokeStyle=isBuilt(i)?'#ffae4a':ok?'#86c86d':'#e0483e';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,T-2,T-2);
+      if(BUILDS[S.piece].ob===83&&!S.o[i]){ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(x+16,y+16,(MINI_R+.5)*T,0,TAU);ctx.stroke();ctx.setLineDash([])}}}}// shows how much a Mini Campfire will light
   // boss warning circles on the ground
   for(const k of S.marks){if(!same(k))continue;const a=Math.max(0,k.t/k.max),pu=(Math.sin(now*14)+1)/2;ctx.fillStyle=`rgba(${k.col},${.12+.2*(1-a)+.08*pu})`;
     ctx.beginPath();ctx.ellipse(k.x,k.y,k.r,k.r*.6,0,0,TAU);ctx.fill();ctx.strokeStyle=`rgba(${k.col},.85)`;ctx.lineWidth=2;ctx.stroke()}
@@ -5198,7 +5239,7 @@ function updateHud(dt){
   $('bossbar').hidden=!boss;document.body.classList.toggle('boss',!!boss);
   if(boss){$('bossName').textContent=bossLabel(boss);$('bossFill').style.width=Math.max(0,boss.hp/boss.max*100)+'%'}
   S.mmT-=.1;if(S.mmT<=0){S.mmT=.4;if(S.mmDirty)rebuildMinimap()}
-  drawMinimap();
+  if(mapOpen)drawBigMap();else drawMinimap();
 }
 
 function gameOver(){
@@ -5224,7 +5265,9 @@ function netFx(ev,personal){
   if(NET.fxG.length<150)NET.fxG.push(ev)}
 function netAct(a){if(NET.client)Net.toHost({t:'act',a})}
 function toastPlaceWhy(i){const b=BUILDS[S.piece];if(now-(NET.whyT||-9)<2)return;NET.whyT=now;
-  if(!inCamp(i))toast("You can only build inside your camp's light.",2.5,true);
+  if(onHill(i))toast('Nobody can build on the Hill.',2.5,true);
+  else if(b.ob===83&&miniWhy(i))toast(miniWhy(i),2.5,true);
+  else if(b.ob!==83&&!canBuildAt(i))toast("You can only build inside your camp's light. A Mini Campfire can go anywhere.",3,true);
   else if(!S.bp[b.ob])toast(b.name+" is locked. Unlock it at a Builder's Bench.",2.5,true);
   else if(!hasCost(b.cost))toast('Not enough materials for a '+b.name+'.',2,true)}
 function nearAnyPlayer(e,R=26*T){for(const q of plist())if(Math.abs(q.x-e.x)<R&&Math.abs(q.y-e.y)<R*.8)return true;return false}
@@ -5252,7 +5295,7 @@ function buildSnap(){
   return s}
 // ----- host: tile changes. Compares against what was last sent, so no tile-writing code had to change -----
 const hpKey=i=>{const o=S.o[i];return (BY_OB[o]||EB[o]||o===23)?Math.max(0,Math.round(S.hp[i])):0};
-const tmKey=i=>S.o[i]===19?(S.tm[i]>40?0:S.tm[i]>0?1:2):FRUIT[S.o[i]]?(S.tm[i]>0?3:0):0;// fruit trees: 3 = picked bare
+const tmKey=i=>S.o[i]===19?(S.tm[i]>40?0:S.tm[i]>0?1:2):FRUIT[S.o[i]]?(S.tm[i]>0?3:0):S.o[i]===83?S.tt[i]:0;// fruit trees: 3 = picked bare
 const tileEntry=i=>[i,S.o[i],hpKey(i),S.g[i],tmKey(i)];
 function netResetSent(){const s=NET.sent={o:S.o.slice(),g:S.g.slice(),hp:new Int32Array(W*H),tm:new Int8Array(W*H)};for(let i=0;i<W*H;i++){s.hp[i]=hpKey(i);s.tm[i]=tmKey(i)}}
 function tileDiff(){const s=NET.sent,d=[];for(let i=0;i<W*H;i++){const o=S.o[i];
@@ -5302,7 +5345,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
   })}
 
 // ----- client: apply what the host sends -----
-function applyTiles(d){if(!d)return;for(const [i,o,hp,g,tm] of d){S.o[i]=o;if(S.g[i]!==g){S.g[i]=g;_gch.delete(S)}if(hp)S.hp[i]=hp;if(o===19)S.tm[i]=tm===0?60:tm===1?20:0;else if(FRUIT[o])S.tm[i]=tm===3?30:0}
+function applyTiles(d){if(!d)return;for(const [i,o,hp,g,tm] of d){S.o[i]=o;if(S.g[i]!==g){S.g[i]=g;_gch.delete(S)}if(hp)S.hp[i]=hp;if(o===19)S.tm[i]=tm===0?60:tm===1?20:0;else if(FRUIT[o])S.tm[i]=tm===3?30:0;else if(o===83)S.tt[i]=tm}
   S.mmDirty=true;S.lightsDirty=true}
 function applyFx(list){for(const e of list){const k=e[0];if(k==='board'){S.board=e[1];continue}if(k==='kf'){feed(String(e[1]),+e[2]);continue}
   if(k==='s')sfx(e[1],e[2],e[3]);else if(k==='p')puff(e[1],e[2],e[3],e[4],e[5],e[6],e[7],e[8]);else if(k==='t')ftext(e[1],e[2],e[3],e[4]);
@@ -5491,6 +5534,8 @@ addEventListener('resize',resize);resize();
 // ---------- input ----------
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();if(!S||!started)return;
+  // the full map: M or Esc closes it, you can still walk, and any other key closes it and does its normal job
+  if(mapOpen&&!e.repeat){if(k==='m'||k==='escape'){closeMap();return}if(!(k.startsWith('arrow')||(k.length===1&&'wasd'.includes(k))||k==='shift'))closeMap()}
   // holding a key must not toggle build mode, open menus or burn wood over and over
   if(e.repeat&&!(k===' '||k.startsWith('arrow')||'wasd'.includes(k)))return;
   if(dockOpen>=0){if(k==='escape'||k==='e')closeDock();return}
@@ -5511,7 +5556,8 @@ addEventListener('keydown',e=>{
   keys.add(k);
   if(k==='b')toggleBuild();
   else if(k==='c')openCraft();
-  else if(k==='m'){muted=!muted;toast(muted?'Sound and music off':'Sound and music on',1.5)}
+  else if(k==='m')openMap();
+  else if(k==='k'){muted=!muted;toast(muted?'Sound and music off':'Sound and music on',1.5)}
   else if(k==='n'){musicOn=!musicOn;toast(musicOn?'Music on':'Music off',1.5)}
   else if(k==='q'&&S.build)selectPiece((S.piece+1)%BUILDS.length);
   else if(k==='q')useDash();
@@ -5527,6 +5573,7 @@ addEventListener('keydown',e=>{
   else if(k==='f')eat();
   else if(/^[0-9]$/.test(k)){const n=k==='0'?9:+k-1;if(S.build){if(n<BUILDS.length)selectPiece(n)}else useBarSlot(n)}
 });
+mm.addEventListener('click',()=>{if($('pauseMenu').hidden)openMap()});$('bigMap').addEventListener('click',closeMap);
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>{keys.clear();ptr.down=false;ptr.block=false;touchAtk=false;touchBlock=false});
 function setPtr(e){ptr.x=e.clientX;ptr.y=e.clientY}
