@@ -6,6 +6,8 @@ A pixel-art survival game in your browser. You are a little dude on an island:
 explore by day, gather, build and craft, and survive the monsters that come at night.
 Play **solo**, or **online co-op with 2–4 friends**.
 
+The version number and release notes are on the title screen ("what is new"). They live in `RELEASES` near the top of the script in `index.html`: add an entry for every change.
+
 ## Files
 
 | File | What it is |
@@ -160,7 +162,7 @@ In co-op, armor belongs to whoever made it, and a belt in your own color shows o
 
 ## Smelting
 
-Iron, gold and ruby come out of the rock **raw** (iron ore, gold ore, raw ruby) and can't be used until you smelt them. Build a **Smelter** (14 stone, 6 wood, unlocked from the start), click it, and smelt: each ore burns **1 coal** as fuel and comes out as a usable bar or gem. Mine coal from the dark rocks on the surface. Coal and iron rocks give **3 times** as much as other ore. Miner villagers bring back raw ore too. (Loot from chests, monsters and bosses is already usable.)
+Iron, gold and ruby come out of the rock **raw** (iron ore, gold ore, raw ruby) and can't be used until you smelt them. Build a **Smelter** (14 stone, 6 wood, unlocked from the start), click it, and smelt: each ore burns **1 coal** as fuel and comes out as a usable bar or gem. Mine coal from the dark rocks on the surface. One whole rock gives about 20 coal, 30 iron ore, 18 gold ore, 5 crystal, or 6 ruby or opal. Miner villagers bring back raw ore too. (Loot from chests, monsters and bosses is already usable.)
 
 ## Shards, the Forge and ability moves
 
