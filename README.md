@@ -298,6 +298,12 @@ In the Versus bot row, pick **Players**, then **Host game** and share the room c
 - Sword and arrow hits, soldiers, knights, archers and towers (arrow, ruby and ballista) all fight the other team's players and villagers. Player hits on other players do half damage.
 - Each team has its own War Banner orders. **Attack the enemy camp** sends your army to smash the other team's buildings and burn its campfire.
 - When a campfire burns out, its team loses: they see the defeat screen and the other team sees **Victory!**
+- **The Hill:** a flag stands halfway between the camps. Stand in its ring with no enemies there to capture it (fighters help). While your team holds it, each of you earns 2 iron and 1 gold every 10 seconds and the enemy campfire loses 25 health.
+- **Supply drops:** a crate parachutes down near the Hill after a minute, then again 90 seconds after each one is opened. A gold arrow points to it. It holds iron, gold, coal, crystal and ruby, and makes whoever opens it Tough for 30 seconds.
+- **Kills:** beating a player gives +30 health and a burst of speed, and they drop a quarter of their materials (up to 10 of each). A kill feed shows who beat whom.
+- **Wanted:** 3 kills in a row without falling puts you on everyone's map with a bounty. Whoever beats you wins iron, gold and crystal.
+- **Quick respawns:** you are back at your campfire in 8 seconds (slowly rising to 20 as the match goes on), with full health and a 4-second shield that ends if you attack.
+- **Sudden death:** after 20 minutes both campfires burn down and can't be repaired. The stronger one wins.
 - Night monsters still come for everyone, but much weaker, like in Versus against a bot.
 
 
