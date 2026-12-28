@@ -117,6 +117,10 @@ Beat a guardian and its biome is **freed**: its monsters are no tougher than the
 | Frost Tower | Chills monsters within 5 tiles so they move at half speed |
 | Sawmill | Makes 3 wood every 25 seconds |
 | Quarry | Makes 3 stone (sometimes coal) every 30 seconds |
+| Mine | Digs up 3 coal and 2 iron ore every 28 seconds |
+| Mage Tower | Home for 2 mages (see Villagers) |
+| Storm Tower | Zaps a monster with lightning that jumps to 3 more nearby |
+| Mortar | Lobs burning shells at groups up to 13 tiles away. Can't hit anything closer than 3 tiles |
 
 Guardians each have their own look (Bramblejaw's thorn crown, the Druid's antlers, the Pharaoh's headdress, the Witch's hat, the Frost Queen's ice crown, the Titan's mushrooms, the Tyrant's fire crown, the Lich King's crown and floating crystal) and a signature attack: thorn rings, root traps, a sandstorm, poison pools, ice spikes, spore bombs, meteor rain, or a bone prison with life drain. Their minions come from their own biome.
 
@@ -124,11 +128,16 @@ Guardians each have their own look (Bramblejaw's thorn crown, the Druid's antler
 
 Villagers find their way around walls, lakes and forests instead of getting stuck. Workers run home and hide when a monster comes close (or to the campfire if they have no home), and stay away from that spot for a while. Anyone badly hurt goes home to rest and heal, and resting by the campfire heals too. Fighters go first for monsters chasing your workers or attacking the camp, finish off wounded ones, and spread out instead of all hitting the same monster. Archers step back from monsters that get too close.
 
+**Moving a villager in costs half** of what it used to.
+
 | Building | Who lives there | What they do |
 |---|---|---|
 | House (fits 2) | Logger, Farmer, Miner | Chop trees and feed the campfire, pick berries, mine stone and ore |
-| Barracks (fits 3) | Soldier | Sleeps by day, fights next to you at night. Grabs a free tame horse nearby and rides it: faster, and hits 50% harder |
+| Barracks (fits 4) | Soldier | Sleeps by day, fights next to you at night. Grabs a free tame horse nearby and rides it: faster, and hits 50% harder |
 | Watch Tower (fits 2) | Archer | Sleeps by day, shoots monsters from the top of the tower at night. If a tame horse is free nearby, rides out with you instead (faster, 50% more damage) |
+| Barracks (fits 4) | Spearman | Long reach: the spear also hits a second monster behind the first |
+| Infirmary (fits 2) | Medic | Stays near you and heals hurt players, fighters and villagers. Unlocked from the start |
+| Mage Tower (fits 2) | Mage | Throws fireballs that burst and hurt every monster close together |
 | Stable (fits 1) | Breeder | Catches wild animals (horses too), keeps them in front of the stable and breeds them. When the pen gets crowded, extra animals become beef, pork and meat for your stores. Foals born in the pen are tame and yours to ride |
 | Naturalist Hut (fits 2) | Naturalist | Plants a new tree near the hut about every 30 seconds, which brings the greenhouse gas down. Needs no saplings |
 | Training Yard (fits 3) | Knight | The strongest fighter: lots of health, heavy armor and a big sword that knocks monsters back. Follows War Banner orders |
@@ -150,7 +159,7 @@ In co-op, armor belongs to whoever made it, and a belt in your own color shows o
 
 ## Smelting
 
-Iron, gold and ruby come out of the rock **raw** (iron ore, gold ore, raw ruby) and can't be used until you smelt them. Build a **Smelter** (14 stone, 6 wood, unlocked from the start), click it, and smelt: each ore burns **1 coal** as fuel and comes out as a usable bar or gem. Mine coal from the dark rocks on the surface. Miner villagers bring back raw ore too. (Loot from chests, monsters and bosses is already usable.)
+Iron, gold and ruby come out of the rock **raw** (iron ore, gold ore, raw ruby) and can't be used until you smelt them. Build a **Smelter** (14 stone, 6 wood, unlocked from the start), click it, and smelt: each ore burns **1 coal** as fuel and comes out as a usable bar or gem. Mine coal from the dark rocks on the surface. Coal and iron rocks give **3 times** as much as other ore. Miner villagers bring back raw ore too. (Loot from chests, monsters and bosses is already usable.)
 
 ## Shards, the Forge and ability moves
 
@@ -207,12 +216,15 @@ Pick one on the title screen.
 Versus is played on a much bigger island (500 by 500 tiles instead of 300). The bot's camp is hidden somewhere far across it: it is **not shown on the map**, and enemy soldiers only show on the minimap when they are near you, so you have to scout. **It starts with nothing but its campfire and a couple of workers, and has to gather and build just like you:**
 
 - **The bot plays like a person:** it has its own leader, drawn just like a player with a name tag, who gathers, fights anyone who comes near its camp, and leads its raids. Beat it and it comes back at its campfire 30 seconds later. Its campfire looks like yours, and it builds the same buildings you do: wood and stone walls, Arrow Towers, Barracks, Houses and torches.
-- **Smart bots:** bot armies are bigger (up to 40 soldiers each, trained two at a time) and fight smarter:
+- **Smart bots:** bot armies are bigger (up to 40 soldiers each, trained several at a time on harder levels) and fight smarter:
   - They **gather at a rally point** outside camp and march together instead of one by one.
   - They **pick the weakest camp** to raid, not just the nearest one.
   - They **focus on hurt enemies** first, badly hurt soldiers **fall back to camp to heal**, and raiders near home **run back to defend** when their camp is attacked.
   - They **build the army to beat yours**: battering rams against lots of towers, knights against lots of fighters.
-  - **New units:** **Riders** on horseback (fast, from Iron gear) and **War Healers** in white robes who heal hurt soldiers (from Stone gear).
+  - **New units:** **Riders** on horseback (fast, from Iron gear) and **War Healers** in white robes who heal hurt soldiers (from Stone gear), **Raid Bombers** with a powder keg who blow holes in your walls (Stone gear), **Raid Mages** who throw fireballs (Iron gear), and the giant armored **Juggernaut** (Gold gear).
+  - **Raiders find their way** around lakes and cliffs, and build rafts to cross water, so an island camp is not safe.
+  - They **repair** their damaged buildings and campfire when nobody is attacking.
+  - Letting your own campfire go out no longer stops raids.
   - **Workers run home** when enemies come close.
 - **Workers** (red shirts) walk out, chop trees and mine rock and ore, and carry the loot home. Kill them to slow the bot down. If there is no ore nearby, its miners dig stone into iron and gold, slowly.
 - **It spends its loot** on more workers, a barracks, spiked palisade walls, towers and more barracks. It rebuilds anything you smash.
@@ -225,10 +237,10 @@ Versus is played on a much bigger island (500 by 500 tiles instead of 300). The 
 
 | Bot | Workers | Gathers | First raid no sooner than | Campfire | Towers / barracks |
 |---|---|---|---|---|---|
-| Easy | 1, up to 3 | slowly | ~4 min | 800 | 2 / 1 |
-| Medium | 2, up to 5 | normal | ~3.5 min | 1300 | 3 / 2 |
-| Hard | 2, up to 7 | fast | 3 min | 2000 | 4 / 2 |
-| Death | 3, up to 9 | very fast | 2.3 min | 3200 | 6 / 3 |
+| Easy | 1, up to 4 | slowly | ~4 min | 1000 | 2 / 1 |
+| Medium | 2, up to 6 | fast | 3 min | 1800 | 4 / 3 |
+| Hard | 3, up to 8 | faster | ~2.4 min | 2900 | 5 / 4 |
+| Death | 4, up to 11 | very fast | ~1.8 min | 4500 | 7 / 4 |
 
 
 Versus works in online co-op too: all players are on the same team against the bot.
@@ -258,7 +270,7 @@ Pick **Collective** in the game mode row, then a bot level (Easy, Medium, Hard o
 Build a **Dock** (30 wood, 10 stone) right on a shore. Unlike other buildings, it can go outside your camp light. Click it to:
 
 - **Build a ship** (40 wood, 4 iron). A Dock holds up to 3 ships.
-- **Send fighters**: pick a place, and up to 6 of your nearest soldiers, knights and archers walk to the Dock, board, and sail there by sea.
+- **Send fighters**: pick a place, and up to 6 of your nearest fighters walk to the Dock, board, and sail there by sea.
   - **Attack an enemy camp** (Versus): they land on the nearest beach and charge the camp.
   - **Sail to an island**: they land and hold the beach.
 - The empty ship sails home on its own. Blow the War Horn or use a War Banner to call your fighters back.
@@ -267,7 +279,7 @@ A Dock on a lake can't reach the sea. Build it on the coast.
 
 ### War Horn
 
-Craft a **War Horn** at a Crafting Table (6 wood, 6 bones, 2 iron). Press **H** (or the **Horn** button on phones) anywhere to command all your soldiers, knights and archers:
+Craft a **War Horn** at a Crafting Table (6 wood, 6 bones, 2 iron). Press **H** (or the **Horn** button on phones) anywhere to command all your fighters:
 
 | Order | What they do |
 |---|---|
@@ -304,7 +316,7 @@ The win and lose screens show a scoreboard with a row for each player. Tap a pla
 
 | Building | What it does |
 |---|---|
-| War Banner | Click it to give your soldiers, knights and archers orders: **Follow me**, **Guard this banner** (day and night), or **Attack the enemy camp** (Versus) |
+| War Banner | Click it to give your fighters orders: **Follow me**, **Guard this banner** (day and night), or **Attack the enemy camp** (Versus) |
 | Training Yard | Houses 3 knights (unlock at a Builder's Bench) |
 | Well | Heals anyone standing next to it, and puts out burning trees within 8 tiles |
 | Windmill | Makes 2 bread every 35 seconds (unlock at a Builder's Bench). Bread fills 30 food |
