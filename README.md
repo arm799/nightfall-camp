@@ -14,7 +14,7 @@ Big changes are tried first in the beta: https://arm799.github.io/nightfall-camp
 
 - **Work on the beta:** change only files in `beta/`, and add a `2.5 beta 2`-style entry to its `RELEASES`. Check with `git status` that nothing outside `beta/` changed.
 - **Make it live:** copy `beta/index.html` and `beta/net.js` over the main ones, and replace the beta entries in `RELEASES` with one normal version. The BETA label and beta rooms only switch on inside the `beta/` folder.
-- **Throw it away:** copy the main files back into `beta/`, and carry the beta labels over if the main game does not have them yet.
+- **Throw it away:** copy the main files back into `beta/`.
 
 ## Files
 
@@ -310,12 +310,18 @@ In the Versus bot row, pick **Players**, then **Host game** and share the room c
 - Sword and arrow hits, soldiers, knights, archers and towers (arrow, ruby and ballista) all fight the other team's players and villagers. Player hits on other players do half damage.
 - Each team has its own War Banner orders. **Attack the enemy camp** sends your army to smash the other team's buildings and burn its campfire.
 - When a campfire burns out, its team loses: they see the defeat screen and the other team sees **Victory!**
-- **The Hill:** a flag stands halfway between the camps. Stand in its ring with no enemies there to capture it (fighters help). While your team holds it, each of you earns 2 iron and 1 gold every 10 seconds and the enemy campfire loses 25 health.
+- **PvP games:** the host picks one before starting. Campfires can't be hurt in the last three; they are won on points, last up to 15 minutes, and a tie means the next point wins.
+  - **Burn the Campfire:** the classic. Destroy the enemy campfire.
+  - **Capture the Flag:** steal the enemy flag and carry it to your own, first to 3. You can only score while your own flag is home. The carrier is slower and shows on every map. A dropped flag goes home when its team touches it, or after 25 seconds.
+  - **King of the Hill:** a point for every second your team stands on the Hill with no enemies on it, first to 100.
+  - **Deathmatch:** first to 10 player kills, or 15 with 3 or 4 players. Enemy players show on the map.
+- Both camps are always on the same island.
+- **The Hill** (Burn the Campfire; King of the Hill scores points instead)**:** a flag stands halfway between the camps. Stand in its ring with no enemies there to capture it (fighters help). While your team holds it, each of you earns 2 iron and 1 gold every 10 seconds and the enemy campfire loses 25 health.
 - **Supply drops:** a crate parachutes down near the Hill after a minute, then again 90 seconds after each one is opened. A gold arrow points to it. It holds iron, gold, coal, crystal and ruby, and makes whoever opens it Tough for 30 seconds.
 - **Kills:** beating a player gives +30 health and a burst of speed, and they drop a quarter of their materials (up to 10 of each). A kill feed shows who beat whom.
 - **Wanted:** 3 kills in a row without falling puts you on everyone's map with a bounty. Whoever beats you wins iron, gold and crystal.
 - **Quick respawns:** you are back at your campfire in 8 seconds (slowly rising to 20 as the match goes on), with full health and a 4-second shield that ends if you attack.
-- **Sudden death:** after 20 minutes both campfires burn down and can't be repaired. The stronger one wins.
+- **Sudden death** (Burn the Campfire)**:** after 20 minutes both campfires burn down and can't be repaired. The stronger one wins.
 - Night monsters still come for everyone, but much weaker, like in Versus against a bot.
 
 

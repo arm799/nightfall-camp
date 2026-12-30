@@ -95,10 +95,10 @@ body.invopen #hotbar{z-index:60}
 .have{font-size:14px;opacity:.8;margin:0 0 8px;line-height:1.35}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
 #botModes{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}#sizeModes{grid-template-columns:repeat(4,1fr)}#botModes[hidden],#modes[hidden],#sizeModes[hidden]{display:none}
-.sizeBtn{font:inherit}.sizeBtn[aria-checked="true"]{border-color:#4a8aff!important;background:rgba(74,138,255,.16)!important;color:#cfe0ff!important}
+.pvmBtn,.sizeBtn{font:inherit}#pvmModes{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}#pvmModes[hidden]{display:none}.pvmBtn[aria-checked="true"]{border-color:#ffd34a!important;background:rgba(255,211,74,.16)!important;color:#ffe9a3!important}.sizeBtn[aria-checked="true"]{border-color:#4a8aff!important;background:rgba(74,138,255,.16)!important;color:#cfe0ff!important}
 .modeLbl{grid-column:1/-1;font-size:14px;opacity:.8}
-.diffBtn,.gameBtn,.botBtn,.sizeBtn{font:inherit;font-size:16px;padding:8px 6px;border-radius:8px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15}
-.diffBtn small,.gameBtn small,.botBtn small,.sizeBtn small{font-size:13px;opacity:.7;text-align:center}
+.diffBtn,.gameBtn,.botBtn,.sizeBtn,.pvmBtn{font:inherit;font-size:16px;padding:8px 6px;border-radius:8px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15}
+.diffBtn small,.gameBtn small,.botBtn small,.sizeBtn small,.pvmBtn small{font-size:13px;opacity:.7;text-align:center}
 .diffBtn[aria-checked="true"]{border-color:#ffd34a;background:rgba(255,211,74,.16);color:#ffe9a3}
 .gameBtn,.botBtn{font:inherit}
 .gameBtn[aria-checked="true"],.botBtn[aria-checked="true"]{border-color:var(--ember)!important;background:rgba(255,174,74,.14)!important;color:#ffe2b8!important}
@@ -215,7 +215,8 @@ button,input,select{font-weight:700}
 #news summary{cursor:pointer;font-weight:800;color:var(--ember)}#news summary i{font-style:normal;font-size:12px;background:var(--leaf);color:#10200a;padding:1px 7px;margin-left:8px;border-radius:8px}
 #news h3{margin:12px 0 4px;font-size:15px;color:var(--text)}#news h3 small{color:var(--muted);font-weight:600}#news ul{margin:0;padding-left:18px;display:grid;gap:4px;line-height:1.4}
 #newsList{max-height:260px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-@media (max-width:640px){#vsTxt{font-size:12px}#vsTxt .vb{white-space:nowrap;overflow:hidden;font-size:11px;letter-spacing:-.01em}body.touch .slot .cost{font-size:10px;line-height:.95;letter-spacing:-.02em;text-shadow:0 0 2px #000,0 0 3px #000}body.touch .slot .k{font-size:10px;top:0;left:2px}}
+@media (max-width:640px){#miniWrap{width:138px;justify-items:center}#explored{min-width:0;max-width:138px;overflow-wrap:break-word}#vsTxt{font-size:12px}#vsTxt .vb{white-space:nowrap;overflow:hidden;font-size:11px;letter-spacing:-.01em}body.touch .slot .cost{font-size:10px;line-height:.95;letter-spacing:-.02em;text-shadow:0 0 2px #000,0 0 3px #000}body.touch .slot .k{font-size:10px;top:0;left:2px}}
+#betaTag{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.35;border:2px solid #b06aff;background:rgba(176,106,255,.14);padding:8px 12px}#betaTag b{background:#b06aff;color:#140822;padding:3px 10px;font-size:16px;font-weight:900}#betaTag a{color:var(--crystal)}
 #pauseVer{color:var(--muted);font-size:13px}
 </style>
 
@@ -319,6 +320,7 @@ button,input,select{font-weight:700}
       <button class="sizeBtn" data-size="3" role="radio">3v3<small>You + 2 friends or bots</small></button>
       <button class="sizeBtn" data-size="4" role="radio">4v4<small>You + 3 friends or bots</small></button>
     </div>
+    <div class="modes" id="pvmModes" role="radiogroup" aria-label="PvP game" hidden></div>
     <div class="modes" id="modes" role="radiogroup" aria-label="Difficulty">
       <span class="modeLbl">Difficulty</span>
       <button class="diffBtn" data-mode="easy" role="radio">Easy<small>Weaker monsters, slow hunger</small></button>
@@ -484,7 +486,10 @@ const mmBase=document.createElement('canvas'), mbctx=mmBase.getContext('2d');
 const $=id=>document.getElementById(id);
 // ---------- version and release notes ----------
 // Newest first. Add an entry for every change: the first one is the version players see.
+// The beta is this same file inside the beta/ folder. It spots that from its own address, so making a beta live is a plain copy.
+const BETA=/\/beta\//.test(location.pathname);
 const RELEASES=[
+  {v:'2.5',d:'Dec 30, 2026',n:['Three new PvP games. The host picks one under Versus, Players','Capture the Flag: steal the enemy flag and carry it home, first to 3','King of the Hill: a point for every second you hold the Hill, first to 100','Deathmatch: first team to 10 player kills (15 with 3 or 4 players)','Both PvP teams now start on the same island, so nobody has to cross water','Fixed: a guest who lost a PvP match saw the wrong end screen','Phones: the map panel no longer covers the left panel']},
   {v:'2.4',d:'Dec 28, 2026',n:['New, clearer lettering that is bigger and easier to read','More from every ore: a coal rock gives 20 (was 12), iron 30 (was 18), gold 18 (was 6), crystal 5 (was 2), ruby and opal about double','The version number and these release notes']},
   {v:'2.3',d:'Dec 28, 2026',n:['Mini Campfire: place it anywhere and build in its light','Full-screen map: press M or tap the minimap','Sound on or off is now K']},
   {v:'2.2',d:'Dec 28, 2026',n:['PvP: capture the Hill, supply drops, kill streaks and bounties','PvP: quick respawns, and sudden death after 20 minutes']},
@@ -594,7 +599,7 @@ function miniWhy(i){const c=tileXY(i),far=j=>{const q=tileXY(j);return Math.hypo
   else for(const b of S.bots||S.botsC||[])if(b.alive&&!far(b.i))return 'Too close to '+b.name+'\'s camp. Move a bit farther away.';return ''}
 // may the acting player build on tile i? (in PvP only in their own team's light, and never on the Hill)
 const canBuildAt=i=>{if(!S.camp)buildCampMask();return i>=0&&!!(S.camp[i]&(S.pvp?1<<teamOf(S.player):3))};
-const onHill=i=>{if(!S.pvp||!S.pv||S.cid[i])return false;const c=tileXY(i);return Math.hypot(c.x-S.pv.hx,c.y-S.pv.hy)<(PV_HILL_R+.7)*T};
+const onHill=i=>!!noBuildWhy(i);
 function buildCampMask(){
   countTorches();const m=new Uint8Array(W*H),f=fireXY(),R=campR(),r=Math.ceil(R/T),tx=f.x/T|0,ty=f.y/T|0;
   for(let y=Math.max(0,ty-r);y<=Math.min(H-1,ty+r);y++)for(let x=Math.max(0,tx-r);x<=Math.min(W-1,tx+r);x++)
@@ -1152,7 +1157,7 @@ function newGame(seed,roster,meId,client){
   S.meId=meId||roster[0].id;S.player=me();
   if(NET.host)S.base={o:w.o.slice(),g:w.g.slice()};
   S.ships=[];S.shipN=0;S.game=GAME.type;S.coll=S.game==='collective';S.alli=new Set();S.vs=S.coll?'c_'+(GAME.bot==='pvp'?'medium':GAME.bot):S.game==='versus'?GAME.bot:null;if(S.vs)EB[69].hp=BOTS[S.vs].fire;S.order='follow';S.banner=-1;S.botI=-1;S.campHp=S.campMax=S.vs?2000:0;
-  S.pvp=S.vs==='pvp';S.orderT=['follow','follow'];S.bannerT=[-1,-1];S.teamHp=[S.campMax,S.campMax];S.tt=new Int8Array(W*H);S.fire2=-1;
+  S.pvp=S.vs==='pvp';S.orderT=['follow','follow'];S.bannerT=[-1,-1];S.teamHp=[S.campMax,S.campMax];S.tt=new Int8Array(W*H);S.fire2=-1;S.pvm=PVM[GAME.pvm]?GAME.pvm:'fire';
   if(S.pvp){roster.forEach((q,k)=>{const P=S.players[q.id];P.team=k%2;P.k=k});if(!client){setupPvp();placeTeams();setupPv()}}
   else if(S.coll&&!client){S.bots=[];S.botTiles=new Set();for(let k=1;k<=COLL_N;k++)setupBot(k)}
   else if(S.vs&&!client){S.bots=[];S.botTiles=new Set();const n=Math.max(1,Math.min(4,GAME.size||1)),humans=roster.length;for(let k=0;k<n;k++)setupBot(1);for(let k=0;k<Math.max(0,n-humans);k++)setupBot(0)}// MP: the host remembers the untouched world to tell joiners what changed
@@ -2365,7 +2370,7 @@ function drawMinimap(){
     mctx.fillStyle='#000';mctx.beginPath();mctx.moveTo(x,y-s-1.5);mctx.lineTo(x+s+1.5,y);mctx.lineTo(x,y+s+1.5);mctx.lineTo(x-s-1.5,y);mctx.fill();
     mctx.fillStyle=fr?'#ffe05a':'#c060ff';mctx.beginPath();mctx.moveTo(x,y-s);mctx.lineTo(x+s,y);mctx.lineTo(x,y+s);mctx.lineTo(x-s,y);mctx.fill()}
   // MP: other players as colored dots, you in white
-  if(NET.on)for(const q of plist())if(q!==me()&&!q.dead&&layerOf(q)===VL&&(!S.pvp||teamOf(q)===teamOf(me())||pvWanted(q)||Math.hypot(q.x-me().x,q.y-me().y)<22*T)){mctx.fillStyle=S.pvp?TEAM_COLS[teamOf(q)]:q.col;dot(q.x,q.y,4)}
+  if(NET.on)for(const q of plist())if(q!==me()&&!q.dead&&layerOf(q)===VL&&(!S.pvp||teamOf(q)===teamOf(me())||pvWanted(q)||S.pvm==='dm'||pvCarry(q)||Math.hypot(q.x-me().x,q.y-me().y)<22*T)){mctx.fillStyle=S.pvp?TEAM_COLS[teamOf(q)]:q.col;dot(q.x,q.y,4)}
   if(S.pvp&&!VL)pvpMap(k);
   // every camp is on the map: enemies red, allies blue, and a pulsing ring on the nearest enemy
   if(!VL){const ni=botIdx(),cd=(i,foe)=>{const x=(i%W)*T+16,y=(i/W|0)*T+16,s=S.coll?4:6;mctx.fillStyle='#000';dot(x,y,s+2);mctx.fillStyle=foe?'#ff3a2e':'#4a8aff';dot(x,y,s)};
@@ -2378,7 +2383,7 @@ function drawMinimap(){
 let mapOpen=false;
 function openMap(){if(!S||!started||S.over)return;mapOpen=true;$('bigMap').hidden=false;ptr.down=false;
   const L=[['#fff','You']];
-  if(S.pvp){L.push(['#ff3a2e','Enemy camp'],['#efe8d6','The Hill'],['#ffd34a','Supply crate'])}else if(S.bots||S.botsC)L.push(['#ff3a2e','Enemy camps']);
+  if(S.pvp){{L.push(['#ff3a2e','Enemy camp'],['#ffd34a','Supply crate']);if(pvHill())L.push(['#efe8d6','The Hill']);if(S.pvm==='flag')L.push([TEAM_COLS[0],'Blue flag'],[TEAM_COLS[1],'Red flag'])}}else if(S.bots||S.botsC)L.push(['#ff3a2e','Enemy camps']);
   L.push(['#e0483e','Monsters'],['#c060ff','Guardian altars'],['#ff9a3c','Campfires']);
   $('bigLeg').innerHTML=L.map(([c,n])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')+`<span>${isTouch?'Tap':'M, Esc or click'} to close</span>`;drawBigMap()}
 function closeMap(){mapOpen=false;$('bigMap').hidden=true}
@@ -3023,10 +3028,10 @@ function winGame(){if(!S||S.won)return;S.won=true;endBoard();netFx(['win']);show
 function showWin(){if(!S)return;S.won=true;
   $('winStats').innerHTML=`<span><b>${S.day}</b>days</span><span><b>${S.board?S.board.k:S.kills}</b>monsters slain</span><span><b>${freedCount()}/${(S.guards||[]).length}</b>biomes freed</span><span><b>${Math.round(S.exCount/S.land*100)}%</b>island explored</span>`;
   const vw=S.vs&&S.vsWon;$('winTitle').textContent=vw?'Victory!':'You beat Nightfall Camp!';
-  $('winText').textContent=vw&&S.coll?'You are the last one standing! All '+COLL_N+' clans have fallen and the whole island is yours.':vw&&S.pvp?'Your team burned the '+TEAM_NAMES[S.pvpLoser]+' team\'s campfire to the ground. The '+TEAM_NAMES[1-S.pvpLoser]+' team wins!':vw?'You burned the '+BOTS[S.vs].name+' bot\'s campfire to the ground. Its army is broken and the island is yours.':'Every guardian has fallen and the whole island is free. The sun shines on every biome.';
+  $('winText').textContent=vw&&S.coll?'You are the last one standing! All '+COLL_N+' clans have fallen and the whole island is yours.':vw&&S.pvp?pvWinText(1-S.pvpLoser)+' Your team wins!':vw?'You burned the '+BOTS[S.vs].name+' bot\'s campfire to the ground. Its army is broken and the island is yours.':'Every guardian has fallen and the whole island is free. The sun shines on every biome.';
   $('winMore').textContent=vw?'You can keep playing: the nights still come, and the guardians still wait at their altars.':'The nights still come, so you can keep playing, build up your camp and hunt the night bosses.';
   if(vw)$('winStats').innerHTML=`<span><b>${S.day}</b>days</span><span><b>${S.pvp?TEAM_NAMES[1-S.pvpLoser]:botInfo().filter(b=>b.foe).reduce((s,b)=>s+b.wave,0)}</b>${S.pvp?"team wins":"raids survived"}</span><span><b>${S.board?S.board.k:S.kills}</b>enemies slain</span>${S.pvp?"":`<span><b>${S.vill.filter(v=>!v.dead&&FIGHTERS[v.role]).length}</b>fighters left</span>`}`;
-  renderBoard($('winBoard'));$('win').hidden=false;paused=!NET.on;$('winKeep').focus();sfx('day');banner(vw?'Victory!':'You beat Nightfall Camp!',vw?'The enemy campfire is out. You win the war!':'Every guardian is defeated and the whole island is free.')}
+  renderBoard($('winBoard'));$('win').hidden=false;paused=!NET.on;$('winKeep').focus();sfx('day');banner(vw?'Victory!':'You beat Nightfall Camp!',vw?(S.pvp?pvWinText(1-S.pvpLoser):'The enemy campfire is out. You win the war!'):'Every guardian is defeated and the whole island is free.')}
 function spawnBoss(){
   const up=alive().filter(q=>!layerOf(q));if(!up.length){S.bossT=3;return}// everyone is down a cave: the boss waits for you
   const p=up[Math.random()*up.length|0],lvl=S.bossLvl++;// MP: the boss comes for a random living player
@@ -3587,7 +3592,7 @@ function hitFoe(e,dmg,ang,kb){if(e.role)hurtVillager(e,dmg);else if(e.inv)hurtPl
 function enemyBuiltNear(t,x,y,R){const tx=x/T|0,ty=y/T|0,ef=foeFireIdx(t);let bi=-1,bd=R*T;
   for(let yy=ty-R;yy<=ty+R;yy++)for(let xx=tx-R;xx<=tx+R;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(!(j===ef&&S.o[j]===7)&&!(isBuilt(j)&&S.tt[j]===2-t))continue;
     const d=Math.hypot(xx*T+16-x,yy*T+16-y);if(d<bd){bd=d;bi=j}}return bi}
-function hitTeamFire(t,dmg){if(S.over||!S.pvp)return;credit('camp',Math.min(dmg,S.teamHp[t]));S.teamHp[t]=Math.max(0,S.teamHp[t]-dmg);const c=tileXY(teamFire(t));puff(c.x,c.y-6,'#ff7a2a',6,90,-40,3,.4);sfx('hit',c.x,c.y);ftext(c.x+rand(-12,12),c.y-30,'-'+Math.round(dmg),'#ff6a5a');
+function hitTeamFire(t,dmg){if(S.over||!S.pvp)return;if(pvScored()){const q=SRC&&S.players[SRC.id];if(q&&now-(q.safeT||-9)>5){q.safeT=now;withPlayer(q,()=>toast('Campfires are safe in '+pvM().name+'. Win on points!',3))}return}credit('camp',Math.min(dmg,S.teamHp[t]));S.teamHp[t]=Math.max(0,S.teamHp[t]-dmg);const c=tileXY(teamFire(t));puff(c.x,c.y-6,'#ff7a2a',6,90,-40,3,.4);sfx('hit',c.x,c.y);ftext(c.x+rand(-12,12),c.y-30,'-'+Math.round(dmg),'#ff6a5a');
   if(now-(S['fireWarn'+t]||-99)>10){S['fireWarn'+t]=now;for(const q of alive())if(teamOf(q)===t)withPlayer(q,()=>toast('Your campfire is under attack! Add wood next to it to repair it.',3))}
   if(S.teamHp[t]<=0){S.o[teamFire(t)]=25;S.lightsDirty=true;S.mmDirty=true;sfx('fireout');netFx(['pvpend',t]);endPvp(t)}}
 // ---------- player vs player extras: the Hill, supply drops, kill streaks and bounties, quick respawns, sudden death ----------
@@ -3597,11 +3602,51 @@ const PV_SUDDEN=20*60,PV_HILL_R=3.6;
 const pvInfo=q=>NET.client?(S.pv&&S.pv.pl&&S.pv.pl[q.id]||[0,0,0]):[q.streak||0,q.shieldT||0,q.backIn||0];
 const pvWanted=q=>S.pvp&&!q.dead&&pvInfo(q)[0]>=3;
 function pvOpen(x,y,r){for(let yy=y-r;yy<=y+r;yy++)for(let xx=x-r;xx<=x+r;xx++){if(xx<2||yy<2||xx>=W-2||yy>=H-2)return false;const i=yy*W+xx,o=S.o[i];if(S.g[i]<1||S.g[i]>5||S.cid[i]||[7,23,43,44,57,59,60].includes(o)||EB[o]||isBuilt(i))return false}return true}
+// ---------- PvP game modes ----------
+// fire = burn the enemy campfire (the classic). The others are won on points (V.sc), and campfires can't be hurt in them.
+const PVM={
+  fire:{name:'Burn the Campfire',ic:'🔥',short:'Destroy the enemy campfire',goal:()=>0,limit:20*60,intro:'Go and burn the enemy campfire. Fight for the Hill in the middle and grab the supply drops!'},
+  flag:{name:'Capture the Flag',ic:'🚩',short:'Steal their flag 3 times',goal:()=>3,limit:15*60,intro:'Steal the enemy flag from their camp and carry it to your own flag. First to 3 wins! You can only score while your own flag is home.'},
+  koth:{name:'King of the Hill',ic:'⛰️',short:'Hold the Hill for 100 points',goal:()=>100,limit:15*60,intro:'Take the Hill in the middle and stay on it: your team scores a point every second. First to 100 wins!'},
+  dm:{name:'Deathmatch',ic:'⚔️',short:'Most player kills wins',goal:()=>plist().length>2?15:10,limit:15*60,intro:'Beat the other team\'s players to score. You can see them on the map. First to the goal wins!'}};
+const pvM=()=>PVM[S.pvm]||PVM.fire,pvScored=()=>S.pvm!=='fire',pvHill=()=>S.pvm==='fire'||S.pvm==='koth';
+const FLAG_R=1.6,FLAG_BACK=25,FLAG_SLOW=.82;
+// flags: s = 0 at home, 1 carried (by), 2 dropped (goes home when t runs out)
+const pvCarry=p=>!!(S.pvp&&S.pv&&S.pv.f&&S.pv.f.some(f=>f.s===1&&f.by===p.id));
+function setupFlags(){return [S.fireIdx,S.fire2].map(i=>{const cx=i%W,cy=i/W|0;let b=null,bd=1e9;
+  for(let y=cy-8;y<=cy+8;y++)for(let x=cx-8;x<=cx+8;x++){const d=Math.hypot(x-cx,y-cy);if(d<3.4||!pvOpen(x,y,1))continue;const s=Math.abs(d-4)+(y>cy?1.5:0);if(s<bd){bd=s;b=[x,y]}}
+  if(!b)b=[cx,cy-3];for(let y=b[1]-1;y<=b[1]+1;y++)for(let x=b[0]-1;x<=b[0]+1;x++){const j=y*W+x;if(OBJHP[S.o[j]]||TREES[S.o[j]]||FRUIT[S.o[j]])S.o[j]=0}
+  const hx=b[0]*T+16,hy=b[1]*T+16;return {hx,hy,x:hx,y:hy,s:0,by:'',t:0}})}
+function flagHome(t){const f=S.pv.f[t];f.s=0;f.by='';f.x=f.hx;f.y=f.hy;f.t=0}
+function flagTick(dt){const V=S.pv;
+  for(const t of [0,1]){const f=V.f[t],nm=TEAM_NAMES[t];
+    if(f.s===1){const c=S.players[f.by];if(!c||c.dead||layerOf(c)){f.s=2;f.t=FLAG_BACK;f.by='';feed('🚩 The '+nm+' flag was dropped',t);sfx('deny');continue}
+      f.x=c.x;f.y=c.y;const h=V.f[1-t];if(Math.hypot(c.x-h.hx,c.y-h.hy)<1.3*T){
+        if(h.s===0){flagHome(t);V.sc[1-t]++;banner(TEAM_NAMES[1-t]+' scores!',c.name+' captured the '+nm+' flag. Blue '+V.sc[0]+' : '+V.sc[1]+' Red');feed('🚩 '+c.name+' captured the '+nm+' flag',1-t);sfx('chest');vfx('firering',h.hx,h.hy,3*T);return}
+        if(now-(c.flagWarn||-9)>3){c.flagWarn=now;withPlayer(c,()=>toast('Your own flag is gone! Get it back before you can score.',2.5))}}
+      continue}
+    if(f.s===2){f.t-=dt;if(f.t<=0){flagHome(t);feed('🚩 The '+nm+' flag went home',t);continue}}
+    for(const q of alive()){if(layerOf(q)||Math.hypot(q.x-f.x,q.y-f.y)>30)continue;
+      if(teamOf(q)===t){if(f.s===2){flagHome(t);feed('🚩 '+q.name+' saved the '+nm+' flag',t);sfx('relight');break}}
+      else{f.s=1;f.by=q.id;q.shieldT=0;banner('The '+nm+' flag is taken!',q.name+' has it. '+nm+' team: stop them!');feed('🚩 '+q.name+' took the '+nm+' flag',1-t);sfx('roar');withPlayer(q,()=>toast('You have the flag! Carry it to your own flag. You are a bit slower.',4));break}}}}
+// points, the goal and the time limit
+function pvScoreTick(dt){const V=S.pv;if(S.pvpLoser!==undefined)return;if(S.pvm==='flag')flagTick(dt);if(S.pvm==='dm')V.sc=V.k;
+  const w=V.sc[0]===V.sc[1]?-1:V.sc[0]>V.sc[1]?0:1,late=V.t>pvM().limit;
+  if(w>=0&&(V.sc[w]>=V.goal||late)){V.sc=V.sc.map(Math.floor);netFx(['pvpend',1-w,V.sc]);endPvp(1-w);return}
+  if(!V.warned&&V.t>pvM().limit-60){V.warned=true;banner('1 minute left!',w<0?'It is a tie!':TEAM_NAMES[w]+' is ahead.')}
+  if(late&&!V.sd){V.sd=true;banner('NEXT POINT WINS!','Time is up and it is a tie.');sfx('roar')}}
+const pvWinText=w=>{const s=S.pv&&S.pv.sc||[0,0],L=TEAM_NAMES[1-w],N=TEAM_NAMES[w],r=s[w]+' to '+s[1-w];
+  return S.pvm==='flag'?N+' won Capture the Flag, '+r+'.':S.pvm==='koth'?N+' is King of the Hill, '+r+' points.':S.pvm==='dm'?N+' won the Deathmatch, '+r+' kills.':'The '+L+' campfire has been burned to the ground.'};
+const noBuildWhy=i=>{if(!S.pvp||!S.pv||S.cid[i])return '';const c=tileXY(i);if(pvHill()&&Math.hypot(c.x-S.pv.hx,c.y-S.pv.hy)<(PV_HILL_R+.7)*T)return 'Nobody can build on the Hill.';
+  return S.pv.f&&S.pv.f.some(f=>Math.hypot(c.x-f.hx,c.y-f.hy)<FLAG_R*T)?'Nobody can build this close to a flag.':''};
+function drawFlag(x,y,col,h=1){const w=Math.sin(now*5+x)*2;ctx.save();ctx.translate(x,y);ctx.scale(h,h);ctx.fillStyle='#000';ctx.fillRect(-3,-43,6,44);ctx.fillStyle='#d8c8a0';ctx.fillRect(-2,-42,4,42);ctx.fillStyle=col;ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(2,-42);ctx.quadraticCurveTo(14,-46+w,28,-39+w);ctx.lineTo(28,-23+w);ctx.quadraticCurveTo(14,-30+w,2,-24);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+function drawFlags(){const V=S.pv;if(!V||!V.f)return;V.f.forEach((f,t)=>{const c=TEAM_COLS[t];ctx.save();ctx.globalAlpha=.25;ctx.fillStyle=c;ell(ctx,f.hx,f.hy+4,1.3*T,.95*T);ctx.globalAlpha=.9;ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.setLineDash([8,5]);ctx.lineDashOffset=-now*10;ctx.beginPath();ctx.ellipse(f.hx,f.hy+4,1.3*T,.95*T,0,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle='#5c6068';ell(ctx,f.hx,f.hy+5,12,6);ctx.fillStyle='#9ea3ab';ell(ctx,f.hx,f.hy+2,11,5);ctx.restore();
+  if(f.s===0)drawFlag(f.hx,f.hy+2,c);else if(f.s===2){ctx.globalAlpha=f.t<6&&Math.sin(now*12)>0?.5:1;drawFlag(f.x,f.y+4,c,.85);ctx.globalAlpha=1}})}
 function setupPv(){const a=tileXY(S.fireIdx),b=tileXY(S.fire2),mx=(a.x+b.x)/2/T|0,my=(a.y+b.y)/2/T|0;let bx=mx,by=my,bd=1e9;
   // the Hill is as close to halfway as there is open ground, and equally far from both camps
-  for(const R of [2,1])if(bd>1e8)for(let y=my-60;y<=my+60;y++)for(let x=mx-60;x<=mx+60;x++){const da=Math.hypot(x-a.x/T,y-a.y/T),db=Math.hypot(x-b.x/T,y-b.y/T),d=Math.hypot(x-mx,y-my)+Math.abs(da-db)*2;if(d<bd&&pvOpen(x,y,R)){bd=d;bx=x;by=y}}
+  for(const R of [2,1])if(bd>1e8)for(let y=my-60;y<=my+60;y++)for(let x=mx-60;x<=mx+60;x++){const da=Math.hypot(x-a.x/T,y-a.y/T),db=Math.hypot(x-b.x/T,y-b.y/T),d=Math.hypot(x-mx,y-my)+Math.abs(da-db)*2;if(d<bd&&pvOpen(x,y,R)&&(!S.pvLand||S.pvLand[y*W+x])){bd=d;bx=x;by=y}}
   for(let y=by-3;y<=by+3;y++)for(let x=bx-3;x<=bx+3;x++){const i=y*W+x;if(Math.hypot(x-bx,y-by)<=3.3&&S.g[i]&&!S.cid[i]&&(OBJHP[S.o[i]]||TREES[S.o[i]]||FRUIT[S.o[i]]))S.o[i]=0}
-  S.pv={t:0,hx:bx*T+16,hy:by*T+16,prog:0,own:-1,payT:10,cr:null,crT:60,k:[0,0],sd:false}}
+  S.pv={t:0,hx:bx*T+16,hy:by*T+16,prog:0,own:-1,payT:10,cr:null,crT:60,k:[0,0],sd:false,sc:[0,0],goal:pvM().goal(),f:S.pvm==='flag'?setupFlags():null};delete S.pvLand}
 function feed(txt,team){if(NET.host)netFx(['kf',txt,team]);const el=$('feed');if(!el)return;const d=document.createElement('div');d.textContent=txt;d.style.borderColor=TEAM_COLS[team]||'#ffd34a';
   el.style.top=Math.round($('miniWrap').getBoundingClientRect().bottom+8)+'px';el.appendChild(d);while(el.children.length>4)el.firstChild.remove();setTimeout(()=>d.remove(),6500)}
 // a player went down in PvP
@@ -3619,33 +3664,37 @@ function pvpDown(p){const t=teamOf(p),V=S.pv,src=foeSrc(p)?SRC:null,k=src&&src.i
   else if(k.multi>=2)banner(k.multi===2?'Double kill!':'Multi kill x'+k.multi+'!',k.name+' is on fire.')}
 function pvpTick(dt){const V=S.pv;V.t+=dt;
   // the Hill: stand on it without enemies there to take it
+  if(pvHill()){
   const n=[0,0],on=e=>Math.hypot(e.x-V.hx,e.y-V.hy)<PV_HILL_R*T&&!layerOf(e);for(const q of alive())if(on(q))n[teamOf(q)]++;for(const v of S.vill)if(!v.dead&&!v.inside&&isFighter(v)&&on(v))n[vTeam(v)]+=.5;
   V.fight=n[0]>0&&n[1]>0;
   if(!V.fight&&n[0]+n[1]>0){const t=n[0]>0?0:1,go=t?1:-1;V.prog=clamp(V.prog+go*dt*(.14+.05*Math.min(3,n[t]-1)),-1,1);
     if(V.own===1-t&&V.prog*go>=0){V.own=-1;feed('⛰️ The Hill is up for grabs',t)}
-    if(V.own!==t&&V.prog*go>=1){V.own=t;V.payT=10;banner(TEAM_NAMES[t]+' takes the Hill!','While they hold it, they earn iron and gold and the '+TEAM_NAMES[1-t]+' campfire slowly burns down.');sfx('relight');vfx('firering',V.hx,V.hy,3.5*T)}}
+    if(V.own!==t&&V.prog*go>=1){V.own=t;V.payT=10;banner(TEAM_NAMES[t]+' takes the Hill!',S.pvm==='koth'?'They score a point every second they stay on it.':'While they hold it, they earn iron and gold and the '+TEAM_NAMES[1-t]+' campfire slowly burns down.');sfx('relight');vfx('firering',V.hx,V.hy,3.5*T)}}
   else if(n[0]+n[1]===0){const to=V.own<0?0:V.own?1:-1;V.prog+=clamp(to-V.prog,-dt*.05,dt*.05)}
-  if(V.own>=0){V.payT-=dt;if(V.payT<=0){V.payT=10;for(const q of plist())if(teamOf(q)===V.own){q.inv.res.iron+=2;q.inv.res.gold+=1;if(!q.dead)ftext(q.x,q.y-34,'+2 iron, +1 gold (Hill)','#ffd34a')}pvBurn(1-V.own,25)}}
-  if(S.over)return;
+  if(S.pvm==='koth'){if(V.own>=0&&!V.fight&&n[V.own]>0)V.sc[V.own]+=dt}
+  else if(V.own>=0){V.payT-=dt;if(V.payT<=0){V.payT=10;for(const q of plist())if(teamOf(q)===V.own){q.inv.res.iron+=2;q.inv.res.gold+=1;if(!q.dead)ftext(q.x,q.y-34,'+2 iron, +1 gold (Hill)','#ffd34a')}pvBurn(1-V.own,25)}}}
+  if(S.over)return;if(pvScored())pvScoreTick(dt);if(S.over)return;
   // supply drops: a crate floats down somewhere around the middle
   if(!V.cr){V.crT-=dt;if(V.crT<=0){for(let k=0;k<400;k++){const a=Math.random()*TAU,d=rand(6,20+k*.05),x=Math.round(V.hx/T-.5+Math.cos(a)*d),y=Math.round(V.hy/T-.5+Math.sin(a)*d);if(x<3||y<3||x>=W-3||y>=H-3)continue;const i=y*W+x;
-        if(S.o[i]||S.g[i]<1||S.g[i]>4||S.cid[i])continue;V.cr={x:x*T+16,y:y*T+16,i,land:15};banner('Supply drop!','A crate full of treasure lands near the Hill in 15 seconds. Follow the gold arrow!');sfx('day');break}if(!V.cr)V.crT=5}}
+        if(S.o[i]||S.g[i]<1||S.g[i]>4||S.cid[i])continue;V.cr={x:x*T+16,y:y*T+16,i,land:15};banner('Supply drop!','A crate full of treasure lands near '+(pvHill()?'the Hill':'the middle of the island')+' in 15 seconds. Follow the gold arrow!');sfx('day');break}if(!V.cr)V.crT=5}}
   else if(V.cr.land>0){V.cr.land-=dt;if(V.cr.land<=0){V.cr.land=0;S.o[V.cr.i]=6;S.hp[V.cr.i]=1;S.mmDirty=true;vfx('boom',V.cr.x,V.cr.y,1.2*T);feed('📦 The supply crate has landed',-1)}}
   else if(S.o[V.cr.i]!==6){V.cr=null;V.crT=90}
   // nobody won yet? sudden death: both campfires burn down and can't be repaired
+  if(pvScored())return;
   if(!V.warned&&V.t>PV_SUDDEN-120){V.warned=true;banner('2 minutes to sudden death','Soon both campfires burn down on their own and can\'t be repaired.')}
   if(!V.sd&&V.t>PV_SUDDEN){V.sd=true;banner('SUDDEN DEATH!','Both campfires are burning down. The stronger one wins!');sfx('roar')}
   if(V.sd){V.sdT=(V.sdT||0)+dt;if(V.sdT>=1){V.sdT-=1;const w=pvAhead();pvBurn(1-w,8);if(!S.over)pvBurn(w,8)}}}
 // who is ahead: campfire health first, then the Hill, then kills
 function pvAhead(){const V=S.pv,h=S.teamHp;return h[0]!==h[1]?(h[0]>h[1]?0:1):V.own>=0?V.own:V.k[0]!==V.k[1]?(V.k[0]>V.k[1]?0:1):V.coin===undefined?(V.coin=Math.random()<.5?0:1):V.coin}
-function pvBurn(t,n){if(S.over)return;S.teamHp[t]=Math.max(0,S.teamHp[t]-n);const c=tileXY(teamFire(t));ftext(c.x,c.y-30,'-'+n,'#ff9a5a');if(S.teamHp[t]<=0)hitTeamFire(t,0)}
+function pvBurn(t,n){if(S.over||pvScored())return;S.teamHp[t]=Math.max(0,S.teamHp[t]-n);const c=tileXY(teamFire(t));ftext(c.x,c.y-30,'-'+n,'#ff9a5a');if(S.teamHp[t]<=0)hitTeamFire(t,0)}
 // the crate's loot
 function openCrate(x,y){for(const [r,n] of [['iron',10],['gold',6],['coal',6],['crystal',4],['ruby',2]])drop(x,y,r,n);const p=S.player;p.buffs=p.buffs||{};p.buffs.tough=Math.max(p.buffs.tough||0,30);feed('📦 '+p.name+' opened the supply crate',teamOf(p));toast('Supply crate! You are Tough for 30 seconds.',3)}
-const pvPack=()=>{const V=S.pv;return [V.t|0,V.hx,V.hy,Math.round(V.prog*100)/100,V.own,V.cr?[V.cr.x,V.cr.y,Math.round(V.cr.land*10)/10]:0,V.k,V.sd?1:0,V.fight?1:0,plist().map(q=>[q.id,q.streak||0,Math.ceil((q.shieldT||0)*10)/10,q.dead?Math.max(0,Math.ceil(q.backIn||0)):0])]};
-function pvUnpack(a){S.pv={t:a[0],hx:a[1],hy:a[2],prog:a[3],own:a[4],cr:a[5]?{x:a[5][0],y:a[5][1],land:a[5][2]}:null,k:a[6],sd:!!a[7],fight:!!a[8],pl:Object.fromEntries(a[9].map(e=>[e[0],e.slice(1)]))}}
-const pvClock=()=>{const V=S.pv;if(V.sd)return 'SUDDEN DEATH';const s=Math.max(0,PV_SUDDEN-V.t|0);return (s/60|0)+':'+String(s%60).padStart(2,'0')};
+const pvPack=()=>{const V=S.pv;return [V.t|0,V.hx,V.hy,Math.round(V.prog*100)/100,V.own,V.cr?[V.cr.x,V.cr.y,Math.round(V.cr.land*10)/10]:0,V.k,V.sd?1:0,V.fight?1:0,plist().map(q=>[q.id,q.streak||0,Math.ceil((q.shieldT||0)*10)/10,q.dead?Math.max(0,Math.ceil(q.backIn||0)):0]),V.sc.map(Math.floor),V.goal,V.f?V.f.map(f=>[f.hx,f.hy,Math.round(f.x),Math.round(f.y),f.s,f.by,Math.ceil(f.t)]):0]};
+function pvUnpack(a){S.pv={t:a[0],hx:a[1],hy:a[2],prog:a[3],own:a[4],cr:a[5]?{x:a[5][0],y:a[5][1],land:a[5][2]}:null,k:a[6],sd:!!a[7],fight:!!a[8],pl:Object.fromEntries(a[9].map(e=>[e[0],e.slice(1)])),sc:a[10],goal:a[11],f:a[12]?a[12].map(e=>({hx:e[0],hy:e[1],x:e[2],y:e[3],s:e[4],by:e[5],t:e[6]})):null}}
+const pvClock=()=>{const V=S.pv;if(V.sd)return pvScored()?'NEXT POINT WINS':'SUDDEN DEATH';const s=Math.max(0,pvM().limit-V.t|0);return (s/60|0)+':'+String(s%60).padStart(2,'0')};
 const pvHud=()=>{const V=S.pv;if(!V)return '';const k=i=>`<b style="color:${TEAM_COLS[i]}">${TEAM_NAMES[i]} ${Number(V.k[i])||0}</b>`;
-  return `<span style="text-align:center">⚔️ ${k(0)} : ${k(1)} · ⏱ ${pvClock()}</span><span style="text-align:center;color:${V.own<0?'#cfc8b4':TEAM_COLS[V.own]}">⛰️ Hill: ${V.fight?'contested!':V.own<0?'nobody':TEAM_NAMES[V.own]}</span>`};
+  const fs=t=>{const f=V.f[t];return `<b style="color:${TEAM_COLS[t]}">${TEAM_NAMES[t]}</b> ${f.s===0?'home':f.s===1?'TAKEN!':'dropped '+f.t+'s'}`};
+  return `<span style="text-align:center">⚔️ ${k(0)} : ${k(1)} · ⏱ ${pvClock()}</span>`+(pvHill()?`<span style="text-align:center;color:${V.own<0?'#cfc8b4':TEAM_COLS[V.own]}">⛰️ Hill: ${V.fight?'contested!':V.own<0?'nobody':TEAM_NAMES[V.own]}</span>`:'')+(V.f?`<span style="text-align:center">🚩 ${fs(0)} · ${fs(1)}</span>`:'')};
 // drawn on the ground: the Hill's ring, its flag and how far it is captured
 function drawHill(){const V=S.pv;if(!V)return;const x=V.hx,y=V.hy,R=PV_HILL_R*T;if(x<S.cam.x-R*2||x>S.cam.x+view.vw+R*2||y<S.cam.y-R*2||y>S.cam.y+view.vh+R*2)return;
   const side=V.prog<0?0:1,col=V.own>=0?TEAM_COLS[V.own]:'#efe8d6';ctx.save();ctx.beginPath();ctx.arc(x,y,R,0,TAU);ctx.globalAlpha=.16;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=.8;ctx.strokeStyle=V.fight&&Math.sin(now*10)>0?'#ffd34a':col;ctx.lineWidth=3;ctx.setLineDash([12,7]);ctx.lineDashOffset=-now*12;ctx.stroke();ctx.setLineDash([]);
@@ -3654,6 +3703,10 @@ function drawHill(){const V=S.pv;if(!V)return;const x=V.hx,y=V.hy,R=PV_HILL_R*T;
   const up=V.own>=0?0:18*(1-Math.abs(V.prog)),w=Math.sin(now*4)*2;ctx.fillStyle=V.prog?TEAM_COLS[side]:'#cfc8b4';ctx.beginPath();ctx.moveTo(x+2,y-52+up);ctx.lineTo(x+27+w,y-46+up+w);ctx.lineTo(x+2,y-34+up);ctx.fill();ctx.restore()}
 // drawn over everything: the falling crate, its beam of light, spawn shields, wanted marks and the gold arrow
 function drawPvpTop(){const V=S.pv,q=me();if(!V)return;const L=layerOf(q);ctx.save();
+  // carried flags ride on their carrier's back; arrows point to flags that matter to you
+  if(V.f&&!L){const mt=teamOf(q),arrow=(x,y,col,r)=>{const d=Math.hypot(x-q.x,y-q.y);if(q.dead||d<4*T)return;const a=Math.atan2(y-q.y,x-q.x);ctx.save();ctx.translate(q.x+Math.cos(a)*r,q.y-6+Math.sin(a)*r);ctx.rotate(a);ctx.scale(1.5,1.5);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-5,-7);ctx.lineTo(-1,0);ctx.lineTo(-5,7);ctx.closePath();ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.stroke();ctx.restore()};
+    V.f.forEach((f,t)=>{const c=f.s===1&&S.players[f.by];if(c&&!c.dead&&!layerOf(c))drawFlag(c.x-9,c.y+2,TEAM_COLS[t],.8)});
+    if(pvCarry(q))arrow(V.f[mt].hx,V.f[mt].hy,TEAM_COLS[mt],84);else if(V.f[mt].s)arrow(V.f[mt].x,V.f[mt].y,TEAM_COLS[mt],84)}
   if(V.cr&&!L){const c=V.cr;ctx.globalAlpha=.22+.08*Math.sin(now*4);ctx.fillStyle='#ffd34a';ctx.fillRect(c.x-9,c.y-260,18,260);ctx.globalAlpha=1;
     if(c.land>0){const h=Math.min(1,c.land/6)*230,sw=Math.sin(now*2)*5*Math.min(1,c.land);ctx.strokeStyle='#ff5a3a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y,10+c.land*1.6,0,TAU);ctx.stroke();
       if(c.land<6){const x=c.x+sw,y=c.y-h;ctx.fillStyle='#e0483e';ctx.beginPath();ctx.arc(x,y-34,22,Math.PI,0);ctx.fill();ctx.fillStyle='#efe8d6';ctx.beginPath();ctx.arc(x,y-34,9,Math.PI,0);ctx.fill();ctx.strokeStyle='#efe8d6';ctx.lineWidth=1;for(const k of [-21,-8,8,21]){ctx.beginPath();ctx.moveTo(x+k,y-34);ctx.lineTo(x+k*.4,y-12);ctx.stroke()}ctx.fillStyle='#8b5a2b';ctx.fillRect(x-11,y-12,22,16);ctx.fillStyle='#ffd34a';ctx.fillRect(x-2,y-12,4,16);ctx.fillRect(x-11,y-6,22,3)}}
@@ -3663,12 +3716,14 @@ function drawPvpTop(){const V=S.pv,q=me();if(!V)return;const L=layerOf(q);ctx.sa
     if(I[0]>=3){ctx.fillStyle='#000';ctx.fillText('WANTED 🔥'+I[0],e.x+1,e.y-37);ctx.fillStyle='#ffd34a';ctx.fillText('WANTED 🔥'+I[0],e.x,e.y-38)}}
   ctx.restore()}
 function pvpMap(k){const V=S.pv;if(!V)return;const di=(x,y,s,c)=>{mctx.fillStyle='#000';mctx.beginPath();mctx.moveTo(x,y-s-1.5);mctx.lineTo(x+s+1.5,y);mctx.lineTo(x,y+s+1.5);mctx.lineTo(x-s-1.5,y);mctx.fill();mctx.fillStyle=c;mctx.beginPath();mctx.moveTo(x,y-s);mctx.lineTo(x+s,y);mctx.lineTo(x,y+s);mctx.lineTo(x-s,y);mctx.fill()};
-  di(V.hx*k,V.hy*k,5,V.own>=0?TEAM_COLS[V.own]:'#efe8d6');if(V.cr)di(V.cr.x*k,V.cr.y*k,4+Math.sin(now*6),'#ffd34a')}
-function endPvp(loser){if(S.pvpLoser!==undefined)return;S.pvpLoser=loser;endBoard();banner(TEAM_NAMES[1-loser]+' team wins!','The '+TEAM_NAMES[loser]+' campfire has been burned to the ground.');
+  if(pvHill())di(V.hx*k,V.hy*k,5,V.own>=0?TEAM_COLS[V.own]:'#efe8d6');if(V.f)V.f.forEach((f,t)=>di(f.x*k,f.y*k,f.s?5+Math.sin(now*8):4,TEAM_COLS[t]));if(V.cr)di(V.cr.x*k,V.cr.y*k,4+Math.sin(now*6),'#ffd34a')}
+function endPvp(loser,sc){if(S.pvpLoser!==undefined)return;S.pvpLoser=loser;if(sc&&S.pv)S.pv.sc=sc;endBoard();banner(TEAM_NAMES[1-loser]+' team wins!',pvWinText(1-loser));
   if(teamOf(me())===loser){S.vsLost=true;gameOver()}else{S.vsWon=true;S.over=true;showWin()}}
 // PvP: the Red team's camp: a second campfire far across the island
 function setupPvp(){const f=S.fireIdx,fx=f%W,fy=f/W|0,sc=W/300;let best=-1,bs=-1e9;
-  for(let k=0;k<6000;k++){const x=9+Math.random()*(W-18)|0,y=9+Math.random()*(H-18)|0,d=Math.hypot(x-fx,y-fy);if(d<60*sc||d>130*sc)continue;
+  // both camps go on the same piece of land, so nobody has to cross water to reach the fight
+  const land=new Uint8Array(W*H),st=[f];land[f]=1;while(st.length){const i=st.pop();for(const j of [i+1,i-1,i+W,i-W])if(j>=0&&j<W*H&&!land[j]&&!S.cid[j]&&S.g[j]!==0&&S.g[j]!==6){land[j]=1;st.push(j)}}S.pvLand=land;
+  for(const [near,same] of [[60,1],[40,1],[60,0]])if(best<0)for(let k=0;k<6000;k++){const x=9+Math.random()*(W-18)|0,y=9+Math.random()*(H-18)|0,d=Math.hypot(x-fx,y-fy);if(d<near*sc||d>130*sc||(same&&!land[y*W+x]))continue;
     let ok=true;for(let yy=y-6;yy<=y+6&&ok;yy++)for(let xx=x-6;xx<=x+6;xx++){const i=yy*W+xx;if(S.g[i]===0||S.g[i]===6||S.cid[i]||S.o[i]===23||EB[S.o[i]]||S.o[i]===57){ok=false;break}}
     if(!ok||(S.guards||[]).some(g=>Math.hypot(g.i%W-x,(g.i/W|0)-y)<14)||S.lairs.some(l=>Math.hypot(l.x/T-x,l.y/T-y)<18))continue;
     const B=BIOMES[bioAt(x*T,y*T)]||{},sco=-Math.abs(d-90*sc)+Math.random()*10-(B.danger||0)*6;if(sco>bs){bs=sco;best=y*W+x}}
@@ -4405,7 +4460,7 @@ function placeAt(i){
     if(canPlace(i)&&S.bp[BUILDS[S.piece].ob]&&hasCost(BUILDS[S.piece].cost))netAct(['place',i,S.piece]);else if(S.o[i]===0)toastPlaceWhy(i);return}
   const b=BUILDS[S.piece];
   if(b.ob===76&&i>=0&&!dockSpot(i)){if(!S.notified.dock||now-S.notified.dock>2.5){S.notified.dock=now;sfx('deny');toast('A Dock has to touch the sea (or a lake). Build it right on the shore.',3)}return}
-  if(i>=0&&(onHill(i)||b.ob===83&&miniWhy(i))){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');toast(onHill(i)?'Nobody can build on the Hill.':miniWhy(i),2.5)}return}
+  if(i>=0&&(onHill(i)||b.ob===83&&miniWhy(i))){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');toast(noBuildWhy(i)||miniWhy(i),2.5)}return}
   if(i>=0&&b.ob!==76&&b.ob!==83&&!inCamp(i)){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');
     toast('You can only build inside your camp\'s light. Feed the fire lots of wood ('+(isTouch?'Fuel':'X')+') to grow it, place torches, or put down a Mini Campfire to build somewhere else.',3.5)}return}
   if(S.pvp&&i>=0&&b.ob!==76&&b.ob!==83){const t=teamOf(S.player);if(!canBuildAt(i)){if(!S.notified.camp||now-S.notified.camp>2.5){S.notified.camp=now;sfx('deny');toast('That is the '+TEAM_NAMES[1-t]+' team\'s light. Build in your own.',2.5)}return}}
@@ -4459,7 +4514,7 @@ function botInfo(){if(S.bots)return S.bots.map(b=>({i:b.i,team:b.team,foe:foeP(b
 function gameIntro(){
   if(GAME.type==='collective')return 'Collective! '+COLL_N+' '+BOTS[S&&S.vs?S.vs:'medium'].name+' clans live on this huge island, and every clan fights every other. Make alliances (press L), raid your neighbours, and be the last campfire standing.';
   if(GAME.type==='peaceful')return 'Peaceful mode. No monsters: explore, build, and summon the guardians when you are ready.';
-  if(GAME.type==='versus'&&GAME.bot==='pvp')return 'Player vs player! You are on the '+TEAM_NAMES[S&&me()?teamOf(me()):0]+' team. The red arrow points to the '+TEAM_NAMES[1-(S&&me()?teamOf(me()):0)]+' camp: go and burn its campfire. Fight for the Hill in the middle and grab the supply drops!';
+  if(GAME.type==='versus'&&GAME.bot==='pvp')return (S&&S.pvm?pvM():PVM.fire).name+'! You are on the '+TEAM_NAMES[S&&me()?teamOf(me()):0]+' team. The red arrow points to the '+TEAM_NAMES[1-(S&&me()?teamOf(me()):0)]+' camp. '+(S&&S.pvm?pvM():PVM.fire).intro;
   if(GAME.type==='versus'&&GAME.size>1)return GAME.size+'v'+GAME.size+' against '+BOTS[GAME.bot].name+' bots! You and your team (friends who joined, plus ally bots in blue) vs '+GAME.size+' enemy bots. Follow the red arrow to their camps (red on your map), and burn every red campfire to win.';
   if(GAME.type==='versus')return 'Versus a '+BOTS[GAME.bot].name+' bot. The red arrow and the red mark on your map show its camp: build an army, and burn its campfire. Its raiders come for yours!';
   return MODE.name+' mode. Explore, gather and get ready for night.'}
@@ -4756,7 +4811,7 @@ function stepPlayer(p,dt){
   p.abilT=(p.abilT||0)-dt;p.dashT=(p.dashT||0)-dt;p.dashCD=(p.dashCD||0)-dt;// ability cooldown, and Shadow Dash's moment of safety
   dmgBy(p,-1,()=>armorTick(p,dt));if(!S.over&&dt>0)p.st.alive+=dt;
   if(p.buffs){for(const b in p.buffs){p.buffs[b]-=dt;if(p.buffs[b]<=0)delete p.buffs[b]}if(p.buffs.regen>0&&!S.over)p.hp=Math.min(p.maxHp,p.hp+4*dt)}
-  if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):p.horse?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*armSpd(p)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
+  if(!S.over){const sp=(p.raft?RAFTS[S.raft].spd*(p.blocking?.8:1):p.horse?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(pvCarry(p)?FLAG_SLOW:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*armSpd(p)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
     if(p.moving){p.walk+=dt*(p.horse?11:14);S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:p.horse?.2:.3;sfx(p.raft?'paddle':p.horse?'hoof':'step')}}
     // caves: walk into an entrance to climb down, into the light to climb back up
     // (you have to step off a hole before it can take you again, so holding a key never bounces you up and down)
@@ -5058,7 +5113,7 @@ function render(){
   // Mini Campfires light their own circles, caves too
   for(const i of S.minis||[]){if(S.cid[i]!==VL||S.o[i]!==83)continue;const c=tileXY(i),R=(MINI_R+.5)*T;if(c.x+R<cam.x||c.x-R>cam.x+view.vw||c.y+R<cam.y||c.y-R>cam.y+view.vh)continue;
     ctx.beginPath();ctx.arc(c.x,c.y,R,0,TAU);ctx.fillStyle='rgba(255,185,95,.14)';ctx.fill();ctx.strokeStyle=`rgba(255,190,90,${S.build?.9:.5})`;ctx.lineWidth=S.build?3:2;ctx.stroke()}
-  if(S.pvp&&!VL)drawHill();
+  if(S.pvp&&!VL){if(pvHill())drawHill();drawFlags()}
   for(const d of S.drops){if(!same(d))continue;const bob=Math.sin(now*6+d.x)*1.5;ctx.fillStyle='rgba(0,0,0,.25)';ell(ctx,d.x,d.y+5,4,2);ctx.fillStyle=RES_COL[d.k];
     if(d.k==='crystal'){ctx.beginPath();ctx.moveTo(d.x,d.y-6+bob);ctx.lineTo(d.x+4,d.y+bob);ctx.lineTo(d.x,d.y+4+bob);ctx.lineTo(d.x-4,d.y+bob);ctx.fill()}
     else{ctx.fillRect(d.x-4,d.y-3+bob,8,6);ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(d.x-4,d.y+1+bob,8,2)}}
@@ -5234,7 +5289,7 @@ function updateHud(dt){
     {const v=$('vsTxt');v.hidden=!S.vs;if(S.vs){
       const bar=(lbl,h,m,col)=>`<div class="vb"><i style="width:${Math.max(0,Math.min(100,h/m*100))}%;background:${col}"></i><span>${lbl} ${Math.ceil(Math.max(0,h))} / ${m}</span></div>`;
       const mt=teamOf(me()),od=ordOf(mt),ost={attack:'attacking',guard:'guarding the banner',defend:'defending camp',regroup:'regrouped'}[od]||'following you';let html;
-      if(S.pvp)html=bar(TEAM_NAMES[mt]+' campfire (yours)',S.teamHp[mt],S.campMax,TEAM_COLS[mt])+bar(TEAM_NAMES[1-mt]+' campfire',S.teamHp[1-mt],S.campMax,TEAM_COLS[1-mt])+`<span style="text-align:center;color:${TEAM_COLS[mt]}">You are ${TEAM_NAMES[mt]} team · Army: ${ost}</span>`+pvHud();
+      if(S.pvp)html=pvScored()&&S.pv?`<span style="text-align:center;color:#ffd34a"><b>${pvM().ic} ${pvM().name}</b> · first to ${+S.pv.goal}</span>`+bar(TEAM_NAMES[mt]+' (you)',S.pv.sc[mt],S.pv.goal,TEAM_COLS[mt])+bar(TEAM_NAMES[1-mt],S.pv.sc[1-mt],S.pv.goal,TEAM_COLS[1-mt])+`<span style="text-align:center;color:${TEAM_COLS[mt]}">You are ${TEAM_NAMES[mt]} team · Army: ${ost}</span>`+pvHud():bar(TEAM_NAMES[mt]+' campfire (yours)',S.teamHp[mt],S.campMax,TEAM_COLS[mt])+bar(TEAM_NAMES[1-mt]+' campfire',S.teamHp[1-mt],S.campMax,TEAM_COLS[1-mt])+`<span style="text-align:center;color:${TEAM_COLS[mt]}">You are ${TEAM_NAMES[mt]} team · Army: ${ost}</span>`+pvHud();
       else if(S.coll){const bots=botInfo(),live=bots.filter(b=>b.alive),al=live.filter(b=>!b.foe),of=live.filter(b=>b.offer&&b.foe).length;
         html=`<span style="text-align:center;color:#ffd34a"><b>Collective</b> · ${live.length+(S.campHp>0?1:0)} of ${bots.length+1} camps left</span>`+bar('Your campfire',S.campHp,S.campMax,'#e0803a')+`<span style="text-align:center;color:#8ab8ff">Allies: ${al.length?al.map(b=>b.name).join(', '):'none yet'}</span>`+(of?`<span style="text-align:center;color:#7ce88c">${of} clan${of>1?'s want':' wants'} to be your ally!</span>`:'')+`<button class="btn sm" id="allyBtn" style="pointer-events:auto;justify-self:center">Alliances (L)</button>`}
       else{const bots=botInfo(),em=EB[69].hp,raids=bots.filter(b=>b.team===1).reduce((s,b)=>s+b.wave,0);
@@ -5264,9 +5319,9 @@ function updateHud(dt){
 
 function gameOver(){
   S.over=true;endBoard();// MP: the host's snapshot carries 'over', so every player sees this screen
-  setTimeout(()=>{$('overTitle').textContent=S.vsLost?'Your campfire was destroyed':'You fell on '+(isNight()?'night ':'day ')+S.day;
+  setTimeout(()=>{$('overTitle').textContent=S.vsLost?(S.pvp&&pvScored()?'The '+TEAM_NAMES[1-S.pvpLoser]+' team wins':'Your campfire was destroyed'):'You fell on '+(isNight()?'night ':'day ')+S.day;
     $('overStats').innerHTML=`<span><b>${S.day-1}</b>nights survived</span><span><b>${S.board?S.board.k:S.kills}</b>monsters slain</span><span><b>${Math.round(S.exCount/S.land*100)}%</b>island explored</span><span><b>${S.owned.filter(Boolean).length}/${WEAPONS.length}</b>weapons</span>`;
-    $('overMsg').textContent=S.vsLost&&S.coll?'Your camp fell with '+enemyBots().length+' clans still standing. Next time make allies early, build walls and towers, and raid clans when they are weak.':S.vsLost&&S.pvp?'The '+TEAM_NAMES[1-S.pvpLoser]+' team wins this time. Guard your campfire with walls and towers, and attack before they do.':S.vsLost?'The '+BOTS[S.vs].name+' bot wins this time. Build walls, towers and a War Banner army, and attack before its raids get big.':S.day<=2?'Tip: build a ring of walls around the campfire before dark and fight from inside.':'Tip: spikes and torches around your walls thin the horde. Bats ignore walls, so keep a weapon ready.';
+    $('overMsg').textContent=S.vsLost&&S.coll?'Your camp fell with '+enemyBots().length+' clans still standing. Next time make allies early, build walls and towers, and raid clans when they are weak.':S.vsLost&&S.pvp&&pvScored()?pvWinText(1-S.pvpLoser)+' Good game! Ask for a rematch.':S.vsLost&&S.pvp?'The '+TEAM_NAMES[1-S.pvpLoser]+' team wins this time. Guard your campfire with walls and towers, and attack before they do.':S.vsLost?'The '+BOTS[S.vs].name+' bot wins this time. Build walls, towers and a War Banner army, and attack before its raids get big.':S.day<=2?'Tip: build a ring of walls around the campfire before dark and fight from inside.':'Tip: spikes and torches around your walls thin the horde. Bats ignore walls, so keep a weapon ready.';
     renderBoard($('overBoard'));$('over').hidden=false;$('againBtn').focus()},1100);
 }
 
@@ -5285,7 +5340,7 @@ function netFx(ev,personal){
   if(NET.fxG.length<150)NET.fxG.push(ev)}
 function netAct(a){if(NET.client)Net.toHost({t:'act',a})}
 function toastPlaceWhy(i){const b=BUILDS[S.piece];if(now-(NET.whyT||-9)<2)return;NET.whyT=now;
-  if(onHill(i))toast('Nobody can build on the Hill.',2.5,true);
+  if(onHill(i))toast(noBuildWhy(i),2.5,true);
   else if(b.ob===83&&miniWhy(i))toast(miniWhy(i),2.5,true);
   else if(b.ob!==83&&!canBuildAt(i))toast("You can only build inside your camp's light. A Mini Campfire can go anywhere.",3,true);
   else if(!S.bp[b.ob])toast(b.name+" is locked. Unlock it at a Builder's Bench.",2.5,true);
@@ -5334,7 +5389,7 @@ function netHostTick(dt){
     Net.send(id,m)}
   NET.fxG=[];NET.fxP={};
 }
-function sendHello(id){Net.send(id,{t:'hello',you:id,seed:S.seed,mode:modeKey,game:GAME.type,bot:GAME.bot,size:GAME.size,fire2:S.fire2,roster:rosterOf(),res:S.players[id].inv.res,bp:S.bp,tiles:joinTiles(),host:me().name});NET.lastInv[id]=''}
+function sendHello(id){Net.send(id,{t:'hello',you:id,seed:S.seed,mode:modeKey,game:GAME.type,bot:GAME.bot,size:GAME.size,pvm:S.pvm,fire2:S.fire2,roster:rosterOf(),res:S.players[id].inv.res,bp:S.bp,tiles:joinTiles(),host:me().name});NET.lastInv[id]=''}
 // ----- host: messages from clients -----
 function hostOnMsg(id,msg){
   const q=S&&NET.started?S.players[id]:null;if(!q||!msg)return;
@@ -5369,12 +5424,12 @@ function applyTiles(d){if(!d)return;for(const [i,o,hp,g,tm] of d){S.o[i]=o;if(S.
   S.mmDirty=true;S.lightsDirty=true}
 function applyFx(list){for(const e of list){const k=e[0];if(k==='board'){S.board=e[1];continue}if(k==='kf'){feed(String(e[1]),+e[2]);continue}
   if(k==='s')sfx(e[1],e[2],e[3]);else if(k==='p')puff(e[1],e[2],e[3],e[4],e[5],e[6],e[7],e[8]);else if(k==='t')ftext(e[1],e[2],e[3],e[4]);
-  else if(k==='o')toast(e[1],e[2]);else if(k==='b')banner(e[1],e[2]);else if(k==='v')vfx(e[1],e[2],e[3],e[4],e[5],e[6]);else if(k==='win')showWin();else if(k==='vswin'){S.vsWon=true;showWin()}else if(k==='pvpend')endPvp(e[1])}}
+  else if(k==='o')toast(e[1],e[2]);else if(k==='b')banner(e[1],e[2]);else if(k==='v')vfx(e[1],e[2],e[3],e[4],e[5],e[6]);else if(k==='win')showWin();else if(k==='vswin'){S.vsWon=true;showWin()}else if(k==='pvpend')endPvp(e[1],e[2])}}
 function applyRoster(roster){const keep=new Set();roster.forEach((q,k)=>{keep.add(q.id);if(!S.players[q.id]){S.players[q.id]=makePlayer(q.id,q.name,q.col,k);if(S.pvp){S.players[q.id].team=k%2;S.players[q.id].k=k}}});
   for(const id in S.players)if(!keep.has(id))delete S.players[id]}
 function applySnap(s){
   s.rt=performance.now();const w=s.w;
-  S.time=w[0];S.day=w[1];S.fuel=w[2];if(S.fireLv!==w[3]){S.fireLv=w[3];S.lightsDirty=true}S.fireXp=w[4];S.eternal=!!w[5];S.kills=w[7];S.ghg=w[9]||0;S.disK=w[10]?DIS_KEYS[w[10]-1]:null;S.disLeft=w[11]||0;S.botI=w[12]===undefined?-1:w[12];S.campHp=w[13]||0;S.raidLeft=w[14]||0;S.botGear=w[21]||0;S.botWorkers=w[22]||0;S.rainC=!!w[23];S.fogC=!!w[24];S.meteorC=!!w[25];S.vsLost=!!w[15];if(S.pvp){S.orderT=[ORDERS[w[16]]||'follow',ORDERS[w[20]]||'follow'];S.teamHp=[w[18]||0,w[19]||0]}else if(w[16]>=0)S.order=ORDERS[w[16]];S.botWave=w[17]||0;S.marks=(s.K||[]).map(k=>({x:k[0],y:k[1],r:k[2],t:k[3],max:k[4],col:k[5]}));
+  S.time=w[0];S.day=w[1];S.fuel=w[2];if(S.fireLv!==w[3]){S.fireLv=w[3];S.lightsDirty=true}S.fireXp=w[4];S.eternal=!!w[5];S.kills=w[7];S.ghg=w[9]||0;S.disK=w[10]?DIS_KEYS[w[10]-1]:null;S.disLeft=w[11]||0;S.botI=w[12]===undefined?-1:w[12];S.campHp=w[13]||0;S.raidLeft=w[14]||0;S.botGear=w[21]||0;S.botWorkers=w[22]||0;S.rainC=!!w[23];S.fogC=!!w[24];S.meteorC=!!w[25];if(!S.pvp)S.vsLost=!!w[15];if(S.pvp){S.orderT=[ORDERS[w[16]]||'follow',ORDERS[w[20]]||'follow'];S.teamHp=[w[18]||0,w[19]||0]}else if(w[16]>=0)S.order=ORDERS[w[16]];S.botWave=w[17]||0;S.marks=(s.K||[]).map(k=>({x:k[0],y:k[1],r:k[2],t:k[3],max:k[4],col:k[5]}));
   S.phase=S.time<.55?'day':S.time<.6?'dusk':S.time<.93?'night':'dawn';
   if(s.r){S.res=s.r;if(!$('craft').hidden)renderCraft();if(!$('house').hidden)renderHouse()}
   if(s.bp){S.bp=s.bp;renderHotbar()}
@@ -5425,7 +5480,7 @@ function clientUpdate(dt){
   if(A){const f=A[7],was=p.dead;p.hp=A[4];p.maxHp=A[5];p.food=A[6];p.dead=!!(f&8);p.raft=!!(f&4);if(f&16&&p.hurt<=0)p.hurt=.45;p.backWhen=A[14]===1?'dusk':'dawn';p.slowT=f&256?.2:0;p.riding=!!(f&512);p.horseCoat=A[15]||0;p.buffs=unpackBuffs(A[16]);p.abilT=A[18]||0;p.armT=A[20]||0;p.fx=unpackFx(A[22]);
     p.fish=A[13]?{x:A[13][0],y:A[13][1],bite:f&128?1:0}:null;if(p.dead||was){p.x=A[1];p.y=A[2]}}
   if(!p.dead&&!S.over){let mx=I.mx,my=I.my;const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}p.moving=ml>.1;p.blocking=!!I.blk&&S.shield>0;
-    const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):p.riding?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*armSpd(p)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
+    const sp=(p.raft?RAFTS[S.raft||1].spd*(p.blocking?.8:1):p.riding?HORSE_SPEED*(p.blocking?.7:1):(p.food>0?150:115)*(p.blocking?.55:1))*(p.slowT>0?.6:1)*(pvCarry(p)?FLAG_SLOW:1)*(p.buffs&&p.buffs.swift>0?1.3:1)*armSpd(p)*(!p.raft&&!p.horse&&!p.riding&&!layerOf(p)&&BIO(p).slow||1);moveEntity(p,mx*sp*dt,my*sp*dt,false,true);// swamp mud slows you on foot
     if(p.moving){p.walk+=dt*(p.riding?11:14);S.stepT-=dt;if(S.stepT<=0){S.stepT=p.raft?.55:p.riding?.2:.3;sfx(p.raft?'paddle':p.riding?'hoof':'step')}}
     // gently pull toward where the host says I am (snap if way off)
     if(A){const ex=A[1]-p.x,ey=A[2]-p.y,err=Math.hypot(ex,ey);if(err>3*T){p.x=A[1];p.y=A[2]}else if(err>4){const k=p.moving?(err>T?.08:.02):.2;p.x+=ex*k;p.y+=ey*k}}
@@ -5451,7 +5506,7 @@ function clientUpdate(dt){
 }
 function clientOnMsg(msg){
   if(!msg)return;const t=msg.t;
-  if(t==='lobby'){NET.lobby=msg.players;lobbyRender();return}
+  if(t==='lobby'){NET.lobby=msg.players;NET.info=String(msg.info||'').slice(0,80);lobbyRender();return}
   if(t==='full'){lobbyMsg('That game is full (4 players max).');return}
   if(t==='hello'){clientStart(msg);return}
   if(!S||!NET.started)return;
@@ -5460,7 +5515,7 @@ function clientOnMsg(msg){
   if(t==='s'){applySnap(msg);return}
 }
 function clientStart(m){
-  modeKey=MODES[m.mode]?m.mode:'medium';GAME.type=GAME_TYPES.includes(m.game)?m.game:'survival';GAME.bot=BOTS[m.bot]?m.bot:'medium';GAME.size=m.size|0||1;MODE=vsType(GAME.type)?MODES.versus:MODES[modeKey];
+  modeKey=MODES[m.mode]?m.mode:'medium';GAME.type=GAME_TYPES.includes(m.game)?m.game:'survival';GAME.bot=BOTS[m.bot]?m.bot:'medium';GAME.size=m.size|0||1;GAME.pvm=PVM[m.pvm]?m.pvm:'fire';MODE=vsType(GAME.type)?MODES.versus:MODES[modeKey];
   newGame(m.seed,m.roster,m.you,true);if(m.res)S.res=m.res;if(m.bp)S.bp=m.bp;applyTiles(m.tiles);
   if(S.pvp&&m.fire2>=0){S.fire2=m.fire2;S.camp=null;placeTeams()}
   NET.started=true;started=true;paused=false;NET.snaps=[];NET.auth=null;for(const k in NET.ents)NET.ents[k].clear();
@@ -5472,11 +5527,14 @@ function clientStart(m){
 const LETTERS_OK=/^[A-HJ-NP-Z]{5}$/;
 function nameVal(){const v=($('mpName').value||'').trim().slice(0,12)||'Player';try{localStorage.setItem('nfc-name',v)}catch(e){}return v}
 function lobbyMsg(t){$('mpMsg').textContent=t}
+const lobbyInfo=()=>GAME.type==='versus'&&GAME.bot==='pvp'?PVM[GAME.pvm||'fire'].ic+' '+PVM[GAME.pvm||'fire'].name+': '+PVM[GAME.pvm||'fire'].short:'';
+function lobbyShare(){if(NET.host&&!NET.started&&NET.lobby.length)Net.broadcast({t:'lobby',players:NET.lobby,info:lobbyInfo()})}
 function lobbyRender(){
   $('lobby').hidden=false;$('mpJoinRow').hidden=true;
   const L=$('lobbyList');L.innerHTML='';
   for(const q of NET.lobby){const li=document.createElement('li');li.innerHTML=`<i style="background:${q.col}"></i><span></span>`;
     li.lastChild.textContent=q.name+(q.id===NET.myId?' (you)':'')+(q===NET.lobby[0]?' · host':'');L.appendChild(li)}
+  {const t=NET.host?lobbyInfo():NET.info;if(t){const li=document.createElement('li');li.style.cssText='color:#ffd34a;font-weight:800;list-style:none';li.textContent=t;L.appendChild(li)}}
   // the teams this lobby will play as
   if(NET.host&&GAME.type==='collective'){const li=document.createElement('li');li.style.cssText='opacity:.85;font-size:12px;list-style:none';li.textContent='Collective: you and everyone who joins share one camp, against '+COLL_N+' '+BOTS[GAME.bot==='pvp'?'medium':GAME.bot].name+' clans.';L.appendChild(li)}
   if(NET.host&&GAME.type==='versus'){const li=document.createElement('li');li.style.cssText='opacity:.85;font-size:12px;list-style:none';const n=NET.lobby.length;
@@ -5496,11 +5554,11 @@ function hostGame(){
     onJoin(id,meta){if(NET.lobby.length>=4){Net.send(id,{t:'full'});return}
       const used=new Set(NET.lobby.map(q=>q.col)),col=MP_COLS.find(c=>!used.has(c))||MP_COLS[1];
       const name=String((meta&&meta.name)||'Player').slice(0,12);NET.lobby.push({id,name,col});
-      Net.broadcast({t:'lobby',players:NET.lobby});lobbyRender();
+      lobbyShare();lobbyRender();
       if(NET.started&&S){S.players[id]=makePlayer(id,name,col,NET.lobby.length-1);NET.lastRes='';NET.lastBp='';sendHello(id);Net.broadcast({t:'roster',roster:rosterOf()},id);toast(name+' joined the game!',2.5)}},
     onLeave(id){const q=NET.lobby.find(x=>x.id===id);NET.lobby=NET.lobby.filter(x=>x.id!==id);
       if(NET.started&&S&&S.players[id]){S.gone.push(S.players[id]);delete S.players[id];Net.broadcast({t:'roster',roster:rosterOf()});toast((q?q.name:'A player')+' left the game.',3)}
-      else{Net.broadcast({t:'lobby',players:NET.lobby});lobbyRender()}},
+      else{lobbyShare();lobbyRender()}},
     onMsg:hostOnMsg,
     onError(e){lobbyMsg(netErrText(e,'Try again in a moment.'));console.warn(e)}})
 }
@@ -5688,15 +5746,19 @@ pickMode(modeKey);
 // game mode (Survival / Peaceful / Versus) and, for Versus, how strong the bot is
 function gamePref(k,v){try{if(v!==undefined)localStorage.setItem('nfc-'+k,v);return localStorage.getItem('nfc-'+k)}catch(e){return v}}
 function pickGame(t){GAME.type=GAME_TYPES.includes(t)?t:'survival';document.querySelectorAll('.gameBtn').forEach(b=>b.setAttribute('aria-checked',b.dataset.game===GAME.type?'true':'false'));
-  if(GAME.type==='collective'&&GAME.bot==='pvp')GAME.bot='medium';$('botModes').hidden=!vsType(GAME.type);$('sizeModes').hidden=GAME.type!=='versus'||GAME.bot==='pvp';$('modes').hidden=vsType(GAME.type);gamePref('game',GAME.type);
+  if(GAME.type==='collective'&&GAME.bot==='pvp')GAME.bot='medium';$('botModes').hidden=!vsType(GAME.type);$('sizeModes').hidden=GAME.type!=='versus'||GAME.bot==='pvp';$('modes').hidden=vsType(GAME.type);$('pvmModes').hidden=!(GAME.type==='versus'&&GAME.bot==='pvp');lobbyShare();gamePref('game',GAME.type);
   document.querySelectorAll('.botBtn').forEach(b=>{b.hidden=GAME.type==='collective'&&b.dataset.bot==='pvp';b.setAttribute('aria-checked',b.dataset.bot===GAME.bot?'true':'false')});
   $('startBtn').textContent=GAME.type==='collective'?'Join the Collective':GAME.type==='versus'?(GAME.bot==='pvp'?'Host below for PvP':'Fight the bot'):'Play solo'}
+// which PvP game to play; the host picks, and everyone in the room sees it
+$('pvmModes').innerHTML='<span class="modeLbl">PvP game</span>'+Object.keys(PVM).map(k=>`<button class="pvmBtn" data-pvm="${k}" role="radio">${PVM[k].ic} ${PVM[k].name}<small>${PVM[k].short}</small></button>`).join('');
+function pickPvm(k){GAME.pvm=PVM[k]?k:'fire';document.querySelectorAll('.pvmBtn').forEach(b=>b.setAttribute('aria-checked',b.dataset.pvm===GAME.pvm?'true':'false'));gamePref('pvm',GAME.pvm);if(NET.host&&!NET.started)lobbyRender();lobbyShare()}
+document.querySelectorAll('.pvmBtn').forEach(b=>{noFocus(b);b.addEventListener('click',()=>pickPvm(b.dataset.pvm))});
 function pickBot(k){GAME.bot=BOTS[k]?k:'medium';document.querySelectorAll('.botBtn').forEach(b=>b.setAttribute('aria-checked',b.dataset.bot===GAME.bot?'true':'false'));gamePref('bot',GAME.bot);pickGame(GAME.type);if(NET.host&&!NET.started)lobbyRender()}
 document.querySelectorAll('.gameBtn').forEach(b=>{noFocus(b);b.addEventListener('click',()=>pickGame(b.dataset.game))});
 document.querySelectorAll('.botBtn').forEach(b=>{noFocus(b);b.addEventListener('click',()=>pickBot(b.dataset.bot))});
 function pickSize(n){GAME.size=Math.max(1,Math.min(4,n|0||1));document.querySelectorAll('.sizeBtn').forEach(b=>b.setAttribute('aria-checked',+b.dataset.size===GAME.size?'true':'false'));gamePref('size',GAME.size);if(NET.host&&!NET.started)lobbyRender()}
 document.querySelectorAll('.sizeBtn').forEach(b=>{noFocus(b);b.addEventListener('click',()=>pickSize(+b.dataset.size))});
-pickSize(+(gamePref('size')||1));
+pickSize(+(gamePref('size')||1));pickPvm(gamePref('pvm')||'fire');
 pickGame(gamePref('game')||'survival');pickBot(gamePref('bot')||'medium');
 {const x=$('tutorFace').getContext('2d');x.fillStyle='#8a96b0';x.fillRect(2,4,12,10);x.fillStyle='#1a2030';x.fillRect(3,6,10,5);
   x.fillStyle='#86dcff';x.fillRect(4,7,3,3);x.fillRect(9,7,3,3);x.fillStyle='#6a7690';x.fillRect(7,1,2,3);x.fillStyle='#ffd34a';x.fillRect(6,0,4,2)}
@@ -5709,8 +5771,9 @@ function start(){if(NET.on){location.href=location.pathname;return}// MP: 'New i
   rebuildLights();rebuildMinimap();banner('Day 1',gameIntro());last=performance.now()}
 $('startBtn').addEventListener('click',start);
 // MP: lobby buttons; a ?room=CODE link joins that room straight away
-{const L=RELEASES[0],seen=gamePref('ver')===L.v,sm=$('news').querySelector('summary');sm.textContent='Version '+L.v+': what is new';if(!seen){const b=document.createElement('i');b.textContent='NEW';sm.append(b);$('news').open=true}
-  $('newsList').innerHTML=RELEASES.map(q=>`<h3>Version ${q.v} <small>${q.d}</small></h3><ul>${q.n.map(t=>`<li>${t}</li>`).join('')}</ul>`).join('');$('pauseVer').textContent='Version '+L.v;gamePref('ver',L.v)}
+{const L=RELEASES[0],VK=BETA?'ver-beta':'ver',seen=gamePref(VK)===L.v,sm=$('news').querySelector('summary');sm.textContent='Version '+L.v+': what is new';if(!seen){const b=document.createElement('i');b.textContent='NEW';sm.append(b);$('news').open=true}
+  $('newsList').innerHTML=RELEASES.map(q=>`<h3>Version ${q.v} <small>${q.d}</small></h3><ul>${q.n.map(t=>`<li>${t}</li>`).join('')}</ul>`).join('');$('pauseVer').textContent='Version '+L.v;gamePref(VK,L.v);
+  if(BETA){document.title='BETA: Nightfall Camp';const d=document.createElement('div');d.id='betaTag';d.innerHTML='<b>BETA</b><span>A test version. Things may break or change. <a href="../">Play the main game</a></span>';$('title').querySelector('h1').after(d)}}
 {let nm='';try{nm=localStorage.getItem('nfc-name')||''}catch(e){}$('mpName').value=nm||('Player'+(10+Math.random()*90|0));
   $('hostBtn').addEventListener('click',hostGame);$('joinBtn').addEventListener('click',()=>joinGame($('joinCode').value));
   $('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinGame($('joinCode').value)});

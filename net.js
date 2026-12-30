@@ -6,7 +6,7 @@
 // ============================ CONFIG (safe to edit) ============================
 window.NFC_CONFIG = {
   // Prefix for room ids on the PeerJS server. Change it if you fork the game, so your rooms never mix with others.
-  PEER_PREFIX: 'nightfallcamp-v1-',
+  PEER_PREFIX: /\/beta\//.test(location.pathname) ? 'nightfallcamp-beta-' : 'nightfallcamp-v1-',// the beta has its own rooms
 
   // STUN/TURN servers. STUN (free, from Google) is enough for most home networks.
   // If a friend can't connect (strict school/work/mobile networks), add a TURN server below.
