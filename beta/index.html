@@ -135,7 +135,6 @@ kbd{font-family:var(--display);font-weight:800;font-size:13px;background:#262d3e
 .btn:focus-visible,.slot:focus-visible,.tb:focus-visible{outline:2px solid var(--crystal);outline-offset:2px}
 .stats-line{display:flex;gap:18px;flex-wrap:wrap;font-size:16px;color:var(--muted)}
 .stats-line b{color:var(--text);font-size:22px;display:block;font-variant-numeric:tabular-nums}
-#craft .card{max-width:560px;max-height:calc(100% - 20px);overflow:auto}
 #craft header,#inv header,#pot header,#forge header{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #craft h2,#inv h2,#pot h2,#forge h2{font-family:var(--display);font-weight:800;margin:0;font-size:22px;color:var(--ember)}
 /* inventory: a grid of item cells */
@@ -195,7 +194,6 @@ body.touch #hint{display:none}
 @media (max-width:900px){#hint{display:none}}
 body.touch #hotbar{left:calc(env(safe-area-inset-left,0px) + 12px);right:auto;margin:0;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 252px);padding:4px;gap:4px;justify-content:flex-start;max-width:min(470px,calc(100vw - 24px))}
 body.touch .slot{width:42px;height:42px}
-body.touch #hotbar.build{max-height:calc(3 * min(42px, (100vw - 84px) / 9) + 26px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}body.touch #hotbar.build .slot{touch-action:pan-y}body.touch #hotbar.build .mode{display:none}/* phones: three rows that scroll, so the ground stays visible */
 body.touch .slot .cost{font-size:11px}
 @media (max-width:640px){
   #stats{width:184px;padding:8px 10px;gap:6px}
@@ -218,18 +216,39 @@ button,input,select{font-weight:700}
 @media (max-width:640px){#miniWrap{width:138px;justify-items:center}#explored{min-width:0;max-width:138px;overflow-wrap:break-word}#vsTxt{font-size:12px}#vsTxt .vb{white-space:nowrap;overflow:hidden;font-size:11px;letter-spacing:-.01em}body.touch .slot .cost{font-size:10px;line-height:.95;letter-spacing:-.02em;text-shadow:0 0 2px #000,0 0 3px #000}body.touch .slot .k{font-size:10px;top:0;left:2px}}
 #betaTag{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.35;border:2px solid #b06aff;background:rgba(176,106,255,.14);padding:8px 12px}#betaTag b{background:#b06aff;color:#140822;padding:3px 10px;font-size:16px;font-weight:900}#betaTag a{color:var(--crystal)}
 #pauseVer{color:var(--muted);font-size:13px}
-.craftTop{position:sticky;top:-24px;z-index:2;background:var(--panel-solid);margin:-24px -22px 0;padding:14px 22px 10px;display:grid;gap:10px;border-bottom:2px solid var(--ink)}
-#craftTabs{display:flex;flex-wrap:wrap;gap:6px}.ctab{font-family:var(--display);font-weight:800;font-size:14px;background:#262d3e;color:var(--text);border:2px solid var(--ink);padding:7px 10px;cursor:pointer}
-.ctab[aria-pressed="true"]{background:var(--ember);color:#1a0f05}.ctab i{font-style:normal;background:var(--leaf);color:#10200a;border-radius:8px;padding:0 6px;margin-left:3px}.ctab:focus-visible,.howBtn:focus-visible,.goal:focus-visible{outline:2px solid var(--crystal);outline-offset:2px}
 .item.can{border-color:var(--leaf)}.acts{display:grid;gap:8px;justify-items:stretch}.pinBtn.on{background:#ffd34a;color:#1a0f05}
 #craft .costs{gap:4px 12px}.costs .yes{color:#a6e08d}.costs .no{color:#ff8f84}#craft .costs b,.goal .costs b{font-size:inherit}
-.howBtn{justify-self:start;background:none;border:0;padding:4px 0;color:var(--crystal);font-size:14px;text-decoration:underline;cursor:pointer}
+.howBtn{background:none;border:0;padding:2px 0;color:var(--crystal);font-size:14px;text-decoration:underline;cursor:pointer}
 .how{margin:0;padding-left:18px;font-size:14px;line-height:1.4;display:grid;gap:3px}.how b{font-size:14px}.how.ok{list-style:none;padding:0;color:#a6e08d}
 #goals{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);top:250px;width:206px;display:grid;gap:5px}
 .goal,.howBtn{font-family:inherit}.acts .btn{justify-self:stretch}.goal{display:grid;gap:3px;text-align:left;background:var(--panel);color:var(--text);border:2px solid var(--ink);border-left:4px solid #ffd34a;padding:6px 8px;font-size:14px;cursor:pointer}.goal.ok{border-left-color:var(--leaf)}
 .goal .costs{gap:2px 9px;font-size:13px}.goal small{font-size:12px;line-height:1.3;color:var(--muted)}.goal.ok small{color:#a6e08d}
 body.touch #bossbar:not([hidden])~#goals{display:none}
-@media (max-width:640px){#goals{width:154px}.goal{padding:4px 6px;font-size:13px}.goal .costs{font-size:12px;gap:1px 7px}.goal:not(.ok) small{display:none}.craftTop{padding:12px 14px 8px}.ctab{font-size:13px;padding:7px 8px}#craft .item{gap:9px;padding:8px}}
+@media (max-width:640px){#goals{width:154px}.goal{padding:4px 6px;font-size:13px}.goal .costs{font-size:12px;gap:1px 7px}.goal:not(.ok) small{display:none}}
+/* craft and build: tabs down the left side */
+#craft .card{max-width:940px;height:calc(100% - 20px);max-height:840px;overflow:hidden;padding:16px;gap:12px;grid-template-rows:auto minmax(0,1fr)}
+#craft header{gap:14px}#craftRes{flex:1;gap:4px 12px;font-size:14px}
+.craftBody{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;min-height:0}
+#craftTabs{display:flex;flex-direction:column;gap:5px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}#craftTabs span{font-size:12px;color:var(--muted);margin:7px 0 0 2px}
+#craftScroll{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:4px}
+#craftList{display:grid;gap:8px;align-content:start}#craftList>p{max-width:none}
+.ctab{font-family:var(--display);font-weight:800;font-size:14px;text-align:left;background:#262d3e;color:var(--text);border:2px solid var(--ink);border-left-width:4px;padding:7px 9px;cursor:pointer;flex:none}
+.ctab[aria-pressed="true"]{background:#3a3024;color:var(--ember);border-left-color:var(--ember)}.ctab i{font-style:normal;background:var(--leaf);color:#10200a;border-radius:8px;padding:0 6px;float:right}.ctab:focus-visible,.howBtn:focus-visible,.goal:focus-visible{outline:2px solid var(--crystal);outline-offset:-2px}
+@media (min-width:860px){#craftList{grid-template-columns:1fr 1fr}#craftList>p{grid-column:1/-1}}
+#hotbar.build{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}
+.btabs{display:grid;gap:4px;align-content:start}.btabs .ctab{padding:4px 9px;font-size:13px}
+.blow{display:flex;gap:8px;align-items:center;width:0;min-width:100%}.bdone{display:none;flex:none}body.building .bdone{display:block}body.building #tsmall{visibility:hidden}.bmain{display:grid;gap:6px;align-content:space-between}.bgrid{display:grid;grid-template-columns:repeat(5,96px);gap:5px}
+#hotbar.build .slot{width:auto;height:62px;grid-template-rows:30px 1fr;padding:2px;align-items:center}#hotbar.build .slot canvas{width:28px;height:28px}
+.slot .nm{font-size:12px;line-height:1.05;font-weight:700}.slot.locked .nm{color:#8b93a5}.slot.poor .nm{color:#ff9d94}.slot.locked.poor .nm{color:#8b93a5}
+.binfo{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;font-size:14px;min-height:22px;flex:1;min-width:0}#hotbar.build .slot.locked canvas{opacity:.5}.binfo .costs{gap:2px 10px}.binfo .costs b{font-size:inherit}.binfo em{font-style:normal;color:var(--muted)}
+body.touch #hotbar.build{max-width:min(470px,calc(100vw - 24px));padding:5px;gap:5px;bottom:auto}body.touch #hotbar.build .mode{display:none}
+@media (max-width:640px){
+  #craft{padding:8px}#craft .card{height:calc(100% - 8px);max-height:none;padding:10px;gap:8px}#craftRes{display:none}
+  .craftBody{grid-template-columns:96px minmax(0,1fr);gap:8px}.ctab{font-size:13px;padding:8px 5px}.ctab i{padding:0 4px}#craft .note{font-size:13px;padding:6px 8px}#craftList{gap:6px}
+  #craft .item{grid-template-columns:32px minmax(0,1fr);gap:6px 9px;padding:8px;align-items:start}#craft .item canvas{width:32px;height:32px}#craft .item[data-row]{cursor:pointer}#craft .howBtn,#craft .item:not(.open) small,#craft .item:not(.open) .how,#craft .item:not(.open):not(.now) .acts,#craft .item:not(.open) .pinBtn{display:none}#craft .item:not(.open){grid-template-columns:28px minmax(0,1fr) auto;align-items:center;padding:6px 7px}#craft .item:not(.open) canvas{width:28px;height:28px}#craft .item.open{border-color:var(--ember)}#craft .item.open>.btn,.open .acts{grid-column:2}.open .acts{grid-template-columns:1fr 1fr}#craft .item b{font-size:15px}#craft .costs{font-size:13px;gap:2px 9px}#craft .costs b{font-size:inherit}
+  .bgrid{grid-template-columns:repeat(5,minmax(0,1fr))}#hotbar.build{width:calc(100vw - 24px)}
+  body.touch #hotbar.build .slot{width:auto;height:46px;max-width:none;max-height:none;grid-template-rows:1fr}.slot .nm{display:none}.btabs .ctab{padding:5px 6px;font-size:12px}.binfo{font-size:13px;min-height:36px;align-content:center}.binfo .costs{font-size:13px}
+}
 </style>
 
 <canvas id="c" aria-label="Game world"></canvas>
@@ -480,10 +499,8 @@ body.touch #bossbar:not([hidden])~#goals{display:none}
 </div>
 <div id="craft" class="overlay" hidden>
   <div class="card panel" role="dialog" aria-label="Crafting">
-    <div class="craftTop"><header><h2>Crafting</h2><button class="btn sm ghost" id="craftClose">Close</button></header>
-    <div id="craftTabs"></div></div>
-    <div class="res-now" id="craftRes"></div>
-    <div id="craftList" style="display:grid;gap:8px"></div>
+    <header><h2>Crafting</h2><div class="res-now" id="craftRes"></div><button class="btn sm ghost" id="craftClose">Close</button></header>
+    <div class="craftBody"><div id="craftTabs"></div><div id="craftScroll"><div id="craftList"></div></div></div>
   </div>
 </div>
 
@@ -503,6 +520,7 @@ const $=id=>document.getElementById(id);
 // The beta is this same file inside the beta/ folder. It spots that from its own address, so making a beta live is a plain copy.
 const BETA=/\/beta\//.test(location.pathname);
 const RELEASES=[
+  {v:'2.6 beta 2',d:'Dec 30, 2026',n:['Crafting: the tabs are now down the left side, with smaller groups so you scroll much less','Building: the build menu has side tabs too: Camp, Walls, Towers, People and Supplies','The build menu shows the name of each building, and what the picked one costs next to what you have','In build mode, Q opens the next tab, and 1 to 9, 0 and the wheel pick inside it','Phones: the build menu no longer covers your character, and craft rows are short until you tap one']},
   {v:'2.6 beta 1',d:'Dec 30, 2026',n:['Crafting has tabs: Tools, Weapons, Armor, Rafts & fishing, Charms & camp, and Buildings','A Can make tab shows only what you have the materials for','Every cost shows what you have and what you need, like iron 5/8','How to get it: the steps for each thing you are missing, like which pickaxe to make or what to smelt','Pin up to 3 things and see what you still need while you play']},
   {v:'2.5',d:'Dec 30, 2026',n:['Three new PvP games. The host picks one under Versus, Players','Capture the Flag: steal the enemy flag and carry it home, first to 3','King of the Hill: a point for every second you hold the Hill, first to 100','Deathmatch: first team to 10 player kills (15 with 3 or 4 players)','Both PvP teams now start on the same island, so nobody has to cross water','Fixed: a guest who lost a PvP match saw the wrong end screen','Phones: the map panel no longer covers the left panel']},
   {v:'2.4',d:'Dec 28, 2026',n:['New, clearer lettering that is bigger and easier to read','More from every ore: a coal rock gives 20 (was 12), iron 30 (was 18), gold 18 (was 6), crystal 5 (was 2), ruby and opal about double','The version number and these release notes']},
@@ -1528,7 +1546,7 @@ function banner(h,p,personal){if(NET.host&&S){if(personal&&S.ctx&&S.ctx!==S.meId
 function setHint(){
   if(isTouch)return;
   $('hint').innerHTML=S.build
-    ?'<b>Click</b> place · <b>Right-click</b> remove · <b>1–0</b>, <b>Q</b> or wheel pick piece · <b>B</b> back to weapons'
+    ?'<b>Click</b> place · <b>Right-click</b> remove · <b>1–0</b> or wheel pick piece · <b>Q</b> next tab · <b>B</b> back to weapons'
     :'<b>WASD</b> move · <b>Click</b> attack · <b>1–9</b> / wheel weapons · <b>Q</b> dash · <b>T</b> plant · <b>F</b> eat · <b>E</b> inventory · <b>V</b> / <b>Z</b> abilities · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> map · <b>K</b> sound';
 }
 
@@ -2407,6 +2425,13 @@ function drawBigMap(){if(S.over){closeMap();return}
   const x=c.getContext('2d');MS=clamp(c.clientWidth/1.7,200,520);x.setTransform(px/MS,0,0,px/MS,0,0);mctx=x;try{drawMinimap()}finally{mctx=miniCtx;MS=180}}
 
 // ---------- hotbar ----------
+// the build menu's side tabs. Every building is in exactly one, in this order
+const BUILD_TABS=[['camp','Camp',[26,27,12,83,16,52,66,58,18]],['walls','Walls',[10,15,11,13,14,40]],['towers','Towers',[17,62,63,61,81,82,41]],['people','People',[42,50,51,71,79,78,49,68,70,76]],['supplies','Supplies',[72,19,64,65,80,73,28]]].map(([id,n,obs])=>({id,n,list:obs.map(o=>BUILDS.findIndex(b=>b.ob===o))}));
+const BUILD_CAT={};for(const t of BUILD_TABS)for(const i of t.list)BUILD_CAT[BUILDS[i].ob]=t.id;
+const buildLast={},buildTab=()=>BUILD_TABS.find(t=>t.list.includes(S.piece))||BUILD_TABS[0];
+function openBuildTab(t){selectPiece(buildLast[t.id]===undefined?t.list[0]:buildLast[t.id])}
+function stepPiece(d){const L=buildTab().list;selectPiece(L[(L.indexOf(S.piece)+d+L.length)%L.length])}
+function buildInfo(){const b=BUILDS[S.piece];return `<b>${b.name}</b>`+(S.bp[b.ob]?`<span class="costs">${needHTML(b.cost)}</span>`:`<em>Locked. Unlock it at a Builder's Bench.</em>`)}
 function slotCanvas(draw){const c=document.createElement('canvas');c.width=32;c.height=32;const x=c.getContext('2d');draw(x);return c}
 function weaponIcon(w,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');const s=size/32;x.scale(s,s);x.translate(5,27);x.rotate(-Math.PI/4);drawWeapon(x,w,0);return c}
 function toolIcon(t,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);
@@ -2423,12 +2448,14 @@ function noFocus(el){el.addEventListener('mousedown',e=>e.preventDefault())}
 function renderHotbar(){
   if(S.player!==me())return;// MP: never draw another player's hotbar
   if(NET.client&&S.weapon!==NET.sentWpn){NET.sentWpn=S.weapon;netAct(['wpn',S.weapon])}// MP: tell the host which weapon I hold
-  const hb=$('hotbar'),keepY=S.build?hb.scrollTop:0;hb.innerHTML='';hb.classList.toggle('build',!!S.build);
+  const hb=$('hotbar');hb.innerHTML='';hb.classList.toggle('build',!!S.build);document.body.classList.toggle('building',!!S.build&&isTouch&&innerWidth<=640);
   const label=document.createElement('span');label.className='mode';label.textContent=S.build?'Build':'Hotbar';hb.appendChild(label);
-  if(S.build){BUILDS.forEach((b,i)=>{const el=document.createElement('button'),lock=!S.bp[b.ob];el.className='slot'+(i===S.piece?' on':'')+(lock?' locked':'');
+  if(S.build){const cur=buildTab(),rail=document.createElement('div'),main=document.createElement('div'),grid=document.createElement('div'),info=document.createElement('div');rail.className='btabs';main.className='bmain';grid.className='bgrid';info.className='binfo';buildLast[cur.id]=S.piece;
+    for(const t of BUILD_TABS){const el=document.createElement('button');el.className='ctab';el.dataset.btab=t.id;el.textContent=t.n;el.setAttribute('aria-pressed',t===cur);el.onclick=()=>openBuildTab(t);noFocus(el);rail.appendChild(el)}
+    cur.list.forEach((i,n)=>{const b=BUILDS[i],el=document.createElement('button'),lock=!S.bp[b.ob];el.className='slot'+(i===S.piece?' on':'')+(lock?' locked':'');el.dataset.i=i;el.setAttribute('aria-label',b.name);
       el.title=lock?b.name+': locked. Unlock it at a Builder\'s Bench.':b.name+': '+costLong(b.cost)+(BUILD_TIPS[b.ob]?'. '+BUILD_TIPS[b.ob]:'');
-      el.innerHTML=`<span class="k">${(i+1)%10}</span><span class="cost">${costStr(b.cost)}</span>`;el.insertBefore(objIcon(b.ob),el.lastChild);
-      el.onclick=()=>selectPiece(i);noFocus(el);hb.appendChild(el)});hb.scrollTop=keepY}
+      el.innerHTML=`<span class="k">${(n+1)%10}</span><span class="nm">${b.name}</span>`;el.insertBefore(objIcon(b.ob),el.lastChild);
+      el.onclick=()=>selectPiece(i);noFocus(el);grid.appendChild(el)});info.innerHTML=buildInfo();const low=document.createElement('div'),done=document.createElement('button');low.className='blow';done.className='btn sm ghost bdone';done.textContent='Done';done.onclick=()=>{if(S.build)toggleBuild()};noFocus(done);low.append(info,done);main.append(grid,low);hb.append(rail,main)}
   else{const v=me().inv,R=v.res;syncBar().forEach((it,n)=>{const el=document.createElement('button');el.dataset.bar=n;
       if(it[0]==='w'){const i=+it.slice(1),w=WEAPONS[i],e=elemOf(v,i);el.className='slot'+(i===S.weapon?' on':'');
         el.title=wName(i,v)+(e?'. '+wMove(i,e).move+' ('+(isTouch?'Skill':'V')+')':'')+'. Drag to move it.';
@@ -2444,7 +2471,7 @@ function renderHotbar(){
   updateHotbarAfford();
   $('tBuild').classList.toggle('on',S.build);
 }
-function updateHotbarAfford(){if(!S.build)return;const sl=$('hotbar').querySelectorAll('.slot');BUILDS.forEach((b,i)=>sl[i]&&sl[i].classList.toggle('poor',!hasCost(b.cost)))}
+function updateHotbarAfford(){if(!S.build)return;for(const el of $('hotbar').querySelectorAll('.slot'))el.classList.toggle('poor',!hasCost(BUILDS[el.dataset.i].cost));const f=$('hotbar').querySelector('.binfo'),h=buildInfo();if(f&&f._h!==h){f._h=h;f.innerHTML=h}}
 // ---- the hotbar: your crafted weapons plus any food you drag onto it; drag slots to reorder ----
 const BAR_MAX=10;
 function syncBar(){const v=me().inv,b=S.bar||(S.bar=[]);
@@ -2487,10 +2514,10 @@ function toggleBuild(){S.build=!S.build;renderHotbar();setHint();if(S.build)toas
 // ---------- crafting ----------
 function costHTML(c){return Object.entries(c).map(([k,v])=>`<span class="${S.res[k]<v?'no':''}"><b class="ic ${k}"></b>${v}</span>`).join('')}
 function openCraft(at){if(!S||S.over)return;if(typeof at!=="number")at=0;paused=!NET.on;// MP: menus don't freeze the shared world
-  if(at===27||(!at&&nearTable(27)&&!nearTable()))craftTab='bp';else if(at===26&&craftTab==='bp'||S.tut)craftTab='tools';
+  if(at===27||(!at&&nearTable(27)&&!nearTable())){if(!isBpTab(craftTab))craftTab='walls'}else if(at===26&&isBpTab(craftTab)||S.tut)craftTab='tools';
   $('craft').hidden=false;renderCraft();$('craftClose').focus();
   if(S.tut&&(nearTable()||nearTable(27)))S.tut.opened=1;
-  $('craft').querySelector('.card').scrollTop=0}
+  $('craftScroll').scrollTop=0}
 // ---------- inventory (I) ----------
 function resIcon(k,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);const col=RES_COL[k];
   x.fillStyle='rgba(0,0,0,.25)';ell(x,16,27,10,3);
@@ -2731,9 +2758,10 @@ function renderInv(){
 }
 // ---------- crafting: browsing, what you still need, and pinned goals ----------
 // Tabs group the sections renderCraft makes. A "goal" describes one thing you can craft, looked up by its button key.
-const CRAFT_TABS=[['ready','Can make'],['tools','Tools'],['weapons','Weapons'],['armor','Armor'],['travel','Rafts & fishing'],['extras','Charms & camp'],['bp','Buildings']];
-const SEC_TAB={'Tools':'tools','Rafts & Fishing':'travel','Shields':'armor','Armor':'armor','Weapons':'weapons','Charms':'extras','Camp':'extras'};
-const KEY_TAB={tool:'tools',tier:'travel',shield:'armor',armor:'armor',weapon:'weapons',up:'extras',starter:'extras',bp:'bp'};
+const CRAFT_TABS=[['ready','Can make'],['tools','Tools'],['weapons','Weapons'],['shields','Shields'],['armor','Armor'],['rafts','Rafts'],['fish','Fishing'],['extras','Charms'],['','Unlock buildings'],['walls','Walls'],['towers','Towers'],['camp','Camp'],['supplies','Supplies']];
+const BP_TABS=['walls','towers','camp','supplies'],isBpTab=t=>BP_TABS.includes(t);
+const SEC_TAB={'Tools':'tools','Shields':'shields','Armor':'armor','Weapons':'weapons'};
+function keyTab(k){const [t,a]=k.split(':');if(t==='tier')return RODS.some(x=>x&&x.name===a)?'fish':'rafts';if(t==='bp'){const c=BUILD_CAT[a];return c==='people'?'camp':c}return {tool:'tools',weapon:'weapons',shield:'shields',armor:'armor'}[t]||'extras'}
 let craftTab='tools',craftHow='';const PIN_MAX=3;
 // n: how many you own. first: what has to be made before it. place: the table it is made at (0 = anywhere)
 function craftGoal(key){const c=key.indexOf(':'),t=c<0?key:key.slice(0,c),a=c<0?'':key.slice(c+1);
@@ -2761,26 +2789,26 @@ function howHTML(g){const li=[];if(g.first)li.push(`Make the ${g.first} first`);
   if(g.place&&!nearTable(g.place))li.push(`${li.length?'Then go':'You have everything. Go'} to a ${placeName(g)}`);
   return li.map(x=>`<li>${x}</li>`).join('')}
 // adds have/need counts, "How to get it" and Pin to every row, then shows only the chosen tab
-function craftBrowse(L){let tab='',ready=0;const pins=S.pins||(S.pins=[]);
+function craftBrowse(L){let tab='',ready=0;const pins=S.pins||(S.pins=[]),bpT=isBpTab(craftTab);
   for(const el of [...L.children]){
-    if(el.classList.contains('sec')){tab=el.id==='bpSec'?'bp':SEC_TAB[el.textContent]||'extras';el.hidden=craftTab!==tab;continue}
-    if(!el.classList.contains('item')){el.hidden=tab?craftTab!==tab:craftTab==='bp';continue}
-    const b=el.querySelector('button[data-k]'),k=b&&b.dataset.k,g=k&&craftGoal(k);el.hidden=craftTab!==tab;if(!g||g.own)continue;
+    if(el.classList.contains('sec')){tab=el.id==='bpSec'?'bp':el.textContent==='Rafts & Fishing'?'travel':SEC_TAB[el.textContent]||'extras';el.hidden=true;continue}
+    if(!el.classList.contains('item')){el.hidden=tab==='bp'?!bpT:tab==='travel'?craftTab!=='rafts'&&craftTab!=='fish':tab?craftTab!==tab:bpT;continue}
+    const b=el.querySelector('button[data-k]'),k=b&&b.dataset.k,g=k&&craftGoal(k);el.hidden=craftTab!==(k?keyTab(k):tab);if(k&&craftHow===k)el.classList.add('open');if(k)el.dataset.row=k;if(b&&!b.disabled)el.classList.add('now');if(!g||g.own)continue;
     if(g.ready){ready++;if(craftTab==='ready')el.hidden=false;el.classList.add('can')}
     const cs=el.querySelector('.costs');if(cs)cs.innerHTML=needHTML(g.cost);
     const how=howHTML(g),open=craftHow===k,meta=el.querySelector('.meta');
-    if(how)meta.insertAdjacentHTML('beforeend',g.ready?`<ul class="how ok">${how}</ul>`:`<button class="howBtn" data-how="${k}" aria-expanded="${open}">${open?'Hide steps':'How to get it'}</button>`+(open?`<ul class="how">${how}</ul>`:''));
+    if(how){if(!g.ready&&cs)cs.insertAdjacentHTML('beforeend',`<button class="howBtn" data-how="${k}" aria-expanded="${open}">${open?'Hide steps':'How to get it'}</button>`);if(g.ready||open)meta.insertAdjacentHTML('beforeend',`<ul class="how${g.ready?' ok':''}">${how}</ul>`)}
     const acts=document.createElement('div'),on=pins.some(p=>p.k===k);acts.className='acts';b.before(acts);acts.appendChild(b);
     acts.insertAdjacentHTML('beforeend',`<button class="btn sm ghost pinBtn${on?' on':''}" data-pin="${k}" aria-pressed="${on}">${on?'Pinned':'Pin'}</button>`)}
   if(craftTab==='ready'&&!ready)L.insertAdjacentHTML('beforeend','<p class="have">Nothing yet. Look through the other tabs, and press <b>Pin</b> on something you want. It stays on your screen and shows what you still need.</p>');
-  const h=CRAFT_TABS.map(([id,n])=>`<button class="ctab" data-tab="${id}" aria-pressed="${id===craftTab}">${n}${id==='ready'?` <i>${ready}</i>`:''}</button>`).join(''),T0=$('craftTabs');if(T0.innerHTML!==h)T0.innerHTML=h}
-function craftClick(e){const b=e.target.closest('button');if(!b)return;const d=b.dataset;let sel;
+  const h=CRAFT_TABS.map(([id,n])=>!id?`<span>${n}</span>`:`<button class="ctab" data-tab="${id}" aria-pressed="${id===craftTab}">${n}${id==='ready'?` <i>${ready}</i>`:''}</button>`).join(''),T0=$('craftTabs');if(T0.innerHTML!==h)T0.innerHTML=h}
+function craftClick(e){const b=e.target.closest('button');if(!b){const it=e.target.closest('[data-row]');if(it&&innerWidth<=640){craftHow=craftHow===it.dataset.row?'':it.dataset.row;renderCraft();const n=$('craftList').querySelector('.open');if(n)n.scrollIntoView({block:'nearest'})}return}const d=b.dataset;let sel;
   if(d.tab){craftTab=d.tab;craftHow='';sel=`[data-tab="${d.tab}"]`}
   else if(d.how){craftHow=craftHow===d.how?'':d.how;sel=`[data-how="${d.how}"]`}
   else if(d.pin){const P=S.pins,i=P.findIndex(p=>p.k===d.pin),g=craftGoal(d.pin);sel=`[data-pin="${d.pin}"]`;
     if(i>=0)P.splice(i,1);else if(P.length>=PIN_MAX){toast('You can pin '+PIN_MAX+' things. Unpin one first.',2.5,true);return}else if(g)P.push({k:d.pin,n:g.n,rdy:g.ready});S.hudT=0}
   else return;
-  renderCraft();if(d.tab)$('craft').querySelector('.card').scrollTop=0;const f=$('craft').querySelector(sel);if(f)f.focus({preventScroll:true})}
+  renderCraft();if(d.tab)$('craftScroll').scrollTop=0;const f=$('craft').querySelector(sel);if(f)f.focus({preventScroll:true})}
 // pinned goals under the minimap. A pin goes away by itself once you have made the thing
 function renderGoals(){const P=S.pins||(S.pins=[]),el=$('goals');let html='';
   for(let i=P.length-1;i>=0;i--){const g=craftGoal(P[i].k);if(!g||g.own||g.n>P[i].n)P.splice(i,1)}
@@ -2794,7 +2822,7 @@ function renderGoals(){const P=S.pins||(S.pins=[]),el=$('goals');let html='';
   $('feed').style.top=html&&el.offsetHeight?Math.round(el.getBoundingClientRect().bottom+8)+'px':'';
   // online the game keeps running behind the menu, so keep its numbers fresh
   if(!$('craft').hidden){const now2=JSON.stringify(S.res)+nearTable()+nearTable(27);if(NET.on&&craftBrowse.k&&craftBrowse.k!==now2)renderCraft();craftBrowse.k=now2}else craftBrowse.k=''}
-function openGoal(k){craftTab=KEY_TAB[k.split(':')[0]]||'tools';craftHow=k;openCraft(-1);const b=$('craft').querySelector(`[data-pin="${k}"]`);if(b)b.closest('.item').scrollIntoView({block:'center'})}
+function openGoal(k){craftTab=keyTab(k);craftHow=k;openCraft(-1);const b=$('craft').querySelector(`[data-pin="${k}"]`);if(b)b.closest('.item').scrollIntoView({block:'center'})}
 
 function closeCraft(){paused=false;// MP
   $('craft').hidden=true;last=performance.now()}
@@ -2921,8 +2949,8 @@ const TUT=[
   {k:'Stand next to the campfire. Your meat cooks by itself. Then press F to eat it.',t:'Stand next to the campfire. Your meat cooks by itself. Then tap Eat.',done:s=>s.tut.ate,target:'fire'},
   {k:'The campfire burns wood. Stand next to it and press X to add wood. Lots of wood levels it up, and its glowing area grows. You can only build inside that glow, and every torch makes it bigger. If it ever goes out, the night never ends!',
     t:'The campfire burns wood. Stand next to it and tap Fuel to add wood. Lots of wood levels it up, and its glowing area grows. You can only build inside that glow, and every torch makes it bigger. If it ever goes out, the night never ends!',done:s=>s.tut.fueled,target:'fire'},
-  {k:'Build 4 Wood Walls around your camp (B, then slot 3). Monsters have to break walls to reach you.',
-    t:'Build 4 Wood Walls around your camp (Build, then the wood wall). Monsters have to break walls to reach you.',done:s=>s.tut.walls>=4},
+  {k:'Build 4 Wood Walls around your camp (B, then the Walls tab). Monsters have to break walls to reach you.',
+    t:'Build 4 Wood Walls around your camp (Build, then the Walls tab). Monsters have to break walls to reach you.',done:s=>s.tut.walls>=4},
   {k:'You are ready! At night, stay near the fire and fight. By day, explore for ore, chests and better weapons. A Builder\'s Bench unlocks stronger buildings. Good luck!',
     t:'You are ready! At night, stay near the fire and fight. By day, explore for ore, chests and better weapons. A Builder\'s Bench unlocks stronger buildings. Good luck!',end:true},
 ];
@@ -5349,7 +5377,7 @@ function updateHud(dt){
   $('skyMark').style.left=(S.time*100)+'%';
   for(const k of RES_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&k!=='wood'&&k!=='stone'}// rarer materials show up once you have some
   {const st=$('stats').getBoundingClientRect();// keep the panels from overlapping as the stats panel grows
-    if(isTouch){$('hotbar').style.top=Math.round(st.bottom+22)+'px';const ts=$('tsmall').getBoundingClientRect();$('tutor').style.bottom=Math.round(innerHeight-ts.top+8)+'px'}
+    if(isTouch){const ts=$('tsmall').getBoundingClientRect();$('hotbar').style.top=Math.round(document.body.classList.contains('building')?ts.bottom-$('hotbar').offsetHeight:S.build?Math.min(st.bottom+10,ts.top-$('hotbar').offsetHeight-8):st.bottom+22)+'px';$('tutor').style.bottom=Math.round(innerHeight-(document.body.classList.contains('building')?$('hotbar').getBoundingClientRect().top:ts.top)+8)+'px'}
     else $('tutor').style.top=Math.round(st.bottom+10)+'px'}
   for(const k of FOOD_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&!['berries','meat','cooked'].includes(k)}// only show the foods you have
   {const L=layerOf(me());if(L!==S.mmLayer){S.mmLayer=L;S.mmDirty=true;S.mmT=0}}// the map switches to the cave you are in
@@ -5720,7 +5748,7 @@ addEventListener('keydown',e=>{
   else if(k==='m')openMap();
   else if(k==='k'){muted=!muted;toast(muted?'Sound and music off':'Sound and music on',1.5)}
   else if(k==='n'){musicOn=!musicOn;toast(musicOn?'Music on':'Music off',1.5)}
-  else if(k==='q'&&S.build)selectPiece((S.piece+1)%BUILDS.length);
+  else if(k==='q'&&S.build)openBuildTab(BUILD_TABS[(BUILD_TABS.indexOf(buildTab())+1)%BUILD_TABS.length]);
   else if(k==='q')useDash();
   else if(k==='t')plantTree();
   else if(k==='h')openHorn();
@@ -5732,7 +5760,7 @@ addEventListener('keydown',e=>{
   else if(k==='r')useRaft();
   else if(k==='g')useRod();
   else if(k==='f')eat();
-  else if(/^[0-9]$/.test(k)){const n=k==='0'?9:+k-1;if(S.build){if(n<BUILDS.length)selectPiece(n)}else useBarSlot(n)}
+  else if(/^[0-9]$/.test(k)){const n=k==='0'?9:+k-1;if(S.build){const L=buildTab().list;if(n<L.length)selectPiece(L[n])}else useBarSlot(n)}
 });
 mm.addEventListener('click',()=>{if($('pauseMenu').hidden)openMap()});$('bigMap').addEventListener('click',closeMap);
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
@@ -5740,7 +5768,7 @@ addEventListener('blur',()=>{keys.clear();ptr.down=false;ptr.block=false;touchAt
 function setPtr(e){ptr.x=e.clientX;ptr.y=e.clientY}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(!S||paused||!started)return;e.preventDefault();
-  if(S.build){selectPiece((S.piece+(e.deltaY>0?1:BUILDS.length-1))%BUILDS.length);return}
+  if(S.build){stepPiece(e.deltaY>0?1:-1);return}
   const o=S.owned.map((v,i)=>v?i:-1).filter(i=>i>=0);if(o.length<2)return;S.weapon=o[(o.indexOf(S.weapon)+(e.deltaY>0?1:o.length-1))%o.length];renderHotbar()},{passive:false});// the wheel picks the build piece, or cycles your weapons
 cv.addEventListener('pointerdown',e=>{
   ensureAudio();ptr.type=e.pointerType;setPtr(e);if(!S||S.over||paused)return;
@@ -5780,7 +5808,7 @@ tBlock.addEventListener('pointerdown',e=>{ensureAudio();e.preventDefault();touch
 tBlock.addEventListener('pointerup',()=>touchBlock=false);tBlock.addEventListener('pointercancel',()=>touchBlock=false);
 $('tBuild').addEventListener('click',()=>{if(S&&!S.over)toggleBuild()});
 $('tCraft').addEventListener('click',()=>openCraft());
-$('tSwap').addEventListener('click',()=>{if(!S)return;if(S.build){S.piece=(S.piece+1)%BUILDS.length}else{const o=S.owned.map((v,i)=>v?i:-1).filter(i=>i>=0);S.weapon=o[(o.indexOf(S.weapon)+1)%o.length]}renderHotbar()});
+$('tSwap').addEventListener('click',()=>{if(!S)return;if(S.build){stepPiece(1);return}else{const o=S.owned.map((v,i)=>v?i:-1).filter(i=>i>=0);S.weapon=o[(o.indexOf(S.weapon)+1)%o.length]}renderHotbar()});
 $('tEat').addEventListener('click',()=>{if(S&&!paused)eat()});
 $('tRaft').addEventListener('click',()=>{if(S&&!paused)useRaft()});$('tFish').addEventListener('click',()=>{if(S&&!paused)useRod()});
 noFocus($('tRaft'));noFocus($('tFish'));
