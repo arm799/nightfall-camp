@@ -520,6 +520,7 @@ const $=id=>document.getElementById(id);
 // The beta is this same file inside the beta/ folder. It spots that from its own address, so making a beta live is a plain copy.
 const BETA=/\/beta\//.test(location.pathname);
 const RELEASES=[
+  {v:'2.6 beta 3',d:'Dec 30, 2026',n:['The game now updates itself: the title screen checks for a new version and loads it, so you no longer get stuck on an old one']},
   {v:'2.6 beta 2',d:'Dec 30, 2026',n:['Crafting: the tabs are now down the left side, with smaller groups so you scroll much less','Building: the build menu has side tabs too: Camp, Walls, Towers, People and Supplies','The build menu shows the name of each building, and what the picked one costs next to what you have','In build mode, Q opens the next tab, and 1 to 9, 0 and the wheel pick inside it','Phones: the build menu no longer covers your character, and craft rows are short until you tap one']},
   {v:'2.6 beta 1',d:'Dec 30, 2026',n:['Crafting has tabs: Tools, Weapons, Armor, Rafts & fishing, Charms & camp, and Buildings','A Can make tab shows only what you have the materials for','Every cost shows what you have and what you need, like iron 5/8','How to get it: the steps for each thing you are missing, like which pickaxe to make or what to smelt','Pin up to 3 things and see what you still need while you play']},
   {v:'2.5',d:'Dec 30, 2026',n:['Three new PvP games. The host picks one under Versus, Players','Capture the Flag: steal the enemy flag and carry it home, first to 3','King of the Hill: a point for every second you hold the Hill, first to 100','Deathmatch: first team to 10 player kills (15 with 3 or 4 players)','Both PvP teams now start on the same island, so nobody has to cross water','Fixed: a guest who lost a PvP match saw the wrong end screen','Phones: the map panel no longer covers the left panel']},
@@ -5881,6 +5882,15 @@ function start(){if(NET.on){location.href=location.pathname;return}// MP: 'New i
   const on=$('tutOn').checked;tutPref(on);tutStart(on);
   rebuildLights();rebuildMinimap();banner('Day 1',gameIntro());last=performance.now()}
 $('startBtn').addEventListener('click',start);
+// Browsers can keep showing a saved old copy of the page. On the title screen (never in a game or a lobby), ask the server for
+// the newest version and reload if it is a different one. Each version is tried once per tab, so this can't loop.
+let updT=-1e9;
+async function checkUpdate(){if(started||NET.on||performance.now()-updT<30000)return;updT=performance.now();
+  try{const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;const m=/const RELEASES=\[\s*\{v:'([^']+)'/.exec(await r.text());
+    if(!m||m[1]===RELEASES[0].v||sessionStorage.getItem('upd')===m[1])return;
+    await fetch('net.js',{cache:'no-cache'});if(started||NET.on)return;sessionStorage.setItem('upd',m[1]);location.reload();return new Promise(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+const updated=checkUpdate();
 // MP: lobby buttons; a ?room=CODE link joins that room straight away
 {const L=RELEASES[0],VK=BETA?'ver-beta':'ver',seen=gamePref(VK)===L.v,sm=$('news').querySelector('summary');sm.textContent='Version '+L.v+': what is new';if(!seen){const b=document.createElement('i');b.textContent='NEW';sm.append(b);$('news').open=true}
   $('newsList').innerHTML=RELEASES.map(q=>`<h3>Version ${q.v} <small>${q.d}</small></h3><ul>${q.n.map(t=>`<li>${t}</li>`).join('')}</ul>`).join('');$('pauseVer').textContent='Version '+L.v;gamePref(VK,L.v);
@@ -5891,7 +5901,7 @@ $('startBtn').addEventListener('click',start);
   $('mpStart').addEventListener('click',mpStart);$('mpLeave').addEventListener('click',()=>{resetNet();lobbyMsg('')});
   $('copyLink').addEventListener('click',()=>{const v=$('roomLink').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>lobbyMsg('Link copied! Send it to your friends.'),()=>{$('roomLink').select();lobbyMsg('Press Ctrl+C to copy the link.')})});
   if(!window.Net)$('mpBox').querySelector('.mpHead small').textContent='needs the Netlify version of the game';
-  const room=new URLSearchParams(location.search).get('room');if(room){$('joinCode').value=room.toUpperCase();setTimeout(()=>joinGame(room),300)}}
+  const room=new URLSearchParams(location.search).get('room');if(room){$('joinCode').value=room.toUpperCase();Promise.race([updated,new Promise(r=>setTimeout(r,3000))]).then(()=>setTimeout(()=>{if(!started&&!NET.on)joinGame(room)},300))}}
 $('againBtn').addEventListener('click',start);
 
 // idle world behind the title screen
