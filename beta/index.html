@@ -241,7 +241,8 @@ body.touch #bossbar:not([hidden])~#goals{display:none}
 #hotbar.build .slot{width:auto;height:62px;grid-template-rows:30px 1fr;padding:2px;align-items:center}#hotbar.build .slot canvas{width:28px;height:28px}
 .slot .nm{font-size:12px;line-height:1.05;font-weight:700}.slot.locked .nm{color:#8b93a5}.slot.poor .nm{color:#ff9d94}.slot.locked.poor .nm{color:#8b93a5}
 .binfo{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;font-size:14px;min-height:22px;flex:1;min-width:0}#hotbar.build .slot.locked canvas{opacity:.5}.binfo .costs{gap:2px 10px}.binfo .costs b{font-size:inherit}.binfo em{font-style:normal;color:var(--muted)}
-body.touch #hotbar.build{max-width:min(470px,calc(100vw - 24px));padding:5px;gap:5px;bottom:auto}body.touch #hotbar.build .mode{display:none}
+body.touch #hotbar.build{width:min(600px,calc(100vw - 24px));max-width:none;padding:5px;gap:5px;bottom:auto}body.touch #hotbar.build .mode{display:none}body.touch .bgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-height:500px){body.touch.building #hotbar.build{left:160px;width:min(470px,calc(100vw - 290px))}body.touch.building #hotbar.build .slot{height:42px;grid-template-rows:1fr}body.touch.building .slot .nm{display:none}body.touch.building .btabs .ctab{padding:4px 6px;font-size:12px}body.touch.building .binfo{font-size:13px}}
 @media (max-width:640px){
   #craft{padding:8px}#craft .card{height:calc(100% - 8px);max-height:none;padding:10px;gap:8px}#craftRes{display:none}
   .craftBody{grid-template-columns:96px minmax(0,1fr);gap:8px}.ctab{font-size:13px;padding:8px 5px}.ctab i{padding:0 4px}#craft .note{font-size:13px;padding:6px 8px}#craftList{gap:6px}
@@ -520,6 +521,7 @@ const $=id=>document.getElementById(id);
 // The beta is this same file inside the beta/ folder. It spots that from its own address, so making a beta live is a plain copy.
 const BETA=/\/beta\//.test(location.pathname);
 const RELEASES=[
+  {v:'2.6 beta 4',d:'Dec 30, 2026',n:['iPad: buildings no longer stick out of the side of the build menu','Phones held sideways: the build menu fits on the screen, between the stick and the Attack button']},
   {v:'2.6 beta 3',d:'Dec 30, 2026',n:['The game now updates itself: the title screen checks for a new version and loads it, so you no longer get stuck on an old one']},
   {v:'2.6 beta 2',d:'Dec 30, 2026',n:['Crafting: the tabs are now down the left side, with smaller groups so you scroll much less','Building: the build menu has side tabs too: Camp, Walls, Towers, People and Supplies','The build menu shows the name of each building, and what the picked one costs next to what you have','In build mode, Q opens the next tab, and 1 to 9, 0 and the wheel pick inside it','Phones: the build menu no longer covers your character, and craft rows are short until you tap one']},
   {v:'2.6 beta 1',d:'Dec 30, 2026',n:['Crafting has tabs: Tools, Weapons, Armor, Rafts & fishing, Charms & camp, and Buildings','A Can make tab shows only what you have the materials for','Every cost shows what you have and what you need, like iron 5/8','How to get it: the steps for each thing you are missing, like which pickaxe to make or what to smelt','Pin up to 3 things and see what you still need while you play']},
@@ -2449,7 +2451,7 @@ function noFocus(el){el.addEventListener('mousedown',e=>e.preventDefault())}
 function renderHotbar(){
   if(S.player!==me())return;// MP: never draw another player's hotbar
   if(NET.client&&S.weapon!==NET.sentWpn){NET.sentWpn=S.weapon;netAct(['wpn',S.weapon])}// MP: tell the host which weapon I hold
-  const hb=$('hotbar');hb.innerHTML='';hb.classList.toggle('build',!!S.build);document.body.classList.toggle('building',!!S.build&&isTouch&&innerWidth<=640);
+  const hb=$('hotbar');hb.innerHTML='';hb.classList.toggle('build',!!S.build);setBuilding();
   const label=document.createElement('span');label.className='mode';label.textContent=S.build?'Build':'Hotbar';hb.appendChild(label);
   if(S.build){const cur=buildTab(),rail=document.createElement('div'),main=document.createElement('div'),grid=document.createElement('div'),info=document.createElement('div');rail.className='btabs';main.className='bmain';grid.className='bgrid';info.className='binfo';buildLast[cur.id]=S.piece;
     for(const t of BUILD_TABS){const el=document.createElement('button');el.className='ctab';el.dataset.btab=t.id;el.textContent=t.n;el.setAttribute('aria-pressed',t===cur);el.onclick=()=>openBuildTab(t);noFocus(el);rail.appendChild(el)}
@@ -2472,6 +2474,8 @@ function renderHotbar(){
   updateHotbarAfford();
   $('tBuild').classList.toggle('on',S.build);
 }
+// small touch screens: the build panel takes the place of the small buttons and gets its own Done button
+function setBuilding(){document.body.classList.toggle('building',!!S.build&&isTouch&&(innerWidth<=640||innerHeight<=500))}
 function updateHotbarAfford(){if(!S.build)return;for(const el of $('hotbar').querySelectorAll('.slot'))el.classList.toggle('poor',!hasCost(BUILDS[el.dataset.i].cost));const f=$('hotbar').querySelector('.binfo'),h=buildInfo();if(f&&f._h!==h){f._h=h;f.innerHTML=h}}
 // ---- the hotbar: your crafted weapons plus any food you drag onto it; drag slots to reorder ----
 const BAR_MAX=10;
@@ -5378,7 +5382,7 @@ function updateHud(dt){
   $('skyMark').style.left=(S.time*100)+'%';
   for(const k of RES_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&k!=='wood'&&k!=='stone'}// rarer materials show up once you have some
   {const st=$('stats').getBoundingClientRect();// keep the panels from overlapping as the stats panel grows
-    if(isTouch){const ts=$('tsmall').getBoundingClientRect();$('hotbar').style.top=Math.round(document.body.classList.contains('building')?ts.bottom-$('hotbar').offsetHeight:S.build?Math.min(st.bottom+10,ts.top-$('hotbar').offsetHeight-8):st.bottom+22)+'px';$('tutor').style.bottom=Math.round(innerHeight-(document.body.classList.contains('building')?$('hotbar').getBoundingClientRect().top:ts.top)+8)+'px'}
+    if(isTouch){setBuilding();const ts=$('tsmall').getBoundingClientRect();$('hotbar').style.top=Math.round(document.body.classList.contains('building')?(innerHeight<=500?innerHeight-8:ts.bottom)-$('hotbar').offsetHeight:S.build?Math.min(st.bottom+10,ts.top-$('hotbar').offsetHeight-8):st.bottom+22)+'px';$('tutor').style.bottom=Math.round(innerHeight-(document.body.classList.contains('building')?$('hotbar').getBoundingClientRect().top:ts.top)+8)+'px'}
     else $('tutor').style.top=Math.round(st.bottom+10)+'px'}
   for(const k of FOOD_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&!['berries','meat','cooked'].includes(k)}// only show the foods you have
   {const L=layerOf(me());if(L!==S.mmLayer){S.mmLayer=L;S.mmDirty=true;S.mmT=0}}// the map switches to the cave you are in
