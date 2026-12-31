@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Nightfall Camp</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"></head><body><title>Nightfall Camp</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Silkscreen:wght@400;700&display=swap">
@@ -12,7 +12,8 @@
 }
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--night);color:var(--text);font-family:var(--body);font-weight:600;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+*{touch-action:manipulation}html{touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}canvas{touch-action:none}
+body{margin:0;-webkit-touch-callout:none;background:var(--night);color:var(--text);font-family:var(--body);font-weight:600;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 .panel{background:var(--panel);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ink),0 6px 0 rgba(0,0,0,.35)}
 #stats{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);width:236px;padding:10px 12px;display:grid;gap:8px;box-sizing:border-box}
@@ -86,7 +87,7 @@ body.invopen #hotbar{z-index:60}
 #mpBox{margin-top:14px;padding-top:12px;border-top:1px solid var(--edge);display:grid;gap:8px}
 .mpHead{font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:.02em;color:var(--ember)}.mpHead small{font-family:var(--body);color:var(--muted);letter-spacing:0;margin-left:6px}
 .mpRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.mpRow label,.mpRow>span{font-size:14px;color:var(--muted)}.mpOr{color:var(--muted);font-size:14px}
-#mpBox input{font:inherit;font-size:15px;background:rgba(255,255,255,.07);border:1px solid var(--edge);color:var(--text);border-radius:6px;padding:6px 8px;min-width:0}
+#mpBox input{font:inherit;font-size:16px;-webkit-user-select:text;user-select:text;background:rgba(255,255,255,.07);border:1px solid var(--edge);color:var(--text);border-radius:6px;padding:6px 8px;min-width:0}
 #mpName{width:150px}#joinCode{width:92px;text-transform:uppercase;letter-spacing:.15em}#roomLink{flex:1 1 200px}
 #lobbyCode{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.2em;color:#ffe9a3}
 #lobbyList{list-style:none;margin:0;padding:0;display:grid;gap:4px}#lobbyList li{display:flex;align-items:center;gap:8px;font-size:15px}
@@ -135,7 +136,6 @@ kbd{font-family:var(--display);font-weight:800;font-size:13px;background:#262d3e
 .btn:focus-visible,.slot:focus-visible,.tb:focus-visible{outline:2px solid var(--crystal);outline-offset:2px}
 .stats-line{display:flex;gap:18px;flex-wrap:wrap;font-size:16px;color:var(--muted)}
 .stats-line b{color:var(--text);font-size:22px;display:block;font-variant-numeric:tabular-nums}
-#craft .card{max-width:560px;max-height:calc(100% - 20px);overflow:auto}
 #craft header,#inv header,#pot header,#forge header{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #craft h2,#inv h2,#pot h2,#forge h2{font-family:var(--display);font-weight:800;margin:0;font-size:22px;color:var(--ember)}
 /* inventory: a grid of item cells */
@@ -195,7 +195,6 @@ body.touch #hint{display:none}
 @media (max-width:900px){#hint{display:none}}
 body.touch #hotbar{left:calc(env(safe-area-inset-left,0px) + 12px);right:auto;margin:0;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 252px);padding:4px;gap:4px;justify-content:flex-start;max-width:min(470px,calc(100vw - 24px))}
 body.touch .slot{width:42px;height:42px}
-body.touch #hotbar.build{max-height:calc(3 * min(42px, (100vw - 84px) / 9) + 26px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}body.touch #hotbar.build .slot{touch-action:pan-y}body.touch #hotbar.build .mode{display:none}/* phones: three rows that scroll, so the ground stays visible */
 body.touch .slot .cost{font-size:11px}
 @media (max-width:640px){
   #stats{width:184px;padding:8px 10px;gap:6px}
@@ -218,6 +217,45 @@ button,input,select{font-weight:700}
 @media (max-width:640px){#miniWrap{width:138px;justify-items:center}#explored{min-width:0;max-width:138px;overflow-wrap:break-word}#vsTxt{font-size:12px}#vsTxt .vb{white-space:nowrap;overflow:hidden;font-size:11px;letter-spacing:-.01em}body.touch .slot .cost{font-size:10px;line-height:.95;letter-spacing:-.02em;text-shadow:0 0 2px #000,0 0 3px #000}body.touch .slot .k{font-size:10px;top:0;left:2px}}
 #betaTag{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.35;border:2px solid #b06aff;background:rgba(176,106,255,.14);padding:8px 12px}#betaTag b{background:#b06aff;color:#140822;padding:3px 10px;font-size:16px;font-weight:900}#betaTag a{color:var(--crystal)}
 #pauseVer{color:var(--muted);font-size:13px}
+.item.can{border-color:var(--leaf)}.acts{display:grid;gap:8px;justify-items:stretch}.pinBtn.on{background:#ffd34a;color:#1a0f05}
+#craft .costs{gap:4px 12px}.costs .yes{color:#a6e08d}.costs .no{color:#ff8f84}#craft .costs b,.goal .costs b{font-size:inherit}
+.howBtn{background:none;border:0;padding:2px 0;color:var(--crystal);font-size:14px;text-decoration:underline;cursor:pointer}
+.how{margin:0;padding-left:18px;font-size:14px;line-height:1.4;display:grid;gap:3px}.how b{font-size:14px}.how.ok{list-style:none;padding:0;color:#a6e08d}
+#goals{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);top:250px;width:206px;display:grid;gap:5px}
+.goal,.howBtn{font-family:inherit}.acts .btn{justify-self:stretch}.goal{display:grid;gap:3px;text-align:left;background:var(--panel);color:var(--text);border:2px solid var(--ink);border-left:4px solid #ffd34a;padding:6px 8px;font-size:14px;cursor:pointer}.goal.ok{border-left-color:var(--leaf)}
+.quest{border-left-color:var(--crystal)}.qr{display:block;font-size:13px;line-height:1.35;border-top:1px solid rgba(255,255,255,.12);padding-top:3px}.qr i{font-style:normal;color:#ffd34a;font-weight:800}.qr em{display:flex;align-items:center;gap:5px;font-style:normal;font-size:12px;color:var(--muted)}.qr.ok{color:#a6e08d}.qr.all:not(.ok){color:var(--muted)}
+@media (max-height:499px){body.touch .goal{padding:4px 6px;gap:1px}body.touch .qr{padding-top:1px;border-top:0;font-size:12px}body.touch .qr em,body.touch .qr.all{display:none}}
+.fixRow{display:flex;justify-content:space-between;align-items:center;gap:12px;border:2px solid var(--ink);background:rgba(255,255,255,.04);padding:10px}.fixRow>div{display:grid;gap:4px}.fixRow small{font-size:13px;color:var(--muted)}#fix .vb{position:relative;height:24px;background:#0c0f17;border:2px solid var(--ink);overflow:hidden}#fix .vb i{position:absolute;inset:0 auto 0 0}#fix .vb span{position:relative;display:block;text-align:center;font-weight:800;font-size:14px;line-height:20px;text-shadow:0 1px 2px #000}#fix .btn:disabled{opacity:.45;cursor:default}
+.goal .costs{gap:2px 9px;font-size:13px}.goal small{font-size:12px;line-height:1.3;color:var(--muted)}.goal.ok small{color:#a6e08d}
+body.touch #bossbar:not([hidden])~#goals{display:none}
+@media (max-width:640px){#goals{width:154px}.goal{padding:4px 6px;font-size:13px}.goal .costs{font-size:12px;gap:1px 7px}.goal:not(.ok) small{display:none}}
+/* craft and build: tabs down the left side */
+#craft .card{max-width:940px;height:calc(100% - 20px);max-height:840px;overflow:hidden;padding:16px;gap:12px;grid-template-rows:auto minmax(0,1fr)}
+#craft header{gap:14px}#craftRes{flex:1;gap:4px 12px;font-size:14px}
+.craftBody{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;min-height:0}
+#craftTabs{display:flex;flex-direction:column;gap:5px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}#craftTabs span{font-size:12px;color:var(--muted);margin:7px 0 0 2px}
+#craftScroll{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:4px}
+#craftList{display:grid;gap:8px;align-content:start}#craftList>p{max-width:none}
+.ctab{font-family:var(--display);font-weight:800;font-size:14px;text-align:left;background:#262d3e;color:var(--text);border:2px solid var(--ink);border-left-width:4px;padding:7px 9px;cursor:pointer;flex:none}
+.ctab[aria-pressed="true"]{background:#3a3024;color:var(--ember);border-left-color:var(--ember)}.ctab i{font-style:normal;background:var(--leaf);color:#10200a;border-radius:8px;padding:0 6px;float:right}.ctab:focus-visible,.howBtn:focus-visible,.goal:focus-visible{outline:2px solid var(--crystal);outline-offset:-2px}
+@media (min-width:860px){#craftList{grid-template-columns:1fr 1fr}#craftList>p{grid-column:1/-1}}
+#hotbar.build{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}
+.btabs{display:grid;gap:4px;align-content:start}.btabs .ctab{padding:4px 9px;font-size:13px}
+.blow{display:flex;gap:8px;align-items:center;width:0;min-width:100%}.bdone{display:none;flex:none}body.building .bdone{display:block}body.building #tsmall{visibility:hidden}.bmain{display:grid;gap:6px;align-content:space-between}.bgrid{display:grid;grid-template-columns:repeat(5,96px);gap:5px}
+#hotbar.build .slot{width:auto;height:62px;grid-template-rows:30px 1fr;padding:2px;align-items:center}#hotbar.build .slot canvas{width:28px;height:28px}
+.slot .nm{font-size:12px;line-height:1.05;font-weight:700}.slot.locked .nm{color:#8b93a5}.slot.poor .nm{color:#ff9d94}.slot.locked.poor .nm{color:#8b93a5}
+.binfo{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;font-size:14px;min-height:22px;flex:1;min-width:0}#hotbar.build .slot.locked canvas{opacity:.5}.binfo .costs{gap:2px 10px}.binfo .costs b{font-size:inherit}.binfo em{font-style:normal;color:var(--muted)}
+body.touch #hotbar.build{width:min(600px,calc(100vw - 24px));max-width:none;padding:5px;gap:5px;bottom:auto}body.touch #hotbar.build .mode{display:none}body.touch .bgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (min-width:641px){body.touch.building #hotbar.build{left:160px;right:130px;margin-inline:auto;width:min(600px,calc(100vw - 290px))}}
+@media (min-width:641px) and (max-width:900px) and (min-height:501px){body.touch #toast{left:calc(50vw + 34px);max-width:calc(100vw - 480px)}}
+@media (max-height:500px){body.touch.building #hotbar.build{width:min(470px,calc(100vw - 290px))}body.touch.building #hotbar.build .slot{height:42px;grid-template-rows:1fr}body.touch.building .slot .nm{display:none}body.touch.building .btabs .ctab{padding:4px 6px;font-size:12px}body.touch.building .binfo{font-size:13px}}
+@media (max-width:640px){
+  #craft{padding:8px}#craft .card{height:calc(100% - 8px);max-height:none;padding:10px;gap:8px}#craftRes{display:none}
+  .craftBody{grid-template-columns:96px minmax(0,1fr);gap:8px}.ctab{font-size:13px;padding:8px 5px}.ctab i{padding:0 4px}#craft .note{font-size:13px;padding:6px 8px}#craftList{gap:6px}
+  #craft .item{grid-template-columns:32px minmax(0,1fr);gap:6px 9px;padding:8px;align-items:start}#craft .item canvas{width:32px;height:32px}#craft .item[data-row]{cursor:pointer}#craft .howBtn,#craft .item:not(.open) small,#craft .item:not(.open) .how,#craft .item:not(.open):not(.now) .acts,#craft .item:not(.open) .pinBtn{display:none}#craft .item:not(.open){grid-template-columns:28px minmax(0,1fr) auto;align-items:center;padding:6px 7px}#craft .item:not(.open) canvas{width:28px;height:28px}#craft .item.open{border-color:var(--ember)}#craft .item.open>.btn,.open .acts{grid-column:2}.open .acts{grid-template-columns:1fr 1fr}#craft .item b{font-size:15px}#craft .costs{font-size:13px;gap:2px 9px}#craft .costs b{font-size:inherit}
+  .bgrid{grid-template-columns:repeat(5,minmax(0,1fr))}#hotbar.build{width:calc(100vw - 24px)}
+  body.touch #hotbar.build .slot{width:auto;height:46px;max-width:none;max-height:none;grid-template-rows:1fr}.slot .nm{display:none}.btabs .ctab{padding:5px 6px;font-size:12px}.binfo{font-size:13px;min-height:36px;align-content:center}.binfo .costs{font-size:13px}
+}
 </style>
 
 <canvas id="c" aria-label="Game world"></canvas>
@@ -248,6 +286,7 @@ button,input,select{font-weight:700}
     <div class="tutor-btns"><button class="btn sm ghost" id="tutSkipBtn">Skip step</button><button class="btn sm ghost" id="tutOffBtn">End tutorial</button></div>
   </div>
   <div id="bossbar" class="panel" hidden><span id="bossName">Boss</span><div class="hpbar"><i id="bossFill"></i></div></div>
+  <div id="goals" hidden></div>
   <div id="banner"><h2></h2><p></p></div>
   <div id="touch" hidden>
     <div id="stick"><i id="knob"></i></div>
@@ -274,6 +313,7 @@ button,input,select{font-weight:700}
 <div id="title" class="overlay">
   <div class="card panel">
     <h1>Nightfall Camp</h1>
+    <button class="btn" id="contBtn" hidden></button>
     <details id="news"><summary></summary><div id="newsList"></div></details>
     <p>You are a little dude on a wild island. Explore by day: chop trees, mine ore veins, hunt animals for food and loot chests. When the sun goes down, the monsters come, and some animals turn into monsters too. Build a base, cook your food and craft better weapons to see another sunrise.</p>
     <div class="controls" id="ctrlList">
@@ -284,6 +324,7 @@ button,input,select{font-weight:700}
       <kbd>G</kbd><span>Fish from your raft. Press again on "!" to reel in</span>
       <kbd>1 – 9</kbd><span>Pick a weapon</span>
       <kbd>B</kbd><span>Build mode: click to place, right-click to remove</span>
+      <kbd>Click a wall</kbd><span>Repair or upgrade a wall or tower (when no monsters are close)</span>
       <kbd>F</kbd><span>Eat. Stand by a fire to cook raw meat</span>
       <kbd>E / I</kbd><span>Inventory: see everything you carry, eat a chosen food, switch weapons</span>
       <kbd>V</kbd><span>Weapon ability (forge shards into a weapon at a Forge)</span>
@@ -291,7 +332,7 @@ button,input,select{font-weight:700}
       <kbd>Q</kbd><span>Dash: a quick burst where you are moving. Nothing can hurt you mid-dash</span>
       <kbd>T</kbd><span>Plant a sapling in front of you. Trees bring the greenhouse gas down</span>
       <kbd>H</kbd><span>War Horn (craft it first): command your fighters from anywhere. Follow, Attack, Defend or Regroup</span>
-      <kbd>X</kbd><span>Next to a horse: feed it apples to tame it, then ride it (X again to get off). Next to the campfire: add wood. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>
+      <kbd>X</kbd><span>Next to a horse: feed it apples to tame it, then ride it (X again to get off). Next to a wild wolf (raw meat) or fox (berries or fish): feed it to make it your pet, then X makes it stay or follow. Next to the campfire: add wood. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>
       <kbd>C</kbd><span>Craft. Click a Crafting Table or Builder's Bench next to you to use it</span>
       <kbd>Wheel</kbd><span>Next weapon (or the next building in build mode)</span>
       <kbd>M</kbd><span>Full-screen map (or click the minimap)</span>
@@ -448,6 +489,12 @@ button,input,select{font-weight:700}
     <div id="smeltList" style="display:grid;gap:8px"></div>
   </div>
 </div>
+<div id="fix" class="overlay" hidden>
+  <div class="card panel" role="dialog" aria-labelledby="fixTitle" style="max-width:440px">
+    <header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="fixTitle" style="font-family:var(--display);margin:0;font-size:22px;color:var(--ember)">Wall</h2><button class="btn sm ghost" id="fixClose">Close</button></header>
+    <div id="fixBody" style="display:grid;gap:10px"></div>
+  </div>
+</div>
 <div id="forge" class="overlay" hidden>
   <div class="card panel" role="dialog" aria-label="Forge">
     <header><h2>Forge</h2><button class="btn sm ghost" id="forgeClose">Close</button></header>
@@ -467,9 +514,8 @@ button,input,select{font-weight:700}
 </div>
 <div id="craft" class="overlay" hidden>
   <div class="card panel" role="dialog" aria-label="Crafting">
-    <header><h2>Workbench</h2><button class="btn sm ghost" id="craftClose">Close</button></header>
-    <div class="res-now" id="craftRes"></div>
-    <div id="craftList" style="display:grid;gap:8px"></div>
+    <header><h2>Crafting</h2><div class="res-now" id="craftRes"></div><button class="btn sm ghost" id="craftClose">Close</button></header>
+    <div class="craftBody"><div id="craftTabs"></div><div id="craftScroll"><div id="craftList"></div></div></div>
   </div>
 </div>
 
@@ -489,6 +535,7 @@ const $=id=>document.getElementById(id);
 // The beta is this same file inside the beta/ folder. It spots that from its own address, so making a beta live is a plain copy.
 const BETA=/\/beta\//.test(location.pathname);
 const RELEASES=[
+  {v:'2.6',d:'Dec 31, 2026',n:['Solo games save by themselves. Press Continue on the title screen to go back to your island','More stone and coal: a grey rock gives 12 stone (was 4), a coal rock 32 (was 20)','Less iron and gold: an iron rock gives 18 (was 30), a gold rock 12 (was 18). A little less ruby and crystal','Click or tap a wall, door, spikes or tower to repair it, or upgrade it to Level 2 and 3 with ore','Boss Nights: every 5th night a Titan attacks. Beat it for a Titan Heart: you hit 10% harder for good','Daily quests: three goals every day with prizes, plus a bonus for doing all three','Pets: feed a wild wolf raw meat, or a wild fox berries or fish. It follows you and fights for you','Crafting: side tabs, a Can make tab, what you have and need for every cost, how to get what is missing, and up to 3 pinned goals','Building: the build menu has side tabs, building names and costs. Q opens the next tab','iPad and iPhone: tapping and typing no longer zoom the page in, and the build menu fits every screen','The title screen loads new versions by itself','Fixed: biome guardians dropped no shards, gold or crystal when beaten']},
   {v:'2.5',d:'Dec 30, 2026',n:['Three new PvP games. The host picks one under Versus, Players','Capture the Flag: steal the enemy flag and carry it home, first to 3','King of the Hill: a point for every second you hold the Hill, first to 100','Deathmatch: first team to 10 player kills (15 with 3 or 4 players)','Both PvP teams now start on the same island, so nobody has to cross water','Fixed: a guest who lost a PvP match saw the wrong end screen','Phones: the map panel no longer covers the left panel']},
   {v:'2.4',d:'Dec 28, 2026',n:['New, clearer lettering that is bigger and easier to read','More from every ore: a coal rock gives 20 (was 12), iron 30 (was 18), gold 18 (was 6), crystal 5 (was 2), ruby and opal about double','The version number and these release notes']},
   {v:'2.3',d:'Dec 28, 2026',n:['Mini Campfire: place it anywhere and build in its light','Full-screen map: press M or tap the minimap','Sound on or off is now K']},
@@ -500,9 +547,10 @@ const T=32, DAY_LEN=170;let W=300, H=300;// Versus uses a much bigger map (setMa
 // each new day (and night) lasts a bit longer than the last: day 1 = 170 s, growing 12% a day, up to 2.5x
 const dayLen=()=>DAY_LEN*Math.min(2.5,1+.12*(S.day-1));
 const TAU=Math.PI*2;
-const isTouch=matchMedia('(pointer: coarse)').matches;
+// an iPad says it is a Mac, and with a trackpad or mouse its main pointer is not a finger: tell it by its touch points
+const isTouch=matchMedia('(pointer: coarse)').matches||/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 if(isTouch){document.body.classList.add('touch');$('touch').hidden=false;
-  $('ctrlList').innerHTML='<kbd>Stick</kbd><span>Move</span><kbd>Attack</kbd><span>Hits the nearest monster, or what you face</span><kbd>Tap world</kbd><span>Attack toward that spot</span><kbd>Block</kbd><span>Hold to block with your shield</span><kbd>Raft</kbd><span>Get on or off your raft at the shore</span><kbd>Fish</kbd><span>Cast from your raft, tap again on !</span><kbd>Build</kbd><span>Tap to place, tap a building to remove</span><kbd>Craft</kbd><span>Make weapons and charms</span><kbd>Eat</kbd><span>Eat food. Stand by a fire to cook meat</span><kbd>Fuel</kbd><span>Add wood to your campfire. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>';}
+  $('ctrlList').innerHTML='<kbd>Stick</kbd><span>Move</span><kbd>Attack</kbd><span>Hits the nearest monster, or what you face</span><kbd>Tap world</kbd><span>Attack toward that spot</span><kbd>Block</kbd><span>Hold to block with your shield</span><kbd>Raft</kbd><span>Get on or off your raft at the shore</span><kbd>Fish</kbd><span>Cast from your raft, tap again on !</span><kbd>Build</kbd><span>Tap to place, tap a building to remove</span><kbd>Tap a wall</kbd><span>Repair or upgrade a wall or tower (when no monsters are close)</span><kbd>Craft</kbd><span>Make weapons and charms</span><kbd>Eat</kbd><span>Eat food. Stand by a fire to cook meat</span><kbd>Use</kbd><span>Next to a wild horse (apples), wolf (raw meat) or fox (berries or fish): feed it to tame it. Next to your campfire: add wood. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>';}
 mmBase.width=W; mmBase.height=H;
 const VS_SIZE=500,COLL_SIZE=640;// tiles across for Versus maps (the normal island is 300)
 function setMapSize(n){if(W===n&&H===n)return;W=H=n;mmBase.width=n;mmBase.height=n;mmImg=mbctx.createImageData(n,n)}
@@ -562,6 +610,38 @@ const BUILDS=[
   {ob:73,name:'Windmill',cost:{wood:26,stone:8},hp:260,solid:1,bp:{wood:16,stone:8}},
 ];
 const BY_OB={};BUILDS.forEach(b=>BY_OB[b.ob]=b);
+// ---------- upgrading and repairing walls and towers ----------
+// S.lv[i] = building*4 + level (0, 1, 2 shown as Level 1, 2, 3). It only counts while that same building stands there,
+// so a smashed or removed wall never hands its level to whatever comes next.
+const LV_HP=[1,1.6,2.4],LV_DMG=[1,1.35,1.8],TOWERS=[17,41,61,62,63,81,82],TEND=[10,11,14,40,15,13].concat(TOWERS);
+const _UP_A=[{stone:3,coal:2},{iron:2,coal:3}],_UP_T=[{iron:6,coal:6},{gold:4,crystal:3}];
+const UP_COST={10:_UP_A,15:_UP_A,13:_UP_A,11:[{iron:1,coal:3},{iron:3,gold:1}],14:[{iron:3,coal:4},{gold:2,crystal:1}],40:[{gold:2,crystal:2},{ruby:2,gold:3}],
+  17:[{iron:4,coal:4},{iron:6,gold:3}],61:_UP_T,62:_UP_T,63:_UP_T,81:[{iron:8,gold:3},{gold:6,crystal:5}],82:[{iron:8,gold:3},{gold:6,crystal:5}],41:[{gold:4,crystal:3},{ruby:3,gold:6}]};
+const lvOf=i=>S.lv[i]>>2===S.o[i]?S.lv[i]&3:0,maxHpAt=i=>BY_OB[S.o[i]].hp*LV_HP[lvOf(i)],lvDmg=i=>LV_DMG[lvOf(i)];
+const canTend=i=>i>=0&&isBuilt(i)&&TEND.includes(S.o[i])&&!isBotTile(i)&&(!S.pvp||NET.client||S.tt[i]-1===teamOf(S.player));
+// repairing costs half of what the missing part cost to build
+function repairCost(i){const b=BY_OB[S.o[i]],f=1-S.hp[i]/maxHpAt(i),c={};if(f<=.001)return null;let first=true;for(const k in b.cost){const n=Math.round(b.cost[k]*f*.5);if(n||first)c[k]=Math.max(1,n);first=false}return c}
+function repairAt(i,quiet){const c=repairCost(i);if(!c)return false;if(!hasCost(c)){if(!quiet){toast('Not enough materials to repair this.',2);sfx('deny')}return false}
+  pay(c);S.hp[i]=maxHpAt(i);S.player.st.fix++;const t=tileXY(i);puff(t.x,t.y,'#ffe9a0',8,60,-30,3,.5);sfx('build',t.x,t.y);return true}
+function doTend(i,act){if(NET.client){netAct(['tend',i,act]);return}if(!canTend(i))return;const t=tileXY(i);
+  if(act==='fix')repairAt(i);
+  else if(act==='all'){let n=0,left=0;const p=S.player,tx=p.x/T|0,ty=p.y/T|0;for(let y=ty-8;y<=ty+8;y++)for(let x=tx-8;x<=tx+8;x++){if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(S.cid[j]!==layerOf(p)||!canTend(j)||!repairCost(j))continue;if(repairAt(j,true))n++;else left++}
+    toast(n?'Repaired '+n+(n===1?' building.':' buildings.')+(left?' Not enough materials for '+left+' more.':''):left?'Not enough materials to repair anything.':'Nothing here needs repairs.',2.5)}
+  else if(act==='up'){const l=lvOf(i),c=l<2&&UP_COST[S.o[i]][l];if(!c)return;if(!hasCost(c)){toast('Not enough materials for that upgrade.',2);sfx('deny');return}
+    pay(c);const f=S.hp[i]/maxHpAt(i);S.lv[i]=S.o[i]*4+l+1;S.hp[i]=Math.max(S.hp[i]+1,maxHpAt(i)*f);S.player.st.fix++;S.mmDirty=true;puff(t.x,t.y-6,l?'#ffd34a':'#c8d4e8',16,90,-40,3,.7);ftext(t.x,t.y-24,'Level '+(l+2)+'!','#ffd34a');sfx('craft',t.x,t.y)}}
+let fixOpen=-1,fixKey='';
+function openFix(i){if(!S||S.over)return;fixOpen=i;fixKey='';paused=!NET.on;$('fix').hidden=false;renderFix();$('fixClose').focus()}
+function closeFix(){fixOpen=-1;paused=false;$('fix').hidden=true;last=performance.now()}
+function renderFix(){const i=fixOpen;if(i<0)return;if(!canTend(i)){closeFix();return}
+  const b=BY_OB[S.o[i]],l=lvOf(i),mx=Math.round(maxHpAt(i)),hp=Math.ceil(S.hp[i]),rc=repairCost(i),uc=UP_COST[S.o[i]][l],tw=TOWERS.includes(S.o[i]),frost=S.o[i]===63,key=[i,l,hp,JSON.stringify(me().inv.res)].join();if(key===fixKey)return;fixKey=key;
+  const gain=l<2?`${Math.round(b.hp*LV_HP[l+1])} health (now ${mx})`+(frost?', and it chills farther away':tw?`, and it hits ${Math.round((LV_DMG[l+1]/LV_DMG[l]-1)*100)}% harder`:S.o[i]===13?', and sharper spikes':''):'';
+  $('fixTitle').textContent=b.name+', Level '+(l+1);
+  $('fixBody').innerHTML=`<div class="vb"><i style="width:${Math.min(100,S.hp[i]/maxHpAt(i)*100)}%;background:#4a9a3a"></i><span>Health ${hp} / ${mx}</span></div>`+
+    (rc?`<div class="fixRow"><div><b>Repair</b><span class="costs">${needHTML(rc)}</span></div><button class="btn sm" data-tend="fix"${hasCost(rc)?'':' disabled'}>Repair</button></div>`:'<p class="have">In perfect shape. Nothing to repair.</p>')+
+    (uc?`<div class="fixRow"><div><b>Upgrade to Level ${l+2}</b><small>${gain}</small><span class="costs">${needHTML(uc)}</span></div><button class="btn sm" data-tend="up"${hasCost(uc)?'':' disabled'}>Upgrade</button></div>`:'<p class="have"><b style="color:#ffd34a">Top level.</b> It can\'t get any stronger.</p>')+
+    `<button class="btn sm ghost" data-tend="all">Repair everything nearby</button>`}
+// the wall or tower under a click (towers are taller than their tile)
+const tendAt=i=>i<0?-1:canTend(i)?i:i+W<W*H&&!S.o[i]&&canTend(i+W)&&TOWERS.includes(S.o[i+W])?i+W:-1;
 // buildings villagers live in, and who can live in each
 const HOMES={42:{name:'House',cap:2,roles:['logger','farmer','miner'],empty:'Nobody lives here yet. A house fits 2 villagers.'},
   49:{name:'Stable',cap:1,roles:['breeder'],empty:'No breeder yet. A breeder catches wild animals, keeps them in front of the stable and breeds them.'},
@@ -672,18 +752,32 @@ const GUARDS=[null,
   {name:'The Sporeback Titan', k:2,hp:5000,body:'#5a3a6a',trim:'#d8402a',eye:'#ffd34a',msg:'bursts out of the Mushroom Isle!'},
   {name:'The Ember Tyrant',    k:0,hp:7000,body:'#3a1410',trim:'#ff6a1a',eye:'#ffe14a',msg:'erupts from the Volcanic Wastes!'},
   {name:'The Lich King',       k:1,hp:7000,body:'#c8c4d8',trim:'#5a2a7a',eye:'#b06aff',msg:'rises from the graves of the Haunted Isle!'}];
+// Boss Nights: every 5th night a Titan comes instead of the usual monsters-only night (or the usual boss). Each one is a new kind.
+// mark/kind = the color and look of its quake lines
+const TITANS=[{name:'The Stone Titan',kind:'titan',body:'#6f747e',trim:'#ffae4a',eye:'#ffd34a',mark:'255,190,90',fx:'spike',msg:'shakes the ground! Step out of the glowing lines.'},
+  {name:'The Ember Titan',kind:'titan',body:'#4a2a24',trim:'#ff6a1a',eye:'#ffe14a',mark:'255,100,30',fx:'meteorM',msg:'burns the ground in long lines! Keep moving sideways.'},
+  {name:'The Frost Titan',kind:'titan',body:'#a8c8dc',trim:'#4ac8ff',eye:'#ffffff',mark:'140,220,255',fx:'ice',msg:'freezes the ground in long lines! Its ice slows you down.'},
+  {name:'The Void Titan',kind:'titan',body:'#2e2440',trim:'#b06aff',eye:'#e0b0ff',mark:'190,110,255',fx:'spike',msg:'tears the ground open! Watch your feet.'}];
+const bossNight=d=>d>=5&&d%5===0&&S.game!=='peaceful',TITAN_MAX=10;
+const titanOf=m=>m.titan!==undefined?m.titan:m.lvl>=1000?m.lvl-1000:undefined;// MP: Titans travel as boss level 1000+n
 // MP: guardians travel in the snapshot as boss level 100+biome*4+style, so clients know which one it is
-const guardOf=m=>m.gi!==undefined?m.gi:m.lvl>=100?(m.lvl-100)>>2:undefined;
-const bossDef=m=>{const gi=guardOf(m),B=BOSSES[m.lvl%4];return gi?Object.assign({},B,GUARDS[gi]):B};
-const bossName=lvl=>lvl>=100?GUARDS[(lvl-100)>>2].name:BOSSES[lvl%4].name+(lvl>=4?' '+['II','III','IV','V','VI'][Math.min(4,(lvl>>2)-1)]:'');
-const bossLabel=m=>{const gi=guardOf(m);return gi?GUARDS[gi].name:bossName(m.lvl)};
+const guardOf=m=>m.gi!==undefined?m.gi:titanOf(m)!==undefined?undefined:m.lvl>=100?(m.lvl-100)>>2:undefined;
+const bossDef=m=>{const ti=titanOf(m);if(ti!==undefined)return TITANS[ti%4];const gi=guardOf(m),B=BOSSES[m.lvl%4];return gi?Object.assign({},B,GUARDS[gi]):B};
+const roman=n=>n?' '+['II','III','IV','V','VI'][Math.min(4,n-1)]:'';
+const bossName=lvl=>lvl>=1000?TITANS[(lvl-1000)%4].name+roman((lvl-1000)>>2):lvl>=100?GUARDS[(lvl-100)>>2].name:BOSSES[lvl%4].name+(lvl>=4?' '+['II','III','IV','V','VI'][Math.min(4,(lvl>>2)-1)]:'');
+const bossLabel=m=>{const gi=guardOf(m);return gi?GUARDS[gi].name:bossName(titanOf(m)!==undefined?1000+titanOf(m):m.lvl)};
 const isFreed=b=>!!(S&&S.guards&&S.guards.some(g=>g.b===b&&S.o[g.i]===60));
 const freedCount=()=>S.guards?S.guards.filter(g=>S.o[g.i]===60).length:0;
 const ANIMALS={cow:{hp:30,speed:38,r:12,meat:3},pig:{hp:20,speed:48,r:10,meat:2},sheep:{hp:24,speed:40,r:11,meat:2},chicken:{hp:8,speed:66,r:7,meat:1},horse:{hp:45,speed:58,r:13,meat:4},
   // peaceful biome animals (bio = home biome). shy ones run away when you get close.
   rabbit:{hp:6,speed:80,r:6,meat:1,bio:1,shy:true},deer:{hp:26,speed:70,r:12,meat:3,bio:2,shy:true},camel:{hp:40,speed:34,r:13,meat:4,bio:3},
   frog:{hp:4,speed:50,r:5,meat:1,bio:4,shy:true},penguin:{hp:14,speed:30,r:8,meat:2,bio:5},snail:{hp:12,speed:14,r:7,meat:1,bio:6},
-  lizard:{hp:10,speed:70,r:7,meat:1,bio:7,shy:true},crow:{hp:5,speed:76,r:6,meat:1,bio:8,shy:true}};
+  lizard:{hp:10,speed:70,r:7,meat:1,bio:7,shy:true},crow:{hp:5,speed:76,r:6,meat:1,bio:8,shy:true},
+  wolf:{hp:90,speed:56,r:10,meat:2},fox:{hp:60,speed:62,r:8,meat:1}};
+// pets: feed a wild wolf raw meat, or a wild fox berries or fish (X). It then follows you, and fights beside you. Knocked out, it gets back up
+// after a rest. A pet's coat = what it is doing (0 = up, 1 = sitting, 2 = knocked out), so guests see it too.
+const PETS={wolf:{eat:['meat','beef','pork'],food:'raw meat',need:3,dmg:16,cd:.75,spd:205,say:'It bites hard and guards you.'},fox:{eat:['berries','fish','bigfish'],food:'berries or fish',need:2,dmg:9,cd:.5,spd:235,say:'It is fast, and digs up treats for you.'}},PET_MAX=2;
+const isPet=a=>!!(PETS[a.type]&&a.tame);
 const BIOME_ANIMALS={};for(const k in ANIMALS)if(ANIMALS[k].bio)BIOME_ANIMALS[ANIMALS[k].bio]=k;
 // horses: feed a wild one apples (X) to tame it, then ride it (X). Coat and mane colors:
 const HORSE_COATS=[['#8a5a32','#3a2414'],['#4a3020','#1e140c'],['#d8c8a8','#f4efe2'],['#2a2420','#0e0c0a'],['#b8b4ae','#5a5650']];
@@ -695,7 +789,7 @@ const LAIR_HP=400, LAIR_R=8;
 // iron, gold and ruby come out of the rock raw: smelt them at a Smelter (1 coal each) to make usable bars and gems
 const ORE={20:{k:'coal'},21:{k:'ironore'},22:{k:'goldore'},39:{k:'rubyore'},55:{k:'opal'}};
 // how much one hit on an ore gives (n = the damage done to the rock). Gems are rarer.
-const ORE_MULT={coal:5,ironore:5,goldore:3,rubyore:.5,opal:.5},CRYSTAL_N=5,oreN=(k,n)=>Math.max(1,Math.round(n*(ORE_MULT[k]||1)));
+const ORE_MULT={stone:3,coal:8,ironore:3,goldore:2,rubyore:.4,opal:.5},CRYSTAL_N=4,oreN=(k,n)=>Math.max(1,Math.round(n*(ORE_MULT[k]||1)));
 const SMELT={ironore:'iron',goldore:'gold',rubyore:'ruby'};
 // ---------- biomes ----------
 // S.bio[i] = which biome a surface tile is in (0 = sea / cave). The main island: a calm Meadow around camp, ringed by
@@ -1071,7 +1165,26 @@ const MP_COLS=['#e0703a','#3a7ae0','#3aa04a','#9a4ad0'];
 function shade(hex,f){const n=parseInt(hex.slice(1),16),r=(n>>16)*f|0,g=((n>>8)&255)*f|0,b=(n&255)*f|0;return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
 // ---------- player stats: every player has their own counters (p.st), shown on the end screens ----------
 // SRC is whoever is dealing damage right now (a player, or a team's camp helpers); SRCW is the weapon. Null = nobody (sun, storms, monsters).
-const newStat=()=>({pk:0,npc:0,sol:0,vil:0,boss:0,dmg:0,camp:0,hunt:0,fish:0,got:0,built:0,falls:0,taken:0,healed:0,alive:0,w:{}});
+const newStat=()=>({pk:0,npc:0,sol:0,vil:0,boss:0,dmg:0,camp:0,hunt:0,fish:0,got:0,built:0,falls:0,taken:0,healed:0,alive:0,lair:0,cook:0,plant:0,fix:0,cave:0,w:{}});
+// ---------- daily quests ----------
+// Three small goals for each player every day. A quest watches one counter in the player's stats; b = where it stood when the quest began.
+// They live in the player's items (inv.q), so guests get theirs from the host and a saved game keeps them.
+const QUESTS={fish:{t:n=>`Catch ${n} fish`,st:'fish',n:()=>3,ok:p=>p.inv.rod&&p.inv.raft},hunt:{t:n=>`Hunt ${n} animals`,st:'hunt',n:()=>3+(Math.random()*3|0)},
+  slay:{t:n=>`Beat ${n} monsters`,st:'npc',n:d=>Math.min(40,5+d*3),ok:()=>S.game!=='peaceful'},lair:{t:()=>'Smash a monster lair',st:'lair',n:()=>1,ok:()=>S.game!=='peaceful'&&S.day>=3&&S.lairs.some(l=>l.alive)},
+  got:{t:n=>`Gather ${n} materials`,st:'got',n:d=>Math.min(300,60+d*20)},built:{t:n=>`Build ${n} things`,st:'built',n:()=>6},cook:{t:n=>`Cook ${n} pieces of food`,st:'cook',n:()=>4},
+  plant:{t:n=>`Plant ${n} trees`,st:'plant',n:()=>2},fix:{t:n=>`Repair or upgrade ${n} buildings`,st:'fix',n:()=>2,ok:()=>S.day>=2},cave:{t:()=>'Climb down into a cave',st:'cave',n:()=>1}};
+const PRIZES=[['wood',20],['stone',20],['coal',8],['iron',5],['gold',3],['crystal',2],['cooked',3]];
+function newQuests(p){const ks=Object.keys(QUESTS).filter(k=>!QUESTS[k].ok||QUESTS[k].ok(p)),pz=PRIZES.slice(),pick=L=>L.splice(Math.random()*L.length|0,1)[0];
+  p.inv.q={d:S.day,all:0,l:[0,1,2].map(()=>{const k=pick(ks),z=pick(pz);return {k,n:QUESTS[k].n(S.day),b:p.st[QUESTS[k].st]||0,c:0,ok:0,z}})}}
+function questTick(dt){S.questT=(S.questT||0)-dt;if(S.questT>0||S.over||S.pvp)return;S.questT=.4;
+  for(const p of plist()){const Q=p.inv.q;if(!Q||Q.d!==S.day){newQuests(p);continue}
+    for(const q of Q.l){if(q.ok)continue;q.c=Math.min(q.n,Math.floor((p.st[QUESTS[q.k].st]||0)-q.b));if(q.c<q.n)continue;q.ok=1;p.inv.res[q.z[0]]+=q.z[1];
+      withPlayer(p,()=>{toast('Quest done: '+QUESTS[q.k].t(q.n)+'. You got '+q.z[1]+' '+(q.z[0]==='cooked'?'cooked food':RES_NAME[q.z[0]]||q.z[0])+'!',3.5);sfx('craft')});puff(p.x,p.y-14,'#ffd34a',12,80,-50,3,.7)}
+    if(!Q.all&&Q.l.every(q=>q.ok)){Q.all=1;const s=SHARD_KEYS[Math.random()*SHARD_KEYS.length|0];p.inv.res[s]++;p.maxHp+=5;p.hp=Math.min(p.maxHp,p.hp+5);
+      withPlayer(p,()=>{banner('All 3 quests done!','+5 max health and a '+ELEMS[s.slice(0,-5)].name+' Shard. New quests come tomorrow.',true);sfx('day')})}}}
+let questOpen=null;
+function questHTML(){const Q=S.player.inv.q;if(!Q||!Q.l||S.pvp||S.tut||S.over)return '';if(questOpen===null){const v=gamePref('quests');questOpen=v?v==='1':!isTouch&&innerWidth>900}
+  const n=Q.l.filter(q=>q.ok).length;return `<button class="goal quest${n===3?' ok':''}" data-quests="1" aria-expanded="${questOpen}" title="Show or hide today's quests"><b>Daily quests ${n}/3</b>${questOpen?Q.l.map(q=>`<span class="qr${q.ok?' ok':''}">${q.ok?'✓ ':''}${QUESTS[q.k].t(+q.n)}${q.ok?'':` <i>${+q.c}/${+q.n}</i><em>Prize: <b class="ic ${q.z[0]}"></b>${+q.z[1]} ${q.z[0]==='cooked'?'cooked food':RES_NAME[q.z[0]]||q.z[0]}</em>`}</span>`).join('')+`<span class="qr all${Q.all?' ok':''}">${Q.all?'✓ ':''}All 3: +5 max health and a shard</span>`:''}</button>`}
 let SRC=null,SRCW=-1,HARV=null;
 function dmgBy(o,w,fn){const a=SRC,b=SRCW;SRC=o;SRCW=w;try{return fn()}finally{SRC=a;SRCW=b}}
 const helper=t=>S.helpers[t===1?1:0];// villagers, towers and spikes of team t
@@ -1126,7 +1239,7 @@ function renderBoard(el){el.innerHTML='';const B=S.board;if(!B||!Array.isArray(B
 function makePlayer(id,name,col,k){const off=[[0,0],[-1.5,0],[1.5,0],[0,1.4]][k%4];
   return {id,name,col,st:newStat(),col2:col==='#e0703a'?'#b85426':shade(col,.8),x:(W/2+.5+off[0])*T,y:(H/2+2.5+off[1])*T,r:9,hp:100,maxHp:100,food:100,aim:Math.PI/2,atk:0,hurt:0,walk:0,moving:false,swing:null,
     raft:false,fish:null,buffs:{},blocking:false,dead:false,respawnT:0,inMenu:false,in:{mx:0,my:0,aim:Math.PI/2,atk:0,blk:0,place:-1},
-    inv:{res:Object.fromEntries(RES_KEYS.concat(FOOD_KEYS,SHARD_KEYS).map(k=>[k,0])),starters:0,owned:WEAPONS.map((_,i)=>i===0),weapon:0,tools:{axe:0,pick:0},shield:0,armor:0,elem:{},armorElem:null,raft:0,rod:0,build:false,piece:0,up:{heart:0,lantern:0,horn:0},eatWarn:-99,stepT:0,nearCraft:false,cookT:1.2}}}
+    inv:{res:Object.fromEntries(RES_KEYS.concat(FOOD_KEYS,SHARD_KEYS).map(k=>[k,0])),starters:0,owned:WEAPONS.map((_,i)=>i===0),weapon:0,tools:{axe:0,pick:0},shield:0,armor:0,elem:{},armorElem:null,raft:0,rod:0,build:false,piece:0,up:{heart:0,lantern:0,horn:0,titan:0},eatWarn:-99,stepT:0,nearCraft:false,cookT:1.2}}}
 const me=()=>S.players[S.meId];
 function actAs(pl){S.player=pl}
 const plist=()=>Object.values(S.players);
@@ -1140,6 +1253,32 @@ const randomAlive=()=>{const a=alive();return a.length?a[Math.random()*a.length|
 // run fn as player pl: S.player points at them, and toasts/personal sounds are routed to them (MP)
 function withPlayer(pl,fn){const prev=S.player,pc=S.ctx;S.player=pl;S.ctx=pl.id;try{return fn()}finally{S.player=prev;S.ctx=pc}}
 
+const linkInv=()=>{for(const k of PERP)Object.defineProperty(S,k,{get(){return S.player.inv[k]},set(v){S.player.inv[k]=v},enumerable:false,configurable:true})};
+// ---------- saving (solo games only) ----------
+// The whole world goes into the browser's own database, which copies it exactly (typed arrays, sets and objects that point at each other).
+// 'meta' is a small note the title screen reads; 'game' is the world. The beta keeps its own save, apart from the main game's.
+const SAVE_V=1,SAVE_DB=BETA?'nfc-save-beta':'nfc-save',SAVE_EVERY=20;let saveMeta=null,saveT=5,saveBusy=false,saveOk=null,saveDbP=null;
+function saveStore(fn){if(!saveDbP){saveDbP=new Promise((ok,no)=>{const q=indexedDB.open(SAVE_DB,1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{q.result.onclose=()=>{saveDbP=null};ok(q.result)};q.onerror=()=>no(q.error)});saveDbP.catch(()=>{saveDbP=null})}
+  return saveDbP.then(db=>new Promise((ok,no)=>{const t=db.transaction('s','readwrite'),q=fn(t.objectStore('s'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)}))}
+const canSave=()=>!!(S&&started&&!NET.on&&!S.over&&!S.pvp);
+async function saveGame(){if(!canSave())return false;saveT=S.coll?SAVE_EVERY*3:SAVE_EVERY;saveBusy=true;const W0=S;
+  try{await saveStore(st=>{if(S!==W0||!canSave())return;// (it may have ended while the database was opening)
+      saveMeta={v:SAVE_V,day:S.day,night:isNight(),game:GAME.type,mode:modeKey,at:Date.now()};st.put(saveMeta,'meta');
+      return st.put({v:SAVE_V,now,mode:modeKey,G:{type:GAME.type,bot:GAME.bot,size:GAME.size,pvm:GAME.pvm},caves:CAVE_SZ.slice(),s:Object.assign({},S,{parts:[],texts:[],proj:[],vfx:[],lights:[],marks:[],screenFx:null,ctx:null})},'game')});saveOk=true}
+  catch(e){saveOk=false;console.warn('save failed',e)}
+  saveBusy=false;return saveOk}
+function dropSave(){saveMeta=null;return saveStore(st=>{st.delete('meta');st.delete('game')}).catch(()=>{})}
+const GAME_NAME={survival:'Survival',peaceful:'Peaceful',versus:'Versus',collective:'Collective'};
+function showContinue(){const m=saveMeta,b=$('contBtn');b.hidden=!m;if(m)b.textContent='Continue: '+(GAME_NAME[m.game]||'Island')+', '+(m.night?'night ':'day ')+m.day;$('startBtn').classList.toggle('ghost',!!m)}
+async function continueGame(){const b=$('contBtn');if(b.disabled||started||NET.on)return;b.disabled=true;let d=null;ensureAudio();
+  try{d=await saveStore(st=>st.get('game'))}catch(e){}
+  b.disabled=false;if(started||NET.on)return;if(!d||d.v!==SAVE_V||!d.s||!d.s.players){b.textContent='That save could not be opened';return}
+  Object.assign(GAME,d.G);modeKey=d.mode;MODE=vsType(GAME.type)?MODES.versus:MODES[modeKey]||MODES.medium;d.caves.forEach((n,k)=>{CAVE_SZ[k]=n});setMapSize(Math.round(Math.sqrt(d.s.o.length)));
+  now=d.now;S=d.s;linkInv();S.player=me();S.build=false;const p=me();p.in={mx:0,my:0,aim:p.aim,atk:0,blk:0,place:-1};p.inMenu=false;if(S.vs)EB[69].hp=BOTS[S.vs].fire;
+  S.camp=null;S.mmDirty=S.lightsDirty=true;S.hudT=0;S.mmT=0;saveT=SAVE_EVERY;startMusic();started=true;paused=false;$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;setHint();renderTut();
+  rebuildLights();rebuildMinimap();renderHotbar();banner('Welcome back','It is '+(isNight()?'night ':'day ')+S.day+'. Your island is just as you left it.');last=performance.now();
+  if(!S.won&&S.guards&&S.guards.length&&freedCount()>=S.guards.length)winGame()}
+
 // MP: seed/roster/meId/client come from the network; solo calls newGame() with no arguments, as before
 function newGame(seed,roster,meId,client){
   setMapSize(GAME.type==='collective'?COLL_SIZE:GAME.type==='versus'?VS_SIZE:300);
@@ -1148,10 +1287,10 @@ function newGame(seed,roster,meId,client){
     visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
     phase:'day',notified:{},shake:0,revealT:0,mmT:0,mmDirty:true,lightsDirty:true,lights:[],towers:[],farms:[],
     bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1,66:1,68:1,70:1,72:1,76:1,78:1,83:1},ghg:0,disT:60,dis:null,burn:[],vill:[],houses:[],
-    tm:new Float32Array(W*H),animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],fruitT:[],vfx:[],
+    tm:new Float32Array(W*H),lv:new Uint16Array(W*H),titanN:0,titanT:0,animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],fruitT:[],vfx:[],
     fireIdx:(H/2)*W+W/2,fireLv:1,fireXp:0,
     cam:{x:0,y:0},bar:[],over:false,exCount:0,hudT:0,tileHit:{i:-1,t:0},hintStep:0,hintT:3};
-  for(const k of PERP)Object.defineProperty(S,k,{get(){return S.player.inv[k]},set(v){S.player.inv[k]=v},enumerable:false,configurable:true});
+  linkInv();
   roster=roster||[{id:'me',name:'You',col:MP_COLS[0]}];
   roster.forEach((q,k)=>{S.players[q.id]=makePlayer(q.id,q.name,q.col,q.k!==undefined?q.k:k)});
   S.meId=meId||roster[0].id;S.player=me();
@@ -1162,12 +1301,14 @@ function newGame(seed,roster,meId,client){
   else if(S.coll&&!client){S.bots=[];S.botTiles=new Set();for(let k=1;k<=COLL_N;k++)setupBot(k)}
   else if(S.vs&&!client){S.bots=[];S.botTiles=new Set();const n=Math.max(1,Math.min(4,GAME.size||1)),humans=roster.length;for(let k=0;k<n;k++)setupBot(1);for(let k=0;k<Math.max(0,n-humans);k++)setupBot(0)}// MP: the host remembers the untouched world to tell joiners what changed
   if(!client)for(let k=0;k<150;k++){const s=animalSpot();if(s)spawnAnimal(s[0],s[1])}// MP: clients get animals from the host
+  if(!client)for(const t of ['wolf','fox','wolf','fox']){const s=animalSpot(16,34);if(s)S.animals.push(makeAnimal(t,s[0],s[1]))}// a few future pets within reach of camp
   reveal();renderHotbar();
 }
 function spawnAnimal(x,y){
   const types=['cow','cow','pig','pig','sheep','sheep','chicken','chicken','horse'];let t=types[Math.random()*types.length|0];
   {const b=S.bio[(y/T|0)*W+(x/T|0)],own=BIOME_ANIMALS[b];if(own&&(b>=7||b===3||Math.random()<.45))t=own}// each biome's own peaceful animal
   if(t==='horse'&&S.g[(y/T|0)*W+(x/T|0)]!==2)t='cow';// horses graze on open grass
+  else if(t!=='horse'&&Math.random()<.08){const b=S.bio[(y/T|0)*W+(x/T|0)];if(b===5)t='wolf';else if(b===2)t=Math.random()<.5?'wolf':'fox';else if(b===1)t='fox'}
   S.animals.push(makeAnimal(t,x,y));
 }
 function animalSpot(near,far){
@@ -1513,7 +1654,7 @@ function banner(h,p,personal){if(NET.host&&S){if(personal&&S.ctx&&S.ctx!==S.meId
 function setHint(){
   if(isTouch)return;
   $('hint').innerHTML=S.build
-    ?'<b>Click</b> place · <b>Right-click</b> remove · <b>1–0</b>, <b>Q</b> or wheel pick piece · <b>B</b> back to weapons'
+    ?'<b>Click</b> place · <b>Right-click</b> remove · <b>1–0</b> or wheel pick piece · <b>Q</b> next tab · <b>B</b> back to weapons'
     :'<b>WASD</b> move · <b>Click</b> attack · <b>1–9</b> / wheel weapons · <b>Q</b> dash · <b>T</b> plant · <b>F</b> eat · <b>E</b> inventory · <b>V</b> / <b>Z</b> abilities · <b>X</b> fuel fire / horse · <b>B</b> build · <b>C</b> craft · <b>M</b> map · <b>K</b> sound';
 }
 
@@ -1560,6 +1701,12 @@ function drawWeapon(c,w,swingT){
   }
 }
 function ebBar(c,x,y,hpr){if(!(hpr<1))return;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x,y,T,4);c.fillStyle='#e0483e';c.fillRect(x,y,T*Math.max(0,hpr),4)}
+// upgraded buildings wear metal corners: steel for Level 2, gold for Level 3
+function drawLevel(c,x,y,lv){const g=lv>1;for(const [cx,cy,dx,dy] of [[1,1,1,1],[31,1,-1,1],[1,31,1,-1],[31,31,-1,-1]]){
+    c.fillStyle='#1a1410';c.fillRect(x+cx-(dx<0?11:0),y+cy-(dy<0?6:0),11,6);c.fillRect(x+cx-(dx<0?6:0),y+cy-(dy<0?11:0),6,11);
+    c.fillStyle=g?'#ffd34a':'#c8d4e8';c.fillRect(x+cx+(dx<0?-10:1),y+cy+(dy<0?-5:1),9,4);c.fillRect(x+cx+(dx<0?-5:1),y+cy+(dy<0?-10:1),4,9);
+    c.fillStyle=g?'#fff3b0':'#ffffff';c.fillRect(x+cx+(dx<0?-4:2),y+cy+(dy<0?-4:2),2,2)}
+  if(g&&Math.sin(now*3+x*.7+y)>.93){c.fillStyle='#fffbe0';c.fillRect(x+15,y+3,2,8);c.fillRect(x+12,y+6,8,2)}}
 function drawObj(c,ob,x,y,hpr,variant){
   switch(ob){
     case 1: case 29: case 30: case 31: {const s=TREES[ob].s;c.save();c.translate(x+16,y+29);c.scale(s,s);
@@ -2054,6 +2201,17 @@ function drawAnimal(c,a,cursed){
       c.fillStyle=eye;c.fillRect(15,-18,2,2);
       if(a.tame){c.fillStyle=cu('#7a2a1a','#3a1020');c.fillRect(-5,-10,11,5);c.fillStyle='#ffd34a';c.fillRect(-1,-5,2,4);c.fillStyle='#5a1e12';c.fillRect(12,-15,7,1)}
       break}
+    case 'wolf': case 'fox':{const wf=a.type==='wolf'||a.kind==='wolf',st=cursed?0:a.coat||0,B1=wf?'#8a909c':'#d8702a',B2=wf?'#5a606c':'#a84e18',W1=wf?'#dfe4ec':'#fff0dc',s=wf?1.15:1,tl=Math.sin(now*(st?3:9))*2;
+      c.scale(s,s);if(st===2){c.translate(0,5);c.scale(1,.7)}
+      if(st===0){c.fillStyle=cu(B2,'#1e1228');c.fillRect(-8,1+lg,3,8);c.fillRect(-4,1-lg,3,8);c.fillRect(3,1+lg,3,8);c.fillRect(6,1-lg,3,8)}else if(st===1){c.translate(0,2);c.fillStyle=cu(B2,'#1e1228');c.fillRect(-9,3,9,4);c.fillRect(4,0,3,7)}
+      c.fillStyle=cu(B1,'#3a2448');c.beginPath();c.moveTo(-8,-6);c.quadraticCurveTo(-17,-8+tl,-19,(wf?-1:-5)+tl);c.quadraticCurveTo(-13,0,-8,0);c.fill();c.fillStyle=cu(W1,'#5a3a6a');c.fillRect(-19,(wf?-3:-7)+tl,4,4);// tail
+      c.fillStyle=cu(B1,'#3a2448');c.fillRect(-10,-7,19,9);c.fillStyle=cu(B2,'#2a1838');c.fillRect(-10,-8,16,3);c.fillStyle=cu(W1,'#5a3a6a');c.fillRect(-6,0,13,2);c.fillRect(6,-7,4,8);
+      c.fillStyle=cu(B1,'#4a2d5c');c.fillRect(6,-15,10,9);c.fillStyle=cu(W1,'#5a3a6a');c.fillRect(13,-11,7,4);c.fillRect(8,-9,6,3);c.fillStyle=cu('#1a1418','#0e0814');c.fillRect(19,-12,2,2);// head and nose
+      c.fillStyle=cu(B2,'#2a1838');c.beginPath();c.moveTo(6,-14);c.lineTo(8,-21);c.lineTo(11,-14);c.moveTo(11,-14);c.lineTo(14,-21);c.lineTo(16,-14);c.fill();
+      if(st===2){c.fillStyle='#1a1418';c.fillRect(12,-12,4,1)}else{c.fillStyle=cursed?eye:wf?'#ffd34a':'#1a1418';c.fillRect(13,-13,2,2)}
+      if(a.tame){c.fillStyle='#e0352b';c.fillRect(5,-8,4,8);c.fillStyle='#ffd34a';c.fillRect(7,-1,3,3)}
+      if(st===2){c.fillStyle='#fff';c.font='800 9px Nunito, sans-serif';c.save();c.scale(a.face||1,1);c.fillText('z',(a.face||1)*16,-20-(now*6%8));c.restore()}
+      break}
     case 'chicken': c.fillStyle=col('#e8a33a');c.fillRect(-2,2,1,5+lg);c.fillRect(2,2,1,5-lg);
       c.fillStyle=cu('#ffffff','#3a2448');circ(c,0,-3,6);c.fillRect(-8,-9,4,5);circ(c,4,-10,4);
       c.fillStyle=cu('#e0413a','#8a2040');c.fillRect(3,-16,3,3);c.fillStyle=col('#e8a33a');c.fillRect(7,-10,3,2);c.fillStyle=eye;c.fillRect(5,-11,2,2);break;
@@ -2074,6 +2232,20 @@ function drawBossBone(c,m,col,B,x,y,bob){
   c.fillStyle=B.eye;c.fillRect(x-6,y-36,3,3);c.fillRect(x+4,y-36,3,3);
   c.fillStyle=col('#ffd34a');c.fillRect(x-12,y-49,24,5);for(let k=0;k<3;k++){c.beginPath();c.moveTo(x-12+k*9,y-49);c.lineTo(x-8+k*9,y-58);c.lineTo(x-4+k*9,y-49);c.fill()}// crown
 }
+// a Titan: a walking hill of boulders with glowing cracks. In its stone shell it curls into one round rock
+function drawTitan(c,m,col,B,x,y,bob){const pu=(Math.sin(now*4+m.seed)+1)/2,d=m.face||1,b=col(B.body),lo=col(shade(B.body,.72)),hi=col(shade(B.body,1.15)),gl=col(m.rage?'#ff4a2a':B.trim);
+  c.fillStyle='rgba(0,0,0,.38)';ell(c,x,y+24,40,11);
+  if(m.beat>0){const s=1+Math.sin(now*24)*.015;c.fillStyle=lo;ell(c,x,y-12,40*s,37*s);c.fillStyle=b;ell(c,x-3,y-16,35*s,31*s);c.fillStyle=hi;ell(c,x-12,y-28,14,9);
+    c.strokeStyle=gl;c.lineWidth=2.5;c.globalAlpha=.55+.45*pu;c.beginPath();c.moveTo(x-28,y-10);c.lineTo(x-12,y-16);c.lineTo(x-4,y-4);c.lineTo(x+12,y-12);c.lineTo(x+30,y-6);c.moveTo(x-4,y-4);c.lineTo(x-8,y+14);c.moveTo(x+12,y-12);c.lineTo(x+10,y-32);c.stroke();c.globalAlpha=1;return}
+  const st=Math.sin(now*5+m.seed)*3;
+  c.fillStyle=lo;c.fillRect(x-22,y+2+Math.max(0,st),17,22-Math.max(0,st));c.fillRect(x+5,y+2+Math.max(0,-st),17,22-Math.max(0,-st));c.fillStyle=b;c.fillRect(x-22,y+2+Math.max(0,st),13,14);c.fillRect(x+5,y+2+Math.max(0,-st),13,14);// legs
+  c.fillStyle=lo;ell(c,x-36,y-30+bob,14,13);ell(c,x+36,y-30-bob,14,13);c.fillStyle=b;ell(c,x-37,y-32+bob,12,10);ell(c,x+35,y-32-bob,12,10);// shoulders
+  c.fillStyle=lo;c.fillRect(x-46,y-22+bob,16,24);c.fillRect(x+30,y-22-bob,16,24);c.fillStyle=b;ell(c,x-39,y+6+bob,13,12);ell(c,x+39,y+6-bob,13,12);c.fillStyle=hi;c.fillRect(x-46,y-1+bob,7,4);c.fillRect(x+33,y-1-bob,7,4);// fists
+  c.fillStyle=lo;c.beginPath();c.moveTo(x-30,y-44);c.lineTo(x+30,y-44);c.lineTo(x+26,y+8);c.lineTo(x-26,y+8);c.fill();c.fillStyle=b;c.beginPath();c.moveTo(x-28,y-44);c.lineTo(x+22,y-44);c.lineTo(x+16,y+2);c.lineTo(x-23,y+2);c.fill();
+  c.fillStyle=hi;c.fillRect(x-24,y-42,15,6);c.fillRect(x-20,y-34,6,4);c.fillStyle='#4a7a3a';if(m.titan!==undefined?m.titan%4===0:m.lvl%4===0){c.fillRect(x-28,y-47,20,5);c.fillRect(x+30,y-44-bob,12,4)}// moss on the first one
+  c.strokeStyle=gl;c.lineWidth=2.5;c.globalAlpha=.6+.4*pu;c.beginPath();c.moveTo(x-20,y-6);c.lineTo(x-8,y-16);c.lineTo(x-12,y-28);c.moveTo(x+18,y-4);c.lineTo(x+8,y-14);c.lineTo(x+14,y-32);c.stroke();c.globalAlpha=1;
+  c.fillStyle=gl;circ(c,x,y-20,6+pu*2);c.fillStyle='#ffffff';circ(c,x,y-20,3);// the heart
+  c.fillStyle=lo;c.fillRect(x-13+d*3,y-62,26,20);c.fillStyle=b;c.fillRect(x-13+d*3,y-62,22,16);c.fillStyle=hi;c.fillRect(x-11+d*3,y-61,9,3);c.fillStyle='#14100e';c.fillRect(x-10+d*5,y-54,20,6);c.fillStyle=B.eye;c.fillRect(x-8+d*5,y-53,5,4);c.fillRect(x+3+d*5,y-53,5,4);c.fillStyle=lo;c.fillRect(x-7+d*4,y-46,14,3)}
 function drawBossApe(c,m,col,B,x,y,bob){
   const air=m.air||0,beat=m.beat>0,fy=y-air,d=m.face||1;
   c.fillStyle='rgba(0,0,0,.35)';ell(c,x,y+20,Math.max(12,28-air*.2),Math.max(4,8-air*.05));
@@ -2280,7 +2452,7 @@ function drawMonster(c,m){
   c.fillStyle='rgba(0,0,0,.28)';
   if(MT[m.type]&&MT[m.type].army){drawRaider(c,m,col,x,y);return}
   if(m.type==='cursed'){drawAnimal(c,m,true)}
-  else if(m.type==='boss'&&bossDef(m).kind!=='lord'){const B=bossDef(m);if(B.kind==='bone')drawBossBone(c,m,col,B,x,y,bob);else if(B.kind==='ape')drawBossApe(c,m,col,B,x,y,bob);else drawBossQueen(c,m,col,B,x,y,bob)}
+  else if(m.type==='boss'&&bossDef(m).kind!=='lord'){const B=bossDef(m);if(B.kind==='titan')drawTitan(c,m,col,B,x,y,bob);else if(B.kind==='bone')drawBossBone(c,m,col,B,x,y,bob);else if(B.kind==='ape')drawBossApe(c,m,col,B,x,y,bob);else drawBossQueen(c,m,col,B,x,y,bob)}
   else if(m.type==='boss'){const B=bossDef(m),pu=(Math.sin(now*4)+1)/2,warn=m.ringT<.7;
     c.fillStyle='rgba(0,0,0,.35)';ell(c,x,y+20,26,8);
     if(warn){c.fillStyle=`rgba(200,80,255,${.15+pu*.2})`;circ(c,x,y-14,40)}
@@ -2392,6 +2564,13 @@ function drawBigMap(){if(S.over){closeMap();return}
   const x=c.getContext('2d');MS=clamp(c.clientWidth/1.7,200,520);x.setTransform(px/MS,0,0,px/MS,0,0);mctx=x;try{drawMinimap()}finally{mctx=miniCtx;MS=180}}
 
 // ---------- hotbar ----------
+// the build menu's side tabs. Every building is in exactly one, in this order
+const BUILD_TABS=[['camp','Camp',[26,27,12,83,16,52,66,58,18]],['walls','Walls',[10,15,11,13,14,40]],['towers','Towers',[17,62,63,61,81,82,41]],['people','People',[42,50,51,71,79,78,49,68,70,76]],['supplies','Supplies',[72,19,64,65,80,73,28]]].map(([id,n,obs])=>({id,n,list:obs.map(o=>BUILDS.findIndex(b=>b.ob===o))}));
+const BUILD_CAT={};for(const t of BUILD_TABS)for(const i of t.list)BUILD_CAT[BUILDS[i].ob]=t.id;
+const buildLast={},buildTab=()=>BUILD_TABS.find(t=>t.list.includes(S.piece))||BUILD_TABS[0];
+function openBuildTab(t){selectPiece(buildLast[t.id]===undefined?t.list[0]:buildLast[t.id])}
+function stepPiece(d){const L=buildTab().list;selectPiece(L[(L.indexOf(S.piece)+d+L.length)%L.length])}
+function buildInfo(){const b=BUILDS[S.piece];return `<b>${b.name}</b>`+(S.bp[b.ob]?`<span class="costs">${needHTML(b.cost)}</span>`:`<em>Locked. Unlock it at a Builder's Bench.</em>`)}
 function slotCanvas(draw){const c=document.createElement('canvas');c.width=32;c.height=32;const x=c.getContext('2d');draw(x);return c}
 function weaponIcon(w,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');const s=size/32;x.scale(s,s);x.translate(5,27);x.rotate(-Math.PI/4);drawWeapon(x,w,0);return c}
 function toolIcon(t,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);
@@ -2408,12 +2587,14 @@ function noFocus(el){el.addEventListener('mousedown',e=>e.preventDefault())}
 function renderHotbar(){
   if(S.player!==me())return;// MP: never draw another player's hotbar
   if(NET.client&&S.weapon!==NET.sentWpn){NET.sentWpn=S.weapon;netAct(['wpn',S.weapon])}// MP: tell the host which weapon I hold
-  const hb=$('hotbar'),keepY=S.build?hb.scrollTop:0;hb.innerHTML='';hb.classList.toggle('build',!!S.build);
+  const hb=$('hotbar');hb.innerHTML='';hb.classList.toggle('build',!!S.build);setBuilding();
   const label=document.createElement('span');label.className='mode';label.textContent=S.build?'Build':'Hotbar';hb.appendChild(label);
-  if(S.build){BUILDS.forEach((b,i)=>{const el=document.createElement('button'),lock=!S.bp[b.ob];el.className='slot'+(i===S.piece?' on':'')+(lock?' locked':'');
+  if(S.build){const cur=buildTab(),rail=document.createElement('div'),main=document.createElement('div'),grid=document.createElement('div'),info=document.createElement('div');rail.className='btabs';main.className='bmain';grid.className='bgrid';info.className='binfo';buildLast[cur.id]=S.piece;
+    for(const t of BUILD_TABS){const el=document.createElement('button');el.className='ctab';el.dataset.btab=t.id;el.textContent=t.n;el.setAttribute('aria-pressed',t===cur);el.onclick=()=>openBuildTab(t);noFocus(el);rail.appendChild(el)}
+    cur.list.forEach((i,n)=>{const b=BUILDS[i],el=document.createElement('button'),lock=!S.bp[b.ob];el.className='slot'+(i===S.piece?' on':'')+(lock?' locked':'');el.dataset.i=i;el.setAttribute('aria-label',b.name);
       el.title=lock?b.name+': locked. Unlock it at a Builder\'s Bench.':b.name+': '+costLong(b.cost)+(BUILD_TIPS[b.ob]?'. '+BUILD_TIPS[b.ob]:'');
-      el.innerHTML=`<span class="k">${(i+1)%10}</span><span class="cost">${costStr(b.cost)}</span>`;el.insertBefore(objIcon(b.ob),el.lastChild);
-      el.onclick=()=>selectPiece(i);noFocus(el);hb.appendChild(el)});hb.scrollTop=keepY}
+      el.innerHTML=`<span class="k">${(n+1)%10}</span><span class="nm">${b.name}</span>`;el.insertBefore(objIcon(b.ob),el.lastChild);
+      el.onclick=()=>selectPiece(i);noFocus(el);grid.appendChild(el)});info.innerHTML=buildInfo();const low=document.createElement('div'),done=document.createElement('button');low.className='blow';done.className='btn sm ghost bdone';done.textContent='Done';done.onclick=()=>{if(S.build)toggleBuild()};noFocus(done);low.append(info,done);main.append(grid,low);hb.append(rail,main)}
   else{const v=me().inv,R=v.res;syncBar().forEach((it,n)=>{const el=document.createElement('button');el.dataset.bar=n;
       if(it[0]==='w'){const i=+it.slice(1),w=WEAPONS[i],e=elemOf(v,i);el.className='slot'+(i===S.weapon?' on':'');
         el.title=wName(i,v)+(e?'. '+wMove(i,e).move+' ('+(isTouch?'Skill':'V')+')':'')+'. Drag to move it.';
@@ -2429,7 +2610,9 @@ function renderHotbar(){
   updateHotbarAfford();
   $('tBuild').classList.toggle('on',S.build);
 }
-function updateHotbarAfford(){if(!S.build)return;const sl=$('hotbar').querySelectorAll('.slot');BUILDS.forEach((b,i)=>sl[i]&&sl[i].classList.toggle('poor',!hasCost(b.cost)))}
+// touch screens: the build panel takes the place of the small buttons and gets its own Done button
+function setBuilding(){document.body.classList.toggle('building',!!S.build&&isTouch)}
+function updateHotbarAfford(){if(!S.build)return;for(const el of $('hotbar').querySelectorAll('.slot'))el.classList.toggle('poor',!hasCost(BUILDS[el.dataset.i].cost));const f=$('hotbar').querySelector('.binfo'),h=buildInfo();if(f&&f._h!==h){f._h=h;f.innerHTML=h}}
 // ---- the hotbar: your crafted weapons plus any food you drag onto it; drag slots to reorder ----
 const BAR_MAX=10;
 function syncBar(){const v=me().inv,b=S.bar||(S.bar=[]);
@@ -2472,10 +2655,10 @@ function toggleBuild(){S.build=!S.build;renderHotbar();setHint();if(S.build)toas
 // ---------- crafting ----------
 function costHTML(c){return Object.entries(c).map(([k,v])=>`<span class="${S.res[k]<v?'no':''}"><b class="ic ${k}"></b>${v}</span>`).join('')}
 function openCraft(at){if(!S||S.over)return;if(typeof at!=="number")at=0;paused=!NET.on;// MP: menus don't freeze the shared world
+  if(at===27||(!at&&nearTable(27)&&!nearTable())){if(!isBpTab(craftTab))craftTab='walls'}else if(at===26&&isBpTab(craftTab)||S.tut)craftTab='tools';
   $('craft').hidden=false;renderCraft();$('craftClose').focus();
   if(S.tut&&(nearTable()||nearTable(27)))S.tut.opened=1;
-  // clicked the Builder's Bench (or only next to one)? jump straight to the blueprints
-  if(at===27||(!at&&nearTable(27)&&!nearTable())){const b=$('bpSec');if(b)b.scrollIntoView({block:'start'})}else $('craft').querySelector('.card').scrollTop=0}
+  $('craftScroll').scrollTop=0}
 // ---------- inventory (I) ----------
 function resIcon(k,size=32){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);const col=RES_COL[k];
   x.fillStyle='rgba(0,0,0,.25)';ell(x,16,27,10,3);
@@ -2710,10 +2893,80 @@ function renderInv(){
   cell(g,v.rod?rodIcon(RODS[v.rod],32):null,v.rod?RODS[v.rod].name:'No fishing rod',null,'G on your raft');
   cell(g,null,'Fire Starters',v.starters,'Relights the campfire');
   cell(g,null,'Heart Charms',v.up.heart,'+20 max health each');
+  cell(g,null,'Titan Hearts',v.up.titan||0,'You hit 10% harder for each one. Beat the Titan that comes every 5th night');
+  if(!NET.client)cell(g,null,'Pets',S.animals.filter(a=>PETS[a.type]&&a.tame&&a.owner===p.id).length,'Feed raw meat to a wild wolf, or berries or fish to a wild fox ('+(isTouch?'Use':'X')+')');
   cell(g,null,v.up.lantern?'Lantern':'No lantern',null,v.up.lantern?'You glow at night':'');
   cell(g,null,(p.horse||p.riding)?'Riding a horse':'Horse',null,(p.horse||p.riding)?'X to get off':'Feed apples to a wild horse (X) to tame it');
   const tip=document.createElement('p');tip.className='invTip';tip.textContent='Iron, gold, crystal and ruby are only found in caves. Look for dark holes in rocky mounds and walk in.';B.appendChild(tip);
 }
+// ---------- crafting: browsing, what you still need, and pinned goals ----------
+// Tabs group the sections renderCraft makes. A "goal" describes one thing you can craft, looked up by its button key.
+const CRAFT_TABS=[['ready','Can make'],['tools','Tools'],['weapons','Weapons'],['shields','Shields'],['armor','Armor'],['rafts','Rafts'],['fish','Fishing'],['extras','Charms'],['','Unlock buildings'],['walls','Walls'],['towers','Towers'],['camp','Camp'],['supplies','Supplies']];
+const BP_TABS=['walls','towers','camp','supplies'],isBpTab=t=>BP_TABS.includes(t);
+const SEC_TAB={'Tools':'tools','Shields':'shields','Armor':'armor','Weapons':'weapons'};
+function keyTab(k){const [t,a]=k.split(':');if(t==='tier')return RODS.some(x=>x&&x.name===a)?'fish':'rafts';if(t==='bp'){const c=BUILD_CAT[a];return c==='people'?'camp':c}return {tool:'tools',weapon:'weapons',shield:'shields',armor:'armor'}[t]||'extras'}
+let craftTab='tools',craftHow='';const PIN_MAX=3;
+// n: how many you own. first: what has to be made before it. place: the table it is made at (0 = anywhere)
+function craftGoal(key){const c=key.indexOf(':'),t=c<0?key:key.slice(0,c),a=c<0?'':key.slice(c+1);
+  const tiered=(arr,lv,cur,free)=>arr[lv]&&{name:arr[lv].name,cost:arr[lv].cost,n:cur>=lv?1:0,first:cur<lv-1?arr[cur+1].name:'',place:free&&lv===1?0:26};let g;
+  if(t==='tool'){const kind=a.slice(0,-1),lv=+a.slice(-1),cur=S.tools[kind],at=l=>TOOLS.find(x=>x.kind===kind&&x.lvl===l),it=at(lv);if(it)g={name:toolName(it),cost:it.cost,n:cur>=lv?1:0,first:cur<lv-1?toolName(at(cur+1)):'',place:lv===1?0:26}}
+  else if(t==='tier'){const arr=RAFTS.some(x=>x&&x.name===a)?RAFTS:RODS;g=tiered(arr,arr.findIndex(x=>x&&x.name===a),arr===RAFTS?S.raft:S.rod,true)}
+  else if(t==='shield')g=tiered(SHIELDS,+a,S.shield);
+  else if(t==='armor')g=tiered(ARMORS,+a,S.armor);
+  else if(t==='weapon'){const w=WEAPONS[+a];if(w)g={name:w.name,cost:w.cost,n:S.owned[+a]?1:0,first:'',place:26}}
+  else if(t==='up'){const u=UPGRADES.find(x=>x.id===a);if(u)g={name:u.name,cost:u.cost,n:S.up[a]||0,max:u.max,first:'',place:26}}
+  else if(t==='starter')g={name:'Fire Starter',cost:STARTER_COST,n:S.starters,max:1e9,first:'',place:26};
+  else if(t==='bp'){const b=BUILDS.find(x=>x.ob===+a);if(b&&b.bp)g={name:b.name,cost:b.bp,n:S.bp[b.ob]?1:0,first:'',place:27}}
+  if(!g)return null;g.own=g.n>=(g.max||1);g.ready=!g.own&&!g.first&&hasCost(g.cost);return g}
+const MAT_ROCK={stone:2,coal:20,iron:21,gold:22,crystal:3,ruby:39,opal:55},MAT_RAW={iron:'ironore',gold:'goldore',ruby:'rubyore'};
+const MAT_HOW={wood:'Chop trees',stone:'Mine grey rocks',coal:'Mine dark coal rocks',iron:'Mine iron ore',gold:'Mine gold ore',crystal:'Mine blue crystals',ruby:'Mine ruby ore',opal:'Mine opal on the small outer islands',bones:'Beat monsters',berries:'Pick berry bushes'};
+// how to get more of a material right now: smelt what you carry, make the right pickaxe, or go and mine it
+function matHow(k,miss){const raw=MAT_RAW[k],have=raw?S.res[raw]:0;
+  if(have>0&&(have>=miss||S.tools.pick<PICK_REQ[MAT_ROCK[k]])){const n=Math.min(have,miss);return S.res.coal<n?`Get ${n-S.res.coal} more coal, then smelt your ${RES_NAME[raw]} at a Smelter`:`Smelt ${n} ${RES_NAME[raw]} at a Smelter (uses ${n} coal)`}
+  const need=PICK_REQ[MAT_ROCK[k]]||0,how=MAT_HOW[k]||'Explore',tail=raw?', then smelt it at a Smelter (1 coal each)':'';
+  return need>S.tools.pick?`Make a ${TIER_NAME[need]} Pickaxe. ${how}${tail}`:how+tail}
+const placeName=g=>g.place===27?"Builder's Bench":'Crafting Table';
+const needHTML=c=>Object.entries(c).map(([k,v])=>{const h=S.res[k]||0;return `<span class="${h<v?'no':'yes'}"><b class="ic ${k}"></b>${k} ${h}/${v}</span>`}).join('');
+function howHTML(g){const li=[];if(g.first)li.push(`Make the ${g.first} first`);
+  for(const k in g.cost){const m=g.cost[k]-(S.res[k]||0);if(m>0)li.push(`<b>${m} more ${k}:</b> ${matHow(k,m)}`)}
+  if(g.place&&!nearTable(g.place))li.push(`${li.length?'Then go':'You have everything. Go'} to a ${placeName(g)}`);
+  return li.map(x=>`<li>${x}</li>`).join('')}
+// adds have/need counts, "How to get it" and Pin to every row, then shows only the chosen tab
+function craftBrowse(L){let tab='',ready=0;const pins=S.pins||(S.pins=[]),bpT=isBpTab(craftTab);
+  for(const el of [...L.children]){
+    if(el.classList.contains('sec')){tab=el.id==='bpSec'?'bp':el.textContent==='Rafts & Fishing'?'travel':SEC_TAB[el.textContent]||'extras';el.hidden=true;continue}
+    if(!el.classList.contains('item')){el.hidden=tab==='bp'?!bpT:tab==='travel'?craftTab!=='rafts'&&craftTab!=='fish':tab?craftTab!==tab:bpT;continue}
+    const b=el.querySelector('button[data-k]'),k=b&&b.dataset.k,g=k&&craftGoal(k);el.hidden=craftTab!==(k?keyTab(k):tab);if(k&&craftHow===k)el.classList.add('open');if(k)el.dataset.row=k;if(b&&!b.disabled)el.classList.add('now');if(!g||g.own)continue;
+    if(g.ready){ready++;if(craftTab==='ready')el.hidden=false;el.classList.add('can')}
+    const cs=el.querySelector('.costs');if(cs)cs.innerHTML=needHTML(g.cost);
+    const how=howHTML(g),open=craftHow===k,meta=el.querySelector('.meta');
+    if(how){if(!g.ready&&cs)cs.insertAdjacentHTML('beforeend',`<button class="howBtn" data-how="${k}" aria-expanded="${open}">${open?'Hide steps':'How to get it'}</button>`);if(g.ready||open)meta.insertAdjacentHTML('beforeend',`<ul class="how${g.ready?' ok':''}">${how}</ul>`)}
+    const acts=document.createElement('div'),on=pins.some(p=>p.k===k);acts.className='acts';b.before(acts);acts.appendChild(b);
+    acts.insertAdjacentHTML('beforeend',`<button class="btn sm ghost pinBtn${on?' on':''}" data-pin="${k}" aria-pressed="${on}">${on?'Pinned':'Pin'}</button>`)}
+  if(craftTab==='ready'&&!ready)L.insertAdjacentHTML('beforeend','<p class="have">Nothing yet. Look through the other tabs, and press <b>Pin</b> on something you want. It stays on your screen and shows what you still need.</p>');
+  const h=CRAFT_TABS.map(([id,n])=>!id?`<span>${n}</span>`:`<button class="ctab" data-tab="${id}" aria-pressed="${id===craftTab}">${n}${id==='ready'?` <i>${ready}</i>`:''}</button>`).join(''),T0=$('craftTabs');if(T0.innerHTML!==h)T0.innerHTML=h}
+function craftClick(e){const b=e.target.closest('button');if(!b){const it=e.target.closest('[data-row]');if(it&&innerWidth<=640){craftHow=craftHow===it.dataset.row?'':it.dataset.row;renderCraft();const n=$('craftList').querySelector('.open');if(n)n.scrollIntoView({block:'nearest'})}return}const d=b.dataset;let sel;
+  if(d.tab){craftTab=d.tab;craftHow='';sel=`[data-tab="${d.tab}"]`}
+  else if(d.how){craftHow=craftHow===d.how?'':d.how;sel=`[data-how="${d.how}"]`}
+  else if(d.pin){const P=S.pins,i=P.findIndex(p=>p.k===d.pin),g=craftGoal(d.pin);sel=`[data-pin="${d.pin}"]`;
+    if(i>=0)P.splice(i,1);else if(P.length>=PIN_MAX){toast('You can pin '+PIN_MAX+' things. Unpin one first.',2.5,true);return}else if(g)P.push({k:d.pin,n:g.n,rdy:g.ready});S.hudT=0}
+  else return;
+  renderCraft();if(d.tab)$('craftScroll').scrollTop=0;const f=$('craft').querySelector(sel);if(f)f.focus({preventScroll:true})}
+// pinned goals under the minimap. A pin goes away by itself once you have made the thing
+function renderGoals(){const P=S.pins||(S.pins=[]),el=$('goals');let html=questHTML();
+  for(let i=P.length-1;i>=0;i--){const g=craftGoal(P[i].k);if(!g||g.own||g.n>P[i].n)P.splice(i,1)}
+  P.slice(0,innerWidth<640?2:PIN_MAX).forEach(p=>{const g=craftGoal(p.k);
+    if(g.ready&&!p.rdy)toast('You have everything for the '+g.name+'!'+(g.place?' Go to a '+placeName(g)+'.':' Open Craft to make it.'),3,true);p.rdy=g.ready;
+    const k=Object.keys(g.cost).find(k=>(S.res[k]||0)<g.cost[k]);
+    html+=`<button class="goal${g.ready?' ok':''}" data-goal="${p.k}" title="Open the crafting menu"><b>${g.name}</b><span class="costs">${needHTML(g.cost)}</span><small>${g.ready?(g.place?'Ready! Make it at a '+placeName(g):'Ready to make!'):g.first?'First make the '+g.first:matHow(k,g.cost[k]-(S.res[k]||0))}</small></button>`});
+  if(el.innerHTML!==html&&(el._h!==html)){el._h=html;el.innerHTML=html}
+  // phones: stay below a long hotbar, and out of the way while building
+  el.hidden=!html||isTouch&&S.build;if(!el.hidden){let y=$('miniWrap').getBoundingClientRect().bottom;const hb=$('hotbar').getBoundingClientRect();if(isTouch&&hb.right>innerWidth-el.offsetWidth-16)y=Math.max(y,hb.bottom);const low=isTouch&&innerHeight<500;el.style.top=(low?12:Math.round(y+8))+'px';el.style.right=low?Math.round(innerWidth-$('miniWrap').getBoundingClientRect().left+8)+'px':''}// a phone held sideways: beside the map, clear of the Attack button
+  $('feed').style.top=html&&el.offsetHeight?Math.round(el.getBoundingClientRect().bottom+8)+'px':'';
+  // online the game keeps running behind the menu, so keep its numbers fresh
+  if(!$('craft').hidden){const now2=JSON.stringify(S.res)+nearTable()+nearTable(27);if(NET.on&&craftBrowse.k&&craftBrowse.k!==now2)renderCraft();craftBrowse.k=now2}else craftBrowse.k=''}
+function openGoal(k){craftTab=keyTab(k);craftHow=k;openCraft(-1);const b=$('craft').querySelector(`[data-pin="${k}"]`);if(b)b.closest('.item').scrollIntoView({block:'center'})}
+
 function closeCraft(){paused=false;// MP
   $('craft').hidden=true;last=performance.now()}
 // true when a table/bench is in the 1-tile ring around the player and roughly in front of where they face
@@ -2726,7 +2979,7 @@ function nearTable(ob=26,r=3){const p=S.player,ptx=p.x/T|0,pty=p.y/T|0;
 function renderCraft(L0,R0){// MP: L0/R0 = off-screen containers, used by the host to run a client's craft click
   if(!L0&&S.player!==me())return;
   const ok=nearTable(),okB=nearTable(27);
-  (R0||$('craftRes')).innerHTML=RES_KEYS.map(k=>`<span class="r"><b class="ic ${k}"></b>${S.res[k]} ${RES_NAME[k]||k}</span>`).join('');
+  (R0||$('craftRes')).innerHTML=RES_KEYS.concat('berries').filter(k=>S.res[k]>0).map(k=>`<span class="r"><b class="ic ${k}"></b>${S.res[k]} ${RES_NAME[k]||k}</span>`).join('');
   const L=L0||$('craftList');L.innerHTML=(ok?'':'<p class="note">Wood tools can be made anywhere. Everything else needs a Crafting Table: build one in build mode ('+(isTouch?'Build':'B, then 1')+').</p>')+'<div class="sec">Tools</div>';
   const tl=document.createElement('p');tl.className='have';
   tl.textContent='You have: '+(S.tools.axe?TIER_NAME[S.tools.axe]+' Axe':'no axe (bare hands chop tiny trees)')+', '+(S.tools.pick?TIER_NAME[S.tools.pick]+' Pickaxe':'no pickaxe')+'. Your best tools are used automatically.';L.appendChild(tl);
@@ -2813,6 +3066,7 @@ function renderCraft(L0,R0){// MP: L0/R0 = off-screen containers, used by the ho
     const bt=document.createElement('button');bt.className='btn sm'+(have?' ghost':'');bt.textContent=have?'Unlocked':'Unlock';bt.disabled=have||!okB||!hasCost(bd.bp);
     bt.dataset.k='bp:'+bd.ob;bt.onclick=()=>{if(have||!okB||!hasCost(bd.bp))return;pay(bd.bp);S.bp[bd.ob]=1;sfx('craft');toast(bd.name+' unlocked! Find it in build mode (B).',3);renderHotbar();renderCraft()};
     r.appendChild(bt);L.appendChild(r)}
+  if(!L0)craftBrowse(L);
   // MP: on a client every craft button asks the host instead (the host checks it can afford it and is near a table)
   if(NET.client&&!L0)L.querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.onclick=()=>{if(!b.disabled){netAct(['craft',k]);b.disabled=true}}});
 }
@@ -2838,8 +3092,8 @@ const TUT=[
   {k:'Stand next to the campfire. Your meat cooks by itself. Then press F to eat it.',t:'Stand next to the campfire. Your meat cooks by itself. Then tap Eat.',done:s=>s.tut.ate,target:'fire'},
   {k:'The campfire burns wood. Stand next to it and press X to add wood. Lots of wood levels it up, and its glowing area grows. You can only build inside that glow, and every torch makes it bigger. If it ever goes out, the night never ends!',
     t:'The campfire burns wood. Stand next to it and tap Fuel to add wood. Lots of wood levels it up, and its glowing area grows. You can only build inside that glow, and every torch makes it bigger. If it ever goes out, the night never ends!',done:s=>s.tut.fueled,target:'fire'},
-  {k:'Build 4 Wood Walls around your camp (B, then slot 3). Monsters have to break walls to reach you.',
-    t:'Build 4 Wood Walls around your camp (Build, then the wood wall). Monsters have to break walls to reach you.',done:s=>s.tut.walls>=4},
+  {k:'Build 4 Wood Walls around your camp (B, then the Walls tab). Monsters have to break walls to reach you.',
+    t:'Build 4 Wood Walls around your camp (Build, then the Walls tab). Monsters have to break walls to reach you.',done:s=>s.tut.walls>=4},
   {k:'You are ready! At night, stay near the fire and fight. By day, explore for ore, chests and better weapons. A Builder\'s Bench unlocks stronger buildings. Good luck!',
     t:'You are ready! At night, stay near the fire and fight. By day, explore for ore, chests and better weapons. A Builder\'s Bench unlocks stronger buildings. Good luck!',end:true},
 ];
@@ -2894,7 +3148,9 @@ function drawBot(c){
 
 // ---------- combat ----------
 function hitMonster(m,dmg,ang,kb=160){
-  if(m.dead||m.under||m.ally)return;if(m.type==='boss'){kb*=.15;m.hitT=now}// bosses barely budge (and burrowed monsters can't be hit)
+  if(m.dead||m.under||m.ally)return;if(SRC&&SRC.inv&&SRC.inv.up.titan)dmg*=1+.1*SRC.inv.up.titan;// Titan Hearts
+  if(m.kind==='titan'&&m.beat>0){dmg*=.2;if(now-(m.clankT||-9)>.6){m.clankT=now;ftext(m.x,m.y-78,'Stone shell!','#c8d4e8')}}// curled up in stone: hardly anything gets through
+  if(m.type==='boss'){kb*=.15;m.hitT=now}// bosses barely budge (and burrowed monsters can't be hit)
   credit('dmg',Math.min(dmg,m.hp));m.hp-=dmg;m.flash=.12;m.kx+=Math.cos(ang)*kb;m.ky+=Math.sin(ang)*kb;
   puff(m.x,m.y-6,m.type==='skeleton'?'#e8e3d3':m.type==='bat'?'#7a4aa0':'#8b1e1e',5,90,0,3,.35);ftext(m.x,m.y-m.r*2-6,String(Math.round(dmg)),'#ffe9a8');sfx('hit',m.x,m.y);
   if(now-(m.voiceT||-9)>1.5&&now-(S.hitVoiceT||-9)>.5){m.voiceT=now;S.hitVoiceT=now;monsterSound(m)}
@@ -2912,6 +3168,7 @@ function killMonster(m){
   if(m.type==='boss'){vfx('bossdeath',m.x,m.y,m.r*2.5);S.bossKills++;drop(m.x,m.y,'gold',5+m.lvl);drop(m.x,m.y,'crystal',4+m.lvl);drop(m.x,m.y,'iron',6);
     S.player.maxHp+=10;S.player.hp=S.player.maxHp;S.shake=12;sfx('lairdie');sfx('day');puff(m.x,m.y-20,'#d68aff',40,200,0,5,1.2);
     if(m.gi!==undefined)freeBiome(m.gi,m);
+    else if(m.titan!==undefined)titanFalls(m);
     else banner(bossName(m.lvl)+' is defeated!','+10 max health and a pile of loot. The next one will be stronger.')}
   puff(m.x,m.y-6,m.type==='skeleton'?'#e8e3d3':'#5a2a3a',14,140,0,4,.6);
 }
@@ -3019,7 +3276,8 @@ function freeBiome(b,m){
   const x=(G.i%W)*T+16,y=(G.i/W|0)*T+16,B=BIOMES[b],n=freedCount(),tot=S.guards.length;
   vfx('bloom',x,y,5*T);vfx('zapring',x,y,4*T);puff(x,y-30,'#ffe9a0',30,160,-40,4,1.2);sfx('day');sfx('craft');
   // big loot: shards of the biome's style, gold and gems (better from harder biomes)
-  const el=ELEM_KEYS[[0,4,1,0,3,2,4,0,5][b]]||'fire';// Meadow life, Forest earth, Desert fire, Swamp water, Tundra storm, Mushroom life, Volcanic fire, Haunted voiddrop(m.x,m.y,el+'shard',3+(B.danger>=4?2:0));drop(m.x,m.y,'gold',4+B.danger*2);drop(m.x,m.y,'crystal',2+B.danger);
+  const el=ELEM_KEYS[[0,4,1,0,3,2,4,0,5][b]]||'fire';// Meadow life, Forest earth, Desert fire, Swamp water, Tundra storm, Mushroom life, Volcanic fire, Haunted void
+  drop(m.x,m.y,el+'shard',3+(B.danger>=4?2:0));drop(m.x,m.y,'gold',4+B.danger*2);drop(m.x,m.y,'crystal',2+B.danger);
   if(B.danger>=4)drop(m.x,m.y,'opal',B.danger-2);if(B.danger>=3)drop(m.x,m.y,'ruby',B.danger-2);
   banner(B.name+' is free!',n>=tot?'Every biome is free!':n+' of '+tot+' biomes freed. Its monsters are no tougher than the Meadow\'s now'+(B.gloom?', and the sun shines again':'')+'.');
   if(n>=tot&&!S.won)setTimeout(()=>winGame(),2500)}
@@ -3045,6 +3303,18 @@ function spawnBoss(){
     S.mons.push(m);vfx('awaken',m.x,m.y,0);banner(bossName(lvl),B.msg);sfx('curse');sfx('growl');S.shake=6;return}
   S.bossLvl--;S.bossT=2; // nowhere to stand yet, try again shortly
 }
+function spawnTitan(){
+  const up=alive().filter(q=>!layerOf(q));if(!up.length){S.titanT=3;return}
+  const p=up[Math.random()*up.length|0],n=S.titanN;
+  for(let k=0;k<80;k++){const a=Math.random()*TAU,d=rand(12,16)*T,tx=(p.x+Math.cos(a)*d)/T|0,ty=(p.y+Math.sin(a)*d)/T|0;
+    if(solidAt(tx,ty)||layerAt(tx*T+16,ty*T+16))continue;const m=makeMonster('boss',tx*T+16,ty*T+16);m.r=28;if(hitTile(m.x,m.y,m.r)!==-1)continue;
+    S.titanN++;m.titan=n;m.lvl=n;m.kind='titan';m.hp=m.max=1700*(1+.6*n)*MODE.boss*(1+.5*(alive().length-1));m.dmg=30*(1+.22*n)*MODE.boss;m.speed=38*(1+.04*n);m.quakeT=3;m.throwT=5;m.skinT=12;m.beat=0;
+    S.mons.push(m);const B=TITANS[n%4];vfx('awaken',m.x,m.y,0);vfx('zapring',m.x,m.y,4*T);banner(bossLabel(m),B.msg);sfx('curse');sfx('bossroar');S.shake=12;return}
+  S.titanT=2}
+// the Titan falls: everyone gets a Titan Heart, which makes them hit harder for the rest of the game
+function titanFalls(m){drop(m.x,m.y,'ruby',2+(m.titan>>1));drop(m.x,m.y,'opal',1);drop(m.x,m.y,'gold',6);
+  for(const q of plist()){q.inv.up.titan=Math.min(TITAN_MAX,(q.inv.up.titan||0)+1);puff(q.x,q.y-10,TITANS[m.titan%4].trim,20,120,-40,4,.9);ftext(q.x,q.y-40,'Titan Heart!','#ffd34a')}
+  banner(bossLabel(m)+' crumbles!','Its Titan Heart makes your hits 10% stronger, for good.')}
 function hitAnimal(a,dmg,ang){
   if(a.dead||a.tame)return;/* tamed horses are safe from you */a.hp-=dmg;a.flash=.12;a.flee=4;a.kx+=Math.cos(ang)*140;a.ky+=Math.sin(ang)*140;
   puff(a.x,a.y-6,'#8b1e1e',4,80,0,3,.35);sfx('hit',a.x,a.y);if(now-(a.voiceT||-9)>1.2){a.voiceT=now;animalSound(a)}
@@ -3292,7 +3562,7 @@ function updateVillagers(dt){
     else if(v.role==='miner'){
       if(v.tgt<0||!(PICK_REQ[S.o[v.tgt]]<=v.tier)){v.tgt=vFind(v,i=>PICK_REQ[S.o[i]]&&PICK_REQ[S.o[i]]<=v.tier,24);v.t=.6;if(v.tgt<0){if(carried(v))v.mode='deposit';else vWander(v,dt);continue}}
       vWorkAt(v,dt,1.9,c=>{const i=v.tgt,ob=S.o[i];if(!PICK_REQ[ob])return;const pow=TOOL_POW[v.tier],amt=Math.min(pow,S.hp[i]);S.hp[i]-=pow;S.tileHit={i,t:.2};
-        if(ob===2)addCarry(v,'stone',amt);else if(ORE[ob])addCarry(v,ORE[ob].k,oreN(ORE[ob].k,amt));
+        if(ob===2)addCarry(v,'stone',oreN('stone',amt));else if(ORE[ob])addCarry(v,ORE[ob].k,oreN(ORE[ob].k,amt));
         puff(c.x,c.y,'#9ea3ab',4,70,180,3,.35);sfx('mine',c.x,c.y);
         if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;if(SHARD_OF[ob]&&Math.random()<SHARD_CHANCE)addCarry(v,SHARD_OF[ob]+'shard',1);if(ob===3){addCarry(v,'crystal',CRYSTAL_N);S.lightsDirty=true}if(ob===2)S.regrow.push({i,ob:2,t:260});v.tgt=-1}
         if(carried(v)>=10)v.mode='deposit'})}
@@ -3351,7 +3621,7 @@ function archerShoot(v,dt){
 const penXY=i=>({x:(i%W)*T+16,y:(i/W|0)*T+16+2.4*T});
 function makeAnimal(t,x,y){const D=ANIMALS[t];
   return {type:t,x,y,r:D.r,hp:D.hp,max:D.hp,speed:D.speed,dir:Math.random()*TAU,wt:rand(1,3),move:false,flee:0,face:Math.random()<.5?1:-1,flash:0,kx:0,ky:0,walk:0,
-    coat:Math.random()*HORSE_COATS.length|0,need:1+(Math.random()*3|0)}}
+    coat:PETS[t]?0:Math.random()*HORSE_COATS.length|0,need:1+(Math.random()*3|0)}}
 function breederStep(v,dt){
   if(v.home<0||S.o[v.home]!==49){vWander(v,dt);return}
   const pen=S.animals.filter(a=>a.pen===v.home&&!a.dead),pc=penXY(v.home);
@@ -3372,7 +3642,7 @@ function breederStep(v,dt){
   if(pen.length<6){v.findT=(v.findT||0)-dt;
     if(!v.prey||v.prey.dead||v.prey.pen>=0||v.prey.leader||v.prey.rider||v.findT<=0){v.findT=3;v.prey=null;const have={};for(const a of pen)have[a.type]=(have[a.type]||0)+1;let bd=1e9;
       const hx=(v.home%W)*T+16,hy=(v.home/W|0)*T+16;
-      for(const a of S.animals){if(a.dead||a.tame||a.pen>=0||a.leader||a.rider||a.baby||layerOf(a))continue;const dh=Math.hypot(a.x-hx,a.y-hy);if(dh>24*T)continue;
+      for(const a of S.animals){if(a.dead||a.tame||a.pen>=0||a.leader||a.rider||a.baby||PETS[a.type]||layerOf(a))continue;const dh=Math.hypot(a.x-hx,a.y-hy);if(dh>24*T)continue;
         const d=Math.hypot(a.x-v.x,a.y-v.y)*(have[a.type]===1?.4:1);if(d<bd){bd=d;v.prey=a}}}
     const a=v.prey;if(a){const d=Math.hypot(a.x-v.x,a.y-v.y);if(d>v.r+a.r+10){vMove(v,a.x,a.y,dt);v.stuck+=dt;if(v.stuck>20){v.prey=null;v.stuck=0}}
       else{v.stuck=0;a.leader=v;a.flee=0;v.lead=a;v.prey=null;v.swing=.18;animalSound(a)}return}}
@@ -3456,16 +3726,49 @@ function mount(p,a){p.horse=a;a.rider=p.id;a.pen=-1;p.x=a.x;p.y=a.y;p.horseCoat=
   if(!S.notified.ride){S.notified.ride=1;toast('Riding! Press '+(isTouch?'Use':'X')+' again to get off. Your horse waits where you leave it.',3.5)}}
 function dismount(p){const a=p.horse;if(!a)return;p.horse=null;a.rider=null;a.x=p.x;a.y=p.y;a.move=false;a.wt=4;a.kx=a.ky=0;
   if(hitTile(p.x+18,p.y,p.r,true)===-1)p.x+=18;else if(hitTile(p.x-18,p.y,p.r,true)===-1)p.x-=18;sfx('hoof')}
-// E / Use: get off your horse, feed or mount a horse next to you, otherwise feed the campfire
+// ---------- pets ----------
+const petsOf=p=>S.animals.filter(a=>isPet(a)&&!a.dead&&a.owner===p.id);
+// a wild one first, then your own
+function nearPet(p,R){let b=null,bd=1e9;for(const a of S.animals){if(!PETS[a.type]||a.dead||a.tame&&a.owner!==p.id&&S.players[a.owner])continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d>R||layerOf(a)!==layerOf(p))continue;const s=d+(isPet(a)?1e4:0);if(s<bd){bd=s;b=a}}return b}
+function usePet(p,a){const D=PETS[a.type],K=isTouch?'Use':'X',food=D.eat.find(k=>S.res[k]>0);
+  if(a.tame){a.owner=p.id;if(a.downT>0){toast('Your '+a.type+' is resting. It will be back up soon.',2);return}
+    if(food&&a.hp<a.max*.75){S.res[food]--;a.hp=Math.min(a.max,a.hp+a.max*.5);sfx('eat');ftext(a.x,a.y-30,'Yum!','#ff9ab0');puff(a.x,a.y-14,'#ff7a9a',8,50,-50,3,.7);return}
+    a.sit=!a.sit;a.coat=a.sit?1:0;a.move=false;animalSound(a);ftext(a.x,a.y-30,a.sit?'Stay!':'Come!','#ffd34a');return}
+  if(petsOf(p).length>=PET_MAX){toast('You already have '+PET_MAX+' pets.',2);sfx('deny');return}
+  if(!food){toast('A wild '+a.type+'! Feed it '+D.food+' to tame it.',3);sfx('deny');animalSound(a);return}
+  S.res[food]--;a.fed=(a.fed||0)+1;a.flee=0;a.move=false;a.wt=5;sfx('eat');
+  if(a.fed<D.need){ftext(a.x,a.y-28,'Munch! '+a.fed+'/'+D.need,'#ffc46b');return}
+  a.tame=true;a.owner=p.id;a.pen=-1;a.sit=false;a.coat=0;a.hp=a.max;a.atk=0;puff(a.x,a.y-14,'#ff7a9a',16,70,-60,3,.9);ftext(a.x,a.y-30,'Tamed!','#ff9ab0');sfx('craft');animalSound(a);
+  toast('The '+a.type+' is your pet now! '+D.say+' Press '+K+' next to it to make it stay or follow.',5)}
+// follows its owner, fights what comes near them, and never really dies
+function petStep(a,dt){const q=S.players[a.owner],D=PETS[a.type];a.flash-=dt;a.atk=(a.atk||0)-dt;a.ouch=(a.ouch||0)-dt;a.kx=a.ky=0;a.flee=0;
+  if(a.downT>0){a.coat=2;a.downT-=dt;if(a.downT<=0){a.hp=a.max*.6;a.coat=a.sit?1:0;ftext(a.x,a.y-26,'Back up!','#a6e08d')}return}
+  a.coat=a.sit?1:0;a.hp=Math.min(a.max,a.hp+dt*1.5);if(!q||q.dead||a.sit){a.tgt=null;return}
+  const dq=Math.hypot(q.x-a.x,q.y-a.y),home=()=>{a.x=q.x;a.y=q.y;a.stuck=0;a.tgt=null};
+  if(q.raft){a.x=q.x-(a.type==='wolf'?11:-11);a.y=q.y-1;a.face=Math.cos(q.aim)>=0?1:-1;return}// it rides on the raft with you
+  if(layerOf(a)!==layerOf(q)||dq>15*T||hitTile(a.x,a.y,a.r,'v')!==-1){home();return}
+  a.look=(a.look||0)-dt;if(a.tgt&&(a.tgt.dead||a.tgt.under||Math.hypot(a.tgt.x-q.x,a.tgt.y-q.y)>9*T))a.tgt=null;
+  if(a.look<=0&&!S.over){a.look=.3;let bd=6.5*T;const L=layerOf(q);a.tgt=null;for(const m of S.mons){if(m.dead||m.ally||m.under||layerOf(m)!==L||Math.hypot(m.x-q.x,m.y-q.y)>7.5*T)continue;const d=Math.hypot(m.x-a.x,m.y-a.y);if(d<bd){bd=d;a.tgt=m}}}
+  let tx=q.x,ty=q.y,stop=1.7*T,sp=D.spd;const m=a.tgt;if(m){tx=m.x;ty=m.y;stop=m.r+a.r+3}else if(q.horse)sp=280;else if(dq<3*T)sp=150;
+  const dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy)||1;
+  if(d>stop){const r=moveEntity(a,dx/d*sp*dt,dy/d*sp*dt,false,'v');a.face=dx>0?1:-1;a.walk+=dt*13;a.stuck=r.blocked?(a.stuck||0)+dt:0;if(a.stuck>1.3)home()}
+  if(m&&d<stop+8&&!S.over){a.face=dx>0?1:-1;
+    if(a.atk<=0){a.atk=D.cd;const g=1+.12*(S.day-1);dmgBy(q,-1,()=>hitMonster(m,D.dmg*g,Math.atan2(dy,dx),a.type==='wolf'?120:60));puff(m.x,m.y-6,'#ffffff',3,60,0,2,.25)}
+    if(a.ouch<=0&&!m.dead){a.ouch=1;a.hp-=m.dmg*.45;a.flash=.12;if(a.hp<=0){a.hp=0;a.downT=20;a.tgt=null;a.coat=2;ftext(a.x,a.y-26,'Knocked out!','#ff6a5a');animalSound(a);withPlayer(q,()=>toast('Your '+a.type+' was knocked out. It will get back up after a rest.',3))}}}
+  // a fox sniffs out little treasures while you explore
+  if(a.type==='fox'&&!m&&dt>0&&q.moving){a.dig=(a.dig===undefined?45:a.dig)-dt;if(a.dig<=0){a.dig=rand(50,80);const r=Math.random(),k=layerOf(a)?(r<.5?'ironore':r<.85?'coal':'goldore'):r<.35?'berries':r<.6?'coal':r<.8?'mushroom':r<.95?'ironore':'crystal';
+    drop(a.x,a.y+6,k,k==='crystal'?1:3);puff(a.x,a.y+6,'#8a6a48',10,70,120,3,.5);ftext(a.x,a.y-26,'Found something!','#ffd34a');sfx('pick',a.x,a.y)}}}
+// E / Use: get off your horse, feed or mount a horse next to you, tame or command a pet, otherwise feed the campfire
 function useKey(){
   if(NET.client){netAct(['use']);return}// MP
   if(!S||S.over)return;const p=S.player;
   if(p.horse||(!nearFirePit()&&nearHorse(p,1.8*T))){useHorse();return}
+  {const a=nearPet(p,1.9*T);if(a&&(!nearFirePit()||!a.tame&&PETS[a.type].eat.some(k=>S.res[k]>0))){usePet(p,a);return}}// (by the fire, feeding a wild one still comes before adding wood)
   useFire()}
 // ---------- caves ----------
 const caveWord=i=>{const c=(S.caves||[]).find(c=>c.k===S.cid[i]),s=c&&c.size||44;return s<22?'a tiny cave':s<36?'a small cave':s<52?'the cave':s<80?'a big cave':'a HUGE cave'};
 function enterCave(p,ti){const to=S.clinks[ti],down=S.o[ti]===43;p.tpT=1;p.fish=null;
-  p.x=(to%W)*T+16;p.y=(to/W|0)*T+16+T;S.mmDirty=true;sfx('cave');
+  p.x=(to%W)*T+16;p.y=(to/W|0)*T+16+T;S.mmDirty=true;sfx('cave');if(down)p.st.cave++;
   if(down){if(!S.notified.cave){S.notified.cave=1;toast('You climbed down into '+caveWord(to)+'! Caves come in all sizes, from tiny hollows to huge mazes. Iron, gold, crystal and ruby are only found down here, and bats live here day and night. Walk into the light to climb back up.',6)}else toast('Into '+caveWord(to)+'...',1.5)}
   else toast('Back up in the open air.',1.5)}
 function useRaft(){
@@ -3532,13 +3835,13 @@ function raftIcon(it,size=40){const c=document.createElement('canvas');c.width=s
 function rodIcon(it,size=40){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d');x.scale(size/32,size/32);
   x.strokeStyle=it.col;x.lineWidth=3;x.beginPath();x.moveTo(5,28);x.lineTo(24,5);x.stroke();x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=1;
   x.beginPath();x.moveTo(24,5);x.lineTo(26,22);x.stroke();x.fillStyle='#e0413a';x.fillRect(24,21,4,4);x.fillStyle='#fff';x.fillRect(24,24,4,2);return c}
-function animalSound(a){sfx({cow:'moo',pig:'oink',sheep:'baa',chicken:'cluck',horse:'neigh',rabbit:'pick',deer:'baa',camel:'moo',frog:'bite',penguin:'cluck',snail:'pick',lizard:'chitter',crow:'shriek'}[a.type],a.x,a.y)}
+function animalSound(a){sfx({cow:'moo',pig:'oink',sheep:'baa',chicken:'cluck',horse:'neigh',rabbit:'pick',deer:'baa',camel:'moo',frog:'bite',penguin:'cluck',snail:'pick',lizard:'chitter',crow:'shriek',wolf:'growl',fox:'chitter'}[a.type],a.x,a.y)}
 const MON_VOICE={zombie:'groan',skeleton:'rattle',bat:'shriek',brute:'roar',boss:'bossroar',cursed:'cursedcall',wrecker:'chitter',
   thornboar:'oink',spider:'chitter',thornling:'rattle',scorpion:'chitter',mummy:'groan',bogslime:'groan',toad:'growl',icewolf:'growl',yeti:'roar',sporeling:'chitter',myconid:'groan',magmaslime:'growl',imp:'shriek',ghost:'cursedcall',wraithknight:'groan'};
 function monsterSound(m){sfx(MON_VOICE[m.type]||'growl',m.x,m.y)}
 function damageLair(l,dmg){
   if(!l.alive)return;credit('camp',Math.min(dmg,S.hp[l.i]));S.hp[l.i]-=dmg;puff(l.x,l.y-6,'#7a3fa0',6,90,0,3,.4);sfx('hit',l.x,l.y);ftext(l.x,l.y-36,String(Math.round(dmg)),'#d6a8ff');
-  if(S.hp[l.i]<=0){l.alive=false;S.o[l.i]=24;S.hp[l.i]=1;S.mmDirty=true;sfx('lairdie');S.shake=8;
+  if(S.hp[l.i]<=0){l.alive=false;credit('lair',1);S.o[l.i]=24;S.hp[l.i]=1;S.mmDirty=true;sfx('lairdie');S.shake=8;
     puff(l.x,l.y-10,'#7a3fa0',30,180,0,5,1);drop(l.x,l.y,'bones',15);drop(l.x,l.y,'gold',4);drop(l.x,l.y,'crystal',4);drop(l.x,l.y,'iron',5);
     // the whole base falls with its spire
     for(const j of l.bld||[])if(EB[S.o[j]])breakEB(j,true);
@@ -3842,7 +4145,7 @@ function workerAI(m,D,dt){const b=m.bot,E=BOT_ECON[S.vs];if(!b||!b.alive){m.dead
   if(S.hp[m.tgt]<=0){S.o[m.tgt]=0;S.mmDirty=true;if(TREES[o])addGhg(GHG.tree*(S.coll?.008:.3));if(o===3||o===39)S.lightsDirty=true;m.tgt=-1}}
 // a bot's brain: every couple of seconds, spend loot on the next thing it needs
 function botThink(b){const B=BOTS[S.vs],E=BOT_ECON[S.vs],r=b.res,can=c=>{for(const k in c)if((r[k]||0)<c[k])return false;return true},pay=c=>{for(const k in c)r[k]-=c[k]};
-  const put=(i,o)=>{S.o[i]=o;S.hp[i]=(BY_OB[o]||EB[o]).hp;S.tm[i]=rand(0,2);S.tt[i]=b.team+1;S.botTiles.add(i);S.mmDirty=true;S.lightsDirty=true;/* the same buildings you build */const c=tileXY(i);puff(c.x,c.y,'#c9b38a',8,70,150,3,.5);sfx('build',c.x,c.y)};
+  const put=(i,o)=>{S.o[i]=o;S.lv[i]=0;S.hp[i]=(BY_OB[o]||EB[o]).hp;S.tm[i]=rand(0,2);S.tt[i]=b.team+1;S.botTiles.add(i);S.mmDirty=true;S.lightsDirty=true;/* the same buildings you build */const c=tileXY(i);puff(c.x,c.y,'#c9b38a',8,70,150,3,.5);sfx('build',c.x,c.y)};
   const free=arr=>arr.find(i=>!S.o[i]||S.o[i]===24||S.o[i]===5),cnt=(arr,o)=>arr.filter(i=>S.o[i]===o).length;
   const mine=S.mons.filter(m=>m.bot===b&&!m.dead),workers=mine.filter(m=>m.worker).length,bar=cnt(b.bars,50),tow=cnt(b.tows,17),wantW=Math.min(E.workMax,E.work0+bar+b.gear);
   const tell=(k,msg)=>{if(foeP(b)&&!S.coll&&!b.told[k]){b.told[k]=1;toast(msg,3.5)}},who=enemyBots().length>1||botList().length>1?b.name:'The bot';
@@ -4329,7 +4632,7 @@ function plantTree0(p,i){
   if(!S.res.sapling){if(now-(p.plantWarn||-9)>2){p.plantWarn=now;toast('You have no saplings. Chopped-down trees drop them.',2.5)}sfx('deny');return}
   const c=tileXY(i);if(Math.hypot(c.x-p.x,c.y-p.y)>2.2*T||!plantable(i)||isBuilt(i)){toast('You can only plant on open ground right in front of you.',2);sfx('deny');return}
   if(layerOf(p)){toast('Trees need sunlight. Plant them outside the caves.',2);sfx('deny');return}
-  S.res.sapling--;plantAt(i,null);if(!S.notified.plant){S.notified.plant=1;toast('You planted a sapling! It grows into a tree after a while, and the greenhouse gas went down.',4)}}
+  S.res.sapling--;p.st.plant++;plantAt(i,null);if(!S.notified.plant){S.notified.plant=1;toast('You planted a sapling! It grows into a tree after a while, and the greenhouse gas went down.',4)}}
 const DISASTERS={wildfire:{name:'Wildfire!',desc:'Trees are burning. Stay away from the flames!'},storm:{name:'Lightning storm!',desc:'Watch for the glowing circles: lightning strikes there!'},
   quake:{name:'Earthquake!',desc:'Rocks are falling and buildings are shaking apart!'},heat:{name:'Heatwave!',desc:'You get hungry twice as fast, and berry bushes dry up.'}};
 const DIS_KEYS=Object.keys(DISASTERS);
@@ -4418,7 +4721,7 @@ function harvest(i){
   const power=TOOL_POW[have],amt=Math.min(power,S.hp[i]);S.hp[i]-=power;
   const col=tr?'#6b4428':ob===2?'#9ea3ab':ORE[ob]?RES_COL[ORE[ob].k]:'#86dcff';puff(x,y,col,5,80,200,3,.4);if(tr)puff(x,y-8,'#3f8a44',3,60,150,3,.5);sfx(tr?'chop':'mine');
   if(SMELT[(ORE[ob]||{}).k]&&!S.notified.smelt){S.notified.smelt=1;toast('Raw '+RES_NAME[ORE[ob].k]+'! Ore has to be smelted before you can use it. Build a Smelter (build mode) and smelt it with coal as fuel.',6)}
-  if(tr)drop(x,y,'wood',Math.ceil(amt*tr.wood));else if(ob===2)drop(x,y,'stone',amt);else if(ORE[ob])drop(x,y,ORE[ob].k,oreN(ORE[ob].k,amt));
+  if(tr)drop(x,y,'wood',Math.ceil(amt*tr.wood));else if(ob===2)drop(x,y,'stone',oreN('stone',amt));else if(ORE[ob])drop(x,y,ORE[ob].k,oreN(ORE[ob].k,amt));
   if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;
     if(SHARD_OF[ob]&&Math.random()<SHARD_CHANCE){const el=SHARD_OF[ob],E=ELEMS[el];drop(x,y,el+'shard',1);puff(x,y-8,E.col,14,90,-40,3,.7);ftext(x,y-34,E.name+' Shard!',E.col);sfx('craft');
       if(!S.notified.shard){S.notified.shard=1;toast('You found a '+E.name+' Shard! Ore sometimes drops shards. Build a Forge and put the shard into a weapon to give it an ability move (V).',6)}}
@@ -4451,7 +4754,7 @@ function canPlace(i){
   if(S.g[i]===0||S.o[i]!==0)return false;if(Math.hypot(cx-p.x,cy-p.y)>5.5*T)return false;if(BUILDS[S.piece].ob===76)return dockSpot(i);if(onHill(i))return false;if(BUILDS[S.piece].ob===83){if(S.g[i]===6||miniWhy(i))return false}else if(!canBuildAt(i))return false;
   const b=BUILDS[S.piece];
   if(b.solid||b.door){const ov=(e)=>{const nx=clamp(e.x,tx*T,tx*T+T),ny=clamp(e.y,ty*T,ty*T+T);return (e.x-nx)**2+(e.y-ny)**2<e.r*e.r};
-    if(b.solid&&ov(p))return false;for(const m of S.mons)if(!MT[m.type].fly&&ov(m))return false;for(const a of S.animals)if(ov(a))return false}
+    if(b.solid&&ov(p))return false;for(const m of S.mons)if(!MT[m.type].fly&&ov(m))return false;for(const a of S.animals)if(!isPet(a)&&ov(a))return false}
   return true;
 }
 function placeAt(i){
@@ -4468,12 +4771,12 @@ function placeAt(i){
   if(!S.bp[b.ob]){if(!S.notified.poor||now-S.notified.poor>2){S.notified.poor=now;toast(b.name+' is locked. Unlock it at a Builder\'s Bench.',2.5)}return}
   if(!hasCost(b.cost)){if(!S.notified.poor||now-S.notified.poor>2){S.notified.poor=now;toast('Not enough materials for a '+b.name+'.',2)}return}
   if(S.tut){if(b.ob===26)S.tut.table=1;if(b.ob===10)S.tut.walls++}
-  S.player.st.built++;pay(b.cost);S.o[i]=b.ob;S.hp[i]=b.hp;if(S.tt)S.tt[i]=teamOf(S.player)+1;S.tm[i]=b.ob===19?60:0;S.mmDirty=true;S.lightsDirty=true;sfx('build');puff((i%W)*T+16,(i/W|0)*T+20,'#c9b38a',6,60,150,3,.4);
+  S.player.st.built++;pay(b.cost);S.o[i]=b.ob;S.hp[i]=b.hp;S.lv[i]=0;if(S.tt)S.tt[i]=teamOf(S.player)+1;S.tm[i]=b.ob===19?60:0;S.mmDirty=true;S.lightsDirty=true;sfx('build');puff((i%W)*T+16,(i/W|0)*T+20,'#c9b38a',6,60,150,3,.4);
 }
 function removeAt(i){if(isBotTile(i)&&isBuilt(i)){toast('That belongs to a bot. Smash it instead!',2);sfx('deny');return}
   if(NET.client){if(isBuilt(i))netAct(['remove',i]);return}// MP
-  if(!isBuilt(i))return;const b=BUILDS.find(b=>b.ob===S.o[i]);const ratio=S.hp[i]/b.hp;
-  for(const k in b.cost)S.res[k]+=Math.floor(b.cost[k]*.5*ratio+.5);
+  if(!isBuilt(i))return;const b=BUILDS.find(b=>b.ob===S.o[i]);const ratio=S.hp[i]/maxHpAt(i);
+  for(const c of [b.cost].concat((UP_COST[b.ob]||[]).slice(0,lvOf(i))))for(const k in c)S.res[k]+=Math.floor(c[k]*.5*ratio+.5);
   S.o[i]=0;S.mmDirty=true;S.lightsDirty=true;sfx('break');puff((i%W)*T+16,(i/W|0)*T+16,'#c9b38a',8,80,200,3,.5);
 }
 
@@ -4543,6 +4846,7 @@ function updateAnimals(dt){
   for(const a of S.animals){
     if(a.rider){const q=S.players[a.rider];if(q&&!q.dead&&q.horse===a){a.x=q.x;a.y=q.y;a.face=Math.cos(q.aim)>=0?1:-1;continue}a.rider=null;if(q&&q.horse===a)q.horse=null}
     if(a.vrider){const v=a.vrider;if(!v.dead&&!v.inside&&v.horse===a){a.x=v.x;a.y=v.y;a.face=v.face||1;continue}a.vrider=null;if(v.horse===a)v.horse=null}
+    if(isPet(a)){petStep(a,dt);continue}
     if(a.baby){a.grow-=dt;if(a.grow<=0){a.baby=false;a.r=ANIMALS[a.type].r;a.max=a.hp=ANIMALS[a.type].hp}}
     if(a.leader){const v=a.leader;if(v.dead||v.inside||v.lead!==a){a.leader=null}else{const dx=v.x-a.x,dy=v.y-a.y,d=Math.hypot(dx,dy);a.flee=0;a.flash-=dt;
       if(d>4*T){a.x=v.x-(v.face||1)*16;a.y=v.y}else if(d>24){const s=Math.min(a.speed*2,100);moveEntity(a,dx/d*s*dt,dy/d*s*dt,false);a.face=dx>0?1:-1;a.walk+=dt*10}continue}}
@@ -4588,7 +4892,19 @@ function updateMarks(dt){
   S.marks=S.marks.filter(k=>k.t>-.25)}
 function bossAI(m,dt,tg,d){
   const pl=tg&&!tg.role&&!tg.dead?tg:nearestPlayer(m.x,m.y);
-  if(m.kind==='bone'){
+  if(m.kind==='titan'){const B=TITANS[m.titan%4],same=q=>layerOf(q)===layerOf(m);
+    // Titans: lines of quakes that race toward you, a fan of boulders, and a stone shell that ends in a shockwave
+    if(m.beat>0){m.beat-=dt;m.spdMul=0;if(Math.random()<.3)puff(m.x+rand(-24,24),m.y+14,B.trim,1,40,-40,3,.5);
+      if(m.beat<=0){m.spdMul=1;S.shake=Math.max(S.shake,10);sfx('break',m.x,m.y);sfx('roar',m.x,m.y);vfx('zapring',m.x,m.y,3.6*T);
+        for(const q of alive())if(same(q)&&Math.hypot(q.x-m.x,q.y-m.y)<3.6*T)hurtPlayer(m.dmg*.9,Math.atan2(q.y-m.y,q.x-m.x),q)}
+      return}
+    m.spdMul=1;m.quakeT-=dt;m.throwT-=dt;m.skinT-=dt;
+    if(m.skinT<=0&&m.hp<m.max*.8){m.skinT=14;m.beat=3.2;addMark(m.x,m.y+6,3.6*T,3.2,B.mark);sfx('curse',m.x,m.y);return}
+    if(m.quakeT<=0&&pl&&d<13*T){m.quakeT=Math.max(3,5-m.titan*.2);const a0=Math.atan2(pl.y-m.y,pl.x-m.x),n=m.rage?5:3;sfx('break',m.x,m.y);S.shake=Math.max(S.shake,5);
+      for(let k=0;k<n;k++){const a=a0+(k-(n-1)/2)*.42;for(let j=1;j<=9;j++){const x=m.x+Math.cos(a)*j*38,y=m.y+8+Math.sin(a)*j*38;addMark(x,y,24,.75+j*.1,B.mark,m.dmg*.7,B.fx);if(m.titan%4===2)S.marks[S.marks.length-1].slow=1.6}}}
+    if(m.throwT<=0&&pl&&d>2.5*T&&d<13*T){m.throwT=Math.max(2.6,4.4-m.titan*.15);const a0=Math.atan2(pl.y-4-(m.y-40),pl.x-m.x);
+      for(const o of m.rage?[-.4,-.2,0,.2,.4]:[-.25,0,.25])S.proj.push({x:m.x,y:m.y-40,vx:Math.cos(a0+o)*225,vy:Math.sin(a0+o)*225,dmg:m.dmg*.55,owner:'m',life:2.4,kind:'boulder',pierce:1,r:12,hit:new Set()});sfx('swing',m.x,m.y)}
+  }else if(m.kind==='bone'){
     // Bone King: aimed fans of bones, spikes that erupt under every player, and skeleton guards
     m.volT-=dt;m.spikeT-=dt;m.sumT-=dt;
     if(m.volT<=0&&pl&&d<11*T){m.volT=Math.max(1.3,2.2-m.lvl*.1);const a0=Math.atan2(pl.y-4-(m.y-20),pl.x-m.x),n=5+(m.lvl>>2)*2;
@@ -4682,7 +4998,7 @@ function updateMonsters(dt){
       armyMob(m,D,dt);continue}
     if(m.type==='boss'){// bosses shake off stuns fast, rage at half health, and (guardians) heal when left alone
       if(m.stunT>.5)m.stunT=.5;
-      if(m.rage){for(const k of ['ringT','sumT','slamT','volT','spikeT','leapT','rockT','roarT','blinkT','shardT'])if(m[k]!==undefined)m[k]-=dt*.6}
+      if(m.rage){for(const k of ['quakeT','throwT','ringT','sumT','slamT','volT','spikeT','leapT','rockT','roarT','blinkT','shardT'])if(m[k]!==undefined)m[k]-=dt*.6}
       else if(m.hp<m.max*.5&&!S.over)bossRage(m);
       if(m.gi!==undefined&&!S.over)guardSig(m,dt);
       if(m.gi!==undefined&&now-(m.hitT||-99)>8&&m.hp<m.max)m.hp=Math.min(m.max,m.hp+m.max*.02*dt)}
@@ -4739,7 +5055,7 @@ function updateMonsters(dt){
       if(d<85&&m.slamT<=0){m.slamT=2.8;S.shake=Math.max(S.shake,9);sfx('break',m.x,m.y);
         for(let k=0;k<24;k++){const a=k/24*TAU;S.parts.push({x:m.x+Math.cos(a)*20,y:m.y+10+Math.sin(a)*10,vx:Math.cos(a)*220,vy:Math.sin(a)*110,t:.45,max:.45,col:'#c9b38a',s:5,g:0})}
         for(const q of alive())if(Math.hypot(q.x-m.x,q.y-m.y)<95)hurtPlayer(m.dmg*.8,Math.atan2(q.y-m.y,q.x-m.x),q)}}// MP: the slam hits every player in range
-    if(!D.fly&&!m.fly&&!m.leap){const i=tileAtWorld(m.x,m.y);if(i>=0&&S.o[i]===13&&m.spk<=0){m.spk=.5;dmgBy(helper(S.pvp&&S.tt?S.tt[i]-1:0),-1,()=>hitMonster(m,14,0,0));S.hp[i]-=6;if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;sfx('break')}}}
+    if(!D.fly&&!m.fly&&!m.leap){const i=tileAtWorld(m.x,m.y);if(i>=0&&S.o[i]===13&&m.spk<=0){m.spk=.5;dmgBy(helper(S.pvp&&S.tt?S.tt[i]-1:0),-1,()=>hitMonster(m,14*lvDmg(i),0,0));S.hp[i]-=6;if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;sfx('break')}}}
     const shaded=home&&Math.hypot(m.x-L.x,m.y-L.y)<(LAIR_R+3)*T;
     m.burning=!night&&!shaded&&!m.cave&&!BIO(m).gloom&&m.gi===undefined&&!(m.master&&!m.master.dead);// a boss's minions don't burn while it lives// no sun in a cave, or under the ash and fog of the gloomy biomes
     if(m.burning){if(m.doom===undefined)m.doom=rand(.2,2.5);m.doom-=dt;if(m.doom<=0){puff(m.x,m.y-8,'#ff8a2a',16,120,-60,4,.7);
@@ -4794,7 +5110,7 @@ function readLocalInput(p,dt){
   else I.aim=p.aim;
   I.atk=(ptr.down||ptr.tap||keys.has(' ')||touchAtk)?1:0;
   I.place=S.build&&(ptr.down||ptr.tap)?tileAtWorld(wx,wy):-1;
-  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen||potOpen>=0||forgeOpen>=0||smeltOpen>=0||!$('pauseMenu').hidden);
+  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen||potOpen>=0||forgeOpen>=0||smeltOpen>=0||fixOpen>=0||!$('pauseMenu').hidden);
   if(!S.over&&dt>0)ptr.tap=false;
 }
 // MP: what used to be the player part of update(), now run once per player (S.player = that player)
@@ -4817,7 +5133,8 @@ function stepPlayer(p,dt){
     // (you have to step off a hole before it can take you again, so holding a key never bounces you up and down)
     p.tpT=(p.tpT||0)-dt;const ti=tileAtWorld(p.x,p.y),hole=ti>=0&&(S.o[ti]===43||S.o[ti]===44);if(!hole)p.tpBlock=false;else if(p.tpT>0)p.tpBlock=true;
     if(hole&&!p.tpBlock&&p.tpT<=0&&S.clinks[ti]!==undefined){enterCave(p,ti);p.tpBlock=true}
-    if(!S.notified.horse&&!p.horse){const a=nearHorse(p,2.5*T);if(a&&!a.tame){S.notified.horse=1;toast('A wild horse! Feed it apples ('+(isTouch?'Use':'X')+' next to it) to tame it, then ride it.',4.5)}}}
+    if(!S.notified.horse&&!p.horse){const a=nearHorse(p,2.5*T);if(a&&!a.tame){S.notified.horse=1;toast('A wild horse! Feed it apples ('+(isTouch?'Use':'X')+' next to it) to tame it, then ride it.',4.5)}}
+    if(!S.notified.pet){const a=nearPet(p,3.5*T);if(a&&!a.tame){S.notified.pet=1;toast('A wild '+a.type+'! Feed it '+PETS[a.type].food+' ('+(isTouch?'Use':'X')+' next to it) and it becomes your pet.',4.5)}}}
   updateFishing(dt);checkIsland(dt);
   p.aim=I.aim;
   p.atk-=dt;p.hurt-=dt;if(p.swing){p.swing.t-=dt;if(p.swing.t<=0)p.swing=null}
@@ -4837,7 +5154,7 @@ function stepPlayer(p,dt){
   let nearCook=false;for(const l of S.lights)if(l.cook&&Math.hypot(l.x-p.x,l.y-p.y)<2.8*T){nearCook=true;break}
   if(nearCook&&(S.res.meat>0||S.res.beef>0||S.res.pork>0||S.res.fish>0||S.res.bigfish>0)&&!S.over){S.cookT-=dt;if(S.cookT<=0){S.cookT=1.2;
     // raw meat, then big fish (makes 3), then fish
-    const k=S.res.beef>0?'beef':S.res.pork>0?'pork':S.res.meat>0?'meat':S.res.bigfish>0?'bigfish':'fish',n=k==='bigfish'?3:1;S.res[k]--;S.res.cooked+=n;ftext(p.x,p.y-30,'+'+n+' cooked '+(k==='bigfish'||k==='fish'?'fish':k),'#e0a060');sfx('pick');
+    const k=S.res.beef>0?'beef':S.res.pork>0?'pork':S.res.meat>0?'meat':S.res.bigfish>0?'bigfish':'fish',n=k==='bigfish'?3:1;S.res[k]--;S.res.cooked+=n;p.st.cook+=n;ftext(p.x,p.y-30,'+'+n+' cooked '+(k==='bigfish'||k==='fish'?'fish':k),'#e0a060');sfx('pick');
     if(!S.notified.cook){S.notified.cook=1;toast('Cooking by the fire. Cooked food fills you up much more.',3.5)}}}else S.cookT=1.2;
 }
 // MP: a player's health hit 0. Solo: game over, exactly as before. Co-op: respawn at the campfire after 5s;
@@ -4876,12 +5193,13 @@ function update(dt){
   if(ph!==S.phase){S.phase=ph;
     if(ph==='dusk')banner('Dusk','Night falls soon. Head home, build walls, light torches.');
     if(ph==='night'){banner('Night '+S.day,S.game==='peaceful'?'A quiet night. No monsters in Peaceful mode.':S.day===1?'Zombies are coming.':S.day===2?'Bats fly over walls.':S.day===3?'Skeletons shoot from range.':S.day===4?'Brutes smash walls. Stand firm.':'They are stronger every night.');sfx('night');S.spawnT=S.day===1?8:4;
-      if(S.day>=3&&S.day%3===0){S.bossT=12;setTimeout(()=>toast('A boss is coming tonight! Get ready.',4),3600)}
+      if(bossNight(S.day)){S.titanT=10;setTimeout(()=>toast('It is a Boss Night! A Titan is on its way.',5),3600)}
+      else if(S.day>=3&&S.day%3===0){S.bossT=12;setTimeout(()=>toast('A boss is coming tonight! Get ready.',4),3600)}
       let near=0;for(const a of S.animals)if(!a.tame&&!a.rider&&!(a.pen>=0)&&!a.leader&&Math.random()<.1){a.dead=true;curse(a);if(anyPlayerNear(a.x,a.y,25*T))near++}// MP
       S.animals=S.animals.filter(a=>!a.dead);
       if(near)setTimeout(()=>toast(near+(near>1?' animals nearby have':' animal nearby has')+' turned into '+(near>1?'monsters!':'a monster!'),3.5),1500)}
     if(ph==='dawn'){banner('Dawn','The sun is up. Every monster dies.');sfx('day')}}
-  if(S.day!==prevDay)banner('Day '+S.day,'Explore further. Caves hide iron, gold, crystal and ruby.');
+  if(S.day!==prevDay)banner('Day '+S.day,bossNight(S.day)?'A Titan comes tonight. Repair your walls and get ready!':'Explore further. Caves hide iron, gold, crystal and ruby.');
   // MP: this screen's keyboard/mouse/touch fill my player's input; other players' inputs arrive over the network
   readLocalInput(p,dt);
   // MP: every player moves, aims, attacks, gets hungry and cooks in turn (solo: just you)
@@ -4891,26 +5209,26 @@ function update(dt){
   if(dt>0){for(const a of S.animals)if(Math.random()<dt*.03&&now-(S.animSndT||-9)>2.5&&Math.hypot(a.x-p.x,a.y-p.y)<5*T){S.animSndT=now;animalSound(a)}
     if(S.o[S.fireIdx]===7){const fi=S.fireIdx;if(Math.random()<dt*4)sfx('crackle',(fi%W)*T+16,(fi/W|0)*T+16)}}
   // towers and farms
-  for(const i of S.towers){S.tm[i]-=dt;if(S.tm[i]>0)continue;const tob=S.o[i],tcx=(i%W)*T+16,tcy=(i/W|0)*T+16;
+  for(const i of S.towers){S.tm[i]-=dt;if(S.tm[i]>0)continue;const tob=S.o[i],tk=lvDmg(i),tcx=(i%W)*T+16,tcy=(i/W|0)*T+16;
     if(tob===62){// flame turret: a ring of fire that sets everything close by burning
-      S.tm[i]=1.6;let any=false;for(const m of S.mons)if(!m.dead&&!m.under&&!m.ally&&Math.hypot(m.x-tcx,m.y-tcy)<3.5*T){any=true;dmgBy(helper(S.pvp&&S.tt?S.tt[i]-1:0),-1,()=>hitMonster(m,18,Math.atan2(m.y-tcy,m.x-tcx),120));m.fireT=Math.max(m.fireT||0,3);m.fireDmg=6}
+      S.tm[i]=1.6;let any=false;for(const m of S.mons)if(!m.dead&&!m.under&&!m.ally&&Math.hypot(m.x-tcx,m.y-tcy)<3.5*T){any=true;dmgBy(helper(S.pvp&&S.tt?S.tt[i]-1:0),-1,()=>hitMonster(m,18*tk,Math.atan2(m.y-tcy,m.x-tcx),120));m.fireT=Math.max(m.fireT||0,3);m.fireDmg=6*tk}
       if(any){vfx('firering',tcx,tcy,3.5*T);sfx('relight',tcx,tcy)}else S.tm[i]=.3;continue}
-    if(tob===63){S.tm[i]=.5;for(const m of S.mons)if(!m.dead&&!m.ally&&Math.hypot(m.x-tcx,m.y-tcy)<5*T){m.chillT=.8;if(Math.random()<.2)puff(m.x,m.y-10,'#e8f8ff',2,30,-20,2,.4)}continue}// frost tower: chills (half speed)
+    if(tob===63){S.tm[i]=.5;for(const m of S.mons)if(!m.dead&&!m.ally&&Math.hypot(m.x-tcx,m.y-tcy)<5*T*(.5+.5*tk)){m.chillT=.8;if(Math.random()<.2)puff(m.x,m.y-10,'#e8f8ff',2,30,-20,2,.4)}continue}// frost tower: chills (half speed)
     if(tob===81||tob===82){const t=S.pvp&&S.tt[i]?S.tt[i]-1:0,H=helper(t);
       if(tob===81){let e=foeNear(t,tcx,tcy,7.5*T);if(!e){S.tm[i]=.3;continue}S.tm[i]=1.5;let px=tcx,py=tcy-28;const hit=new Set();sfx('staff',tcx,tcy);// Storm Tower: lightning that jumps
-        for(let k=0;k<4&&e;k++){hit.add(e);const at=e,a=Math.atan2(at.y-py,at.x-px);vfx('bolt',px,py,at.x,at.y-8);dmgBy(H,-1,()=>hitFoe(at,26*Math.pow(.8,k),a,40));if(at.type)at.stunT=Math.max(at.stunT||0,.25);px=at.x;py=at.y-8;
+        for(let k=0;k<4&&e;k++){hit.add(e);const at=e,a=Math.atan2(at.y-py,at.x-px);vfx('bolt',px,py,at.x,at.y-8);dmgBy(H,-1,()=>hitFoe(at,26*tk*Math.pow(.8,k),a,40));if(at.type)at.stunT=Math.max(at.stunT||0,.25);px=at.x;py=at.y-8;
           e=null;let bd=3.5*T;for(const m of S.mons){if(m.dead||m.ally||m.under||hit.has(m))continue;const d=Math.hypot(m.x-px,m.y-py);if(d<bd){bd=d;e=m}}}continue}
       let e=null,bd=13*T;for(const m of S.mons){if(m.dead||m.ally||m.under)continue;const d=Math.hypot(m.x-tcx,m.y-tcy);if(d>3*T&&d<bd){bd=d;e=m}}// Mortar: a burning shell, far away
       if(!e&&S.pvp){e=foeNear(t,tcx,tcy,13*T);if(e&&Math.hypot(e.x-tcx,e.y-tcy)<3*T)e=null}
-      if(!e){S.tm[i]=.4;continue}S.tm[i]=3.6;S.marks.push({x:e.x,y:e.y,r:1.7*T,t:.9,max:.9,col:'255,120,40',dmg:0,src:H,wi:-1,kind:'meteor',mdmg:62,burn:5,team:S.pvp?t:undefined});vfx('meteor',e.x,e.y,.9);puff(tcx+6,tcy-22,'#c8c8d0',10,60,-50,4,.8);sfx('break',tcx,tcy);continue}
+      if(!e){S.tm[i]=.4;continue}S.tm[i]=3.6;S.marks.push({x:e.x,y:e.y,r:1.7*T,t:.9,max:.9,col:'255,120,40',dmg:0,src:H,wi:-1,kind:'meteor',mdmg:62*tk,burn:5,team:S.pvp?t:undefined});vfx('meteor',e.x,e.y,.9);puff(tcx+6,tcy-22,'#c8c8d0',10,60,-50,4,.8);sfx('break',tcx,tcy);continue}
     if(tob===61){let best=null,bd=12*T;for(const m of S.mons){if(m.dead||m.under||m.ally)continue;const d=Math.hypot(m.x-tcx,m.y-tcy);if(d<bd){bd=d;best=m}}if(S.pvp&&S.tt[i])best=foeNear(S.tt[i]-1,tcx,tcy,12*T);// ballista: slow, long-range, piercing
-      if(best){const a=Math.atan2(best.y-4-(tcy-10),best.x-tcx);S.proj.push({x:tcx,y:tcy-10,vx:Math.cos(a)*640,vy:Math.sin(a)*640,dmg:70,owner:'t',life:1.2,kind:'ballista',pierce:4,r:6,kb:260,hit:new Set(),team:S.pvp&&S.tt[i]?S.tt[i]-1:undefined});S.tm[i]=2.2;sfx('bow',tcx,tcy);sfx('break',tcx,tcy)}else S.tm[i]=.3;continue}
+      if(best){const a=Math.atan2(best.y-4-(tcy-10),best.x-tcx);S.proj.push({x:tcx,y:tcy-10,vx:Math.cos(a)*640,vy:Math.sin(a)*640,dmg:70*tk,owner:'t',life:1.2,kind:'ballista',pierce:4,r:6,kb:260,hit:new Set(),team:S.pvp&&S.tt[i]?S.tt[i]-1:undefined});S.tm[i]=2.2;sfx('bow',tcx,tcy);sfx('break',tcx,tcy)}else S.tm[i]=.3;continue}
     const ru=S.o[i]===41,x=(i%W)*T+16,y=(i/W|0)*T-(ru?12:4);let best=null,bd=(ru?8.5:6.5)*T;
     for(const m of S.mons){if(m.ally)continue;const d=Math.hypot(m.x-x,m.y-y);if(d<bd){bd=d;best=m}}
     if(S.pvp&&S.tt[i])best=foeNear(S.tt[i]-1,x,y,bd);const tteam=S.pvp&&S.tt[i]?S.tt[i]-1:undefined;
     if(best){const a=Math.atan2(best.y-(best.type==='bat'?12:4)-y,best.x-x);
-      if(ru){S.proj.push({x,y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,dmg:32,owner:'t',life:1,kind:'ruby',pierce:3,r:5,hit:new Set(),team:tteam});S.tm[i]=.5;sfx('magic',x,y)}
-      else{S.proj.push({x,y,vx:Math.cos(a)*480,vy:Math.sin(a)*480,dmg:14,owner:'t',life:1,kind:'arrow',pierce:1,r:4,hit:new Set(),team:tteam});S.tm[i]=.9;sfx('bow',x,y)}}
+      if(ru){S.proj.push({x,y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,dmg:32*tk,owner:'t',life:1,kind:'ruby',pierce:3,r:5,hit:new Set(),team:tteam});S.tm[i]=.5;sfx('magic',x,y)}
+      else{S.proj.push({x,y,vx:Math.cos(a)*480,vy:Math.sin(a)*480,dmg:14*tk,owner:'t',life:1,kind:'arrow',pierce:1,r:4,hit:new Set(),team:tteam});S.tm[i]=.9;sfx('bow',x,y)}}
     else S.tm[i]=.25}
   // sawmills and quarries make materials over time (pick them up next to the building)
   for(const i of (S.prod||[])){S.tm[i]-=dt;if(S.tm[i]>0)continue;const sm=S.o[i]===64,mill=S.o[i]===73;if(S.o[i]===80){S.tm[i]=28;const x=(i%W)*T+16,y=(i/W|0)*T+30;drop(x,y,'coal',3);drop(x,y,'ironore',2);puff(x,y-10,'#c98a5a',6,60,-30,3,.5);continue}S.tm[i]=sm?25:mill?35:30;const x=(i%W)*T+16,y=(i/W|0)*T+30;
@@ -4920,6 +5238,7 @@ function update(dt){
   // MP: shrines heal every living player standing near one
   if(!S.over&&S.shrines)for(const q of alive())for(const i of S.shrines){const x=(i%W)*T+16,y=(i/W|0)*T+16;
     if(Math.hypot(q.x-x,q.y-y)<3*T&&q.hp<q.maxHp){q.hp=Math.min(q.maxHp,q.hp+3*dt);if(Math.random()<dt*6)puff(q.x+rand(-8,8),q.y-6,'#7ce88c',1,20,-40,3,.6);break}}
+  if(dt>0)questTick(dt);
   // reveal
   S.revealT-=dt;if(S.revealT<=0){S.revealT=.25;reveal()}
   if(S.lightsDirty)rebuildLights();
@@ -4943,6 +5262,7 @@ function update(dt){
     if(S.spawnT<=0&&S.mons.filter(m=>m.lair===undefined&&!m.cave&&anyPlayerNear(m.x,m.y,30*T)).length<cap*(NET.on?1+.35*(alive().length-1):1)){/* MP: a little more for each extra player */S.spawnT=f.every*rand(.8,1.2);
       for(let k=0;k<f.pack;k++)spawnMonster();if(S.day>=5&&S.day%5===0&&Math.random()<.15)spawnMonster('brute')}}
   if(S.bossT>0&&isNight()&&!S.over&&S.game!=='peaceful'){S.bossT-=dt;if(S.bossT<=0)spawnBoss()}
+  if(S.titanT>0&&isNight()&&!S.over&&S.game!=='peaceful'){S.titanT-=dt;if(S.titanT<=0)spawnTitan()}
   // caves: bats and other monsters live down there, day and night, around anyone exploring one
   if(!S.over&&dt>0&&S.game!=='peaceful')for(const q of alive()){const L=layerOf(q);if(!L)continue;q.caveSpawnT=(q.caveSpawnT===undefined?3:q.caveSpawnT)-dt;if(q.caveSpawnT>0)continue;
     q.caveSpawnT=rand(2.5,4.5)*MODE.every;let n=0;for(const m of S.mons)if(m.cave===L&&Math.hypot(m.x-q.x,m.y-q.y)<20*T)n++;
@@ -5102,7 +5422,8 @@ function render(){
   // flat objects & drops
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,o=S.o[i];if(!o||S.cid[i]!==VL)continue;
     const sh=(S.tileHit.i===i&&S.tileHit.t>0)?Math.sin(S.tileHit.t*60)*2:0;const b=BY_OB[o];
-    drawObj(ctx,o,tx*T+sh,ty*T,b?S.hp[i]/b.hp:o===23?S.hp[i]/LAIR_HP:EB[o]?S.hp[i]/EB[o].hp:1,i)}
+    drawObj(ctx,o,tx*T+sh,ty*T,b?S.hp[i]/maxHpAt(i):o===23?S.hp[i]/LAIR_HP:EB[o]?S.hp[i]/EB[o].hp:1,i);
+    const lv=b?lvOf(i):0;if(lv)drawLevel(ctx,tx*T+sh,ty*T,lv)}
   // the campfire's lit area: a warm glow with a flickering edge, so you can see where you're allowed to build
   // (fire + torches): smooth, steady circles; overlapping ones merge into one area with a single outline
   // one plain, even circle around the campfire (torches make it bigger)
@@ -5259,14 +5580,14 @@ function render(){
 function updateHud(dt){
   S.hudT-=dt;if(S.hudT>0)return;S.hudT=.1;const p=S.player;
   $('hpFill').style.width=(p.hp/p.maxHp*100)+'%';$('hpTxt').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
-  $('dayLbl').textContent=S.eternal?'Eternal night':(isNight()?'Night ':'Day ')+S.day;
+  $('dayLbl').textContent=S.eternal?'Eternal night':(isNight()?'Night ':'Day ')+S.day+(bossNight(S.day)&&S.time<.93?' · Titan!':'');
   const lit=S.o[S.fireIdx]===7;$('fireFill').style.width=(lit?S.fuel:0)+'%';
   $('fireTxt').textContent=lit?(innerWidth<640?'Fire ':'Campfire ')+'Lv'+S.fireLv+' · '+Math.ceil(S.fuel)+'%':'Campfire out!';$('fireBar').classList.toggle('low',!lit||S.fuel<30);
   const hr=(6+S.time*24)%24;$('clock').textContent=String(hr|0).padStart(2,'0')+':'+String((hr%1*60)|0).padStart(2,'0');
   $('skyMark').style.left=(S.time*100)+'%';
   for(const k of RES_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&k!=='wood'&&k!=='stone'}// rarer materials show up once you have some
   {const st=$('stats').getBoundingClientRect();// keep the panels from overlapping as the stats panel grows
-    if(isTouch){$('hotbar').style.top=Math.round(st.bottom+22)+'px';const ts=$('tsmall').getBoundingClientRect();$('tutor').style.bottom=Math.round(innerHeight-ts.top+8)+'px'}
+    if(isTouch){setBuilding();const ts=$('tsmall').getBoundingClientRect();$('hotbar').style.top=Math.round(document.body.classList.contains('building')?(innerWidth>640?innerHeight-8:ts.bottom)-$('hotbar').offsetHeight:S.build?Math.min(st.bottom+10,ts.top-$('hotbar').offsetHeight-8):st.bottom+22)+'px';$('tutor').style.bottom=Math.round(innerHeight-(document.body.classList.contains('building')?$('hotbar').getBoundingClientRect().top:ts.top)+8)+'px'}
     else $('tutor').style.top=Math.round(st.bottom+10)+'px'}
   for(const k of FOOD_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&!['berries','meat','cooked'].includes(k)}// only show the foods you have
   {const L=layerOf(me());if(L!==S.mmLayer){S.mmLayer=L;S.mmDirty=true;S.mmT=0}}// the map switches to the cave you are in
@@ -5283,6 +5604,7 @@ function updateHud(dt){
   if(potOpen>=0&&NET.on){S.potT=(S.potT||0)-.1;if(S.potT<=0){S.potT=.8;renderPot()}}
   if(forgeOpen>=0&&NET.on){S.forgeT=(S.forgeT||0)-.1;if(S.forgeT<=0){S.forgeT=.8;renderForge()}}
   if(smeltOpen>=0&&NET.on){S.smeltT=(S.smeltT||0)-.1;if(S.smeltT<=0){S.smeltT=.6;renderSmelt()}}
+  if(fixOpen>=0)renderFix();
   if(invOpen&&NET.on){S.invT=(S.invT||0)-.1;if(S.invT<=0){S.invT=.6;renderInv()}}
   $('foodFill').style.width=p.food+'%';$('foodTxt').textContent=p.food<=0?'Starving!':'Food '+Math.ceil(p.food);
   {const g=S.ghg||0,gf=$('ghgFill');gf.style.width=g+'%';gf.style.setProperty('--gw',(g>0?100/g*100:100)+'%');$('ghgTxt').textContent='Greenhouse gas '+Math.round(g)+'%';$('ghgBar').classList.toggle('hi',g>=80);
@@ -5304,7 +5626,7 @@ function updateHud(dt){
   {const L=layerOf(me()),bi=L?0:bioAt(me().x,me().y),B=BIOMES[bi],fr=bi&&isFreed(bi),tot=(S.guards||[]).length;
     $('explored').innerHTML=(L?'<b>Cave</b> ':B?`<b>${B.name}</b> `+(fr?'<span style="color:#ffe05a">Freed</span> ':`<span style="color:${B.danger>=4?'#ff7a6a':B.danger>=3?'#ffc46b':'#bfe6a0'}" title="Danger ${B.danger} of 5">${stars(B.danger)}</span> `):'')+
       '<br>Explored '+Math.round(S.exCount/S.land*100)+'%'+(tot?` · <span style="color:#ffe05a" title="Beat each biome's guardian to free it">Freed ${freedCount()}/${tot}</span>`:'')}
-  updateHotbarAfford();barCounts();
+  updateHotbarAfford();barCounts();renderGoals();
   // walking up to a guardian altar pops up the summon screen (once each time you come close)
   {const q=me();let near=null;if(S.guards&&!q.dead&&!layerOf(q))for(const G of S.guards){if(S.o[G.i]!==59)continue;if(Math.hypot(q.x-((G.i%W)*T+16),q.y-((G.i/W|0)*T+16))<3.2*T)near=G}
     if(near&&S.sumSeen!==near.i&&$('summon').hidden&&!S.mons.some(m=>guardOf(m)===near.b&&!m.dead)&&!invOpen&&potOpen<0&&forgeOpen<0&&smeltOpen<0&&$('craft').hidden&&$('house').hidden){S.sumSeen=near.i;openSummon(near.b)}
@@ -5318,7 +5640,7 @@ function updateHud(dt){
 }
 
 function gameOver(){
-  S.over=true;endBoard();// MP: the host's snapshot carries 'over', so every player sees this screen
+  S.over=true;endBoard();if(!NET.on&&started)dropSave();// MP: the host's snapshot carries 'over', so every player sees this screen
   setTimeout(()=>{$('overTitle').textContent=S.vsLost?(S.pvp&&pvScored()?'The '+TEAM_NAMES[1-S.pvpLoser]+' team wins':'Your campfire was destroyed'):'You fell on '+(isNight()?'night ':'day ')+S.day;
     $('overStats').innerHTML=`<span><b>${S.day-1}</b>nights survived</span><span><b>${S.board?S.board.k:S.kills}</b>monsters slain</span><span><b>${Math.round(S.exCount/S.land*100)}%</b>island explored</span><span><b>${S.owned.filter(Boolean).length}/${WEAPONS.length}</b>weapons</span>`;
     $('overMsg').textContent=S.vsLost&&S.coll?'Your camp fell with '+enemyBots().length+' clans still standing. Next time make allies early, build walls and towers, and raid clans when they are weak.':S.vsLost&&S.pvp&&pvScored()?pvWinText(1-S.pvpLoser)+' Good game! Ask for a rematch.':S.vsLost&&S.pvp?'The '+TEAM_NAMES[1-S.pvpLoser]+' team wins this time. Guard your campfire with walls and towers, and attack before they do.':S.vsLost?'The '+BOTS[S.vs].name+' bot wins this time. Build walls, towers and a War Banner army, and attack before its raids get big.':S.day<=2?'Tip: build a ring of walls around the campfire before dark and fight from inside.':'Tip: spikes and torches around your walls thin the horde. Bats ignore walls, so keep a weapon ready.';
@@ -5346,7 +5668,7 @@ function toastPlaceWhy(i){const b=BUILDS[S.piece];if(now-(NET.whyT||-9)<2)return
   else if(!S.bp[b.ob])toast(b.name+" is locked. Unlock it at a Builder's Bench.",2.5,true);
   else if(!hasCost(b.cost))toast('Not enough materials for a '+b.name+'.',2,true)}
 function nearAnyPlayer(e,R=26*T){for(const q of plist())if(Math.abs(q.x-e.x)<R&&Math.abs(q.y-e.y)<R*.8)return true;return false}
-const invOf=q=>{const v=q.inv;return {res:v.res,starters:v.starters,owned:v.owned,tools:v.tools,shield:v.shield,armor:v.armor,elem:v.elem,armorElem:v.armorElem,raft:v.raft,rod:v.rod,up:v.up}};// MP: each player's own items
+const invOf=q=>{const v=q.inv;return {res:v.res,starters:v.starters,owned:v.owned,tools:v.tools,shield:v.shield,armor:v.armor,elem:v.elem,armorElem:v.armorElem,raft:v.raft,rod:v.rod,up:v.up,q:v.q}};// MP: each player's own items
 const rosterOf=()=>plist().map(q=>({id:q.id,name:q.name,col:q.col}));
 
 // ----- host: snapshot (about 15 times a second). Format is documented in README.md -----
@@ -5356,7 +5678,7 @@ function buildSnap(){
     (q.moving?1:0)|(q.blocking?2:0)|(q.raft?4:0)|(q.dead?8:0)|(q.hurt>0?16:0)|(q.inMenu?32:0)|(q.swing?64:0)|(q.fish&&q.fish.bite>0?128:0)|(q.slowT>0?256:0)|(q.horse?512:0),
     q.inv.weapon,q.inv.shield,q.inv.raft,q.inv.rod,q.inv.up.lantern?1:0,q.fish?[q.fish.x|0,q.fish.y|0]:0,q.dead?(q.backWhen==='dusk'?1:2):0,q.horse?q.horse.coat:0,packBuffs(q.buffs),q.inv.armor||0,Math.max(0,Math.ceil((q.abilT||0)*10)/10),ELEM_KEYS.indexOf(elemOf(q.inv,q.inv.weapon))+1,Math.max(0,Math.ceil((q.armT||0)*10)/10),ELEM_KEYS.indexOf(q.inv.armorElem)+1,FX_KEYS.map(k=>q.fx&&q.fx[k]>0?Math.ceil(q.fx[k]*10)/10:0)]);
   s.M=S.mons.filter(m=>!m.dead&&nearAnyPlayer(m)).map(m=>[eid(m),MTYPES.indexOf(m.type),m.x|0,m.y|0,Math.ceil(m.hp),Math.ceil(m.max),m.face,
-    (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0)|(m.rage?16:0)|(m.st===1?32:0)|(m.under?64:0)|(m.hop>2?128:0)|(m.cs===2?256:0)|(m.ally?512:0),m.type==='boss'?(m.gi!==undefined?100+m.gi*4+(m.lvl%4):m.lvl):m.type==='cursed'?ATYPES.indexOf(m.kind):m.army?(m.bot?m.bot.team:0)*8+(m.gear||0):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
+    (m.flash>0?1:0)|(m.burning?2:0)|(m.angry?4:0)|(m.type==='boss'&&m.ringT<.7?8:0)|(m.rage?16:0)|(m.st===1?32:0)|(m.under?64:0)|(m.hop>2?128:0)|(m.cs===2?256:0)|(m.ally?512:0),m.type==='boss'?(m.gi!==undefined?100+m.gi*4+(m.lvl%4):m.titan!==undefined?1000+m.titan:m.lvl):m.type==='cursed'?ATYPES.indexOf(m.kind):m.army?(m.bot?m.bot.team:0)*8+(m.gear||0):0,m.r,Math.round(m.air||0),r2(m.fade===undefined?1:m.fade),m.beat>0?1:0]);
   if(S.pvp&&S.pv)s.PV=pvPack();
   if(S.ships)s.SH=S.ships.map(h=>[h.id,h.dock,h.x|0,h.y|0,r2(h.a),h.cargo.length,SHIP_STATES.indexOf(h.state)]);
   if(S.bots)s.B=botInfo().map(b=>[b.i,b.team,Math.ceil(b.hp),b.gear,b.workers,b.army,b.wave,b.alive?1:0,b.foe?1:0,b.offer?1:0]);
@@ -5371,7 +5693,7 @@ function buildSnap(){
 // ----- host: tile changes. Compares against what was last sent, so no tile-writing code had to change -----
 const hpKey=i=>{const o=S.o[i];return (BY_OB[o]||EB[o]||o===23)?Math.max(0,Math.round(S.hp[i])):0};
 const tmKey=i=>S.o[i]===19?(S.tm[i]>40?0:S.tm[i]>0?1:2):FRUIT[S.o[i]]?(S.tm[i]>0?3:0):S.o[i]===83?S.tt[i]:0;// fruit trees: 3 = picked bare
-const tileEntry=i=>[i,S.o[i],hpKey(i),S.g[i],tmKey(i)];
+const tileEntry=i=>{const l=lvOf(i),e=[i,S.o[i],hpKey(i),S.g[i],tmKey(i)];if(l)e.push(l);return e};// (the level is only sent when there is one)
 function netResetSent(){const s=NET.sent={o:S.o.slice(),g:S.g.slice(),hp:new Int32Array(W*H),tm:new Int8Array(W*H)};for(let i=0;i<W*H;i++){s.hp[i]=hpKey(i);s.tm[i]=tmKey(i)}}
 function tileDiff(){const s=NET.sent,d=[];for(let i=0;i<W*H;i++){const o=S.o[i];
   if(o!==s.o[i]||S.g[i]!==s.g[i]){s.o[i]=o;s.g[i]=S.g[i];s.hp[i]=hpKey(i);s.tm[i]=tmKey(i);d.push(tileEntry(i));continue}
@@ -5404,6 +5726,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
     else if(k==='place'){const i=a[1]|0,pc=a[2]|0;if(i>=0&&i<W*H&&pc>=0&&pc<BUILDS.length){S.piece=pc;placeAt(i)}}
     else if(k==='remove'){const i=a[1]|0;if(isBuilt(i)&&near(i,7))removeAt(i)}
     else if(k==='craft'){const L=document.createElement('div');renderCraft(L,document.createElement('div'));const b=L.querySelector('button[data-k="'+key(a[1])+'"]');if(b&&!b.disabled)b.onclick()}
+    else if(k==='tend'){const i=a[1]|0;if(i>=0&&i<W*H&&near(i,7)&&['fix','all','up'].includes(a[2]))doTend(i,a[2])}
     else if(k==='abil')useAbility();
     else if(k==='summon')summonGuard(a[1]|0);
     else if(k==='dash')doDash(S.player,a[1],a[2]);
@@ -5420,7 +5743,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
   })}
 
 // ----- client: apply what the host sends -----
-function applyTiles(d){if(!d)return;for(const [i,o,hp,g,tm] of d){S.o[i]=o;if(S.g[i]!==g){S.g[i]=g;_gch.delete(S)}if(hp)S.hp[i]=hp;if(o===19)S.tm[i]=tm===0?60:tm===1?20:0;else if(FRUIT[o])S.tm[i]=tm===3?30:0;else if(o===83)S.tt[i]=tm}
+function applyTiles(d){if(!d)return;for(const [i,o,hp,g,tm,lv] of d){S.o[i]=o;S.lv[i]=lv?o*4+lv:0;if(S.g[i]!==g){S.g[i]=g;_gch.delete(S)}if(hp)S.hp[i]=hp;if(o===19)S.tm[i]=tm===0?60:tm===1?20:0;else if(FRUIT[o])S.tm[i]=tm===3?30:0;else if(o===83)S.tt[i]=tm}
   S.mmDirty=true;S.lightsDirty=true}
 function applyFx(list){for(const e of list){const k=e[0];if(k==='board'){S.board=e[1];continue}if(k==='kf'){feed(String(e[1]),+e[2]);continue}
   if(k==='s')sfx(e[1],e[2],e[3]);else if(k==='p')puff(e[1],e[2],e[3],e[4],e[5],e[6],e[7],e[8]);else if(k==='t')ftext(e[1],e[2],e[3],e[4]);
@@ -5433,7 +5756,7 @@ function applySnap(s){
   S.phase=S.time<.55?'day':S.time<.6?'dusk':S.time<.93?'night':'dawn';
   if(s.r){S.res=s.r;if(!$('craft').hidden)renderCraft();if(!$('house').hidden)renderHouse()}
   if(s.bp){S.bp=s.bp;renderHotbar()}
-  if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,armor:s.me.armor||0,elem:s.me.elem||{},armorElem:s.me.armorElem||null,raft:s.me.raft,rod:s.me.rod,up:s.me.up});if(!$('house').hidden)renderHouse();
+  if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,armor:s.me.armor||0,elem:s.me.elem||{},armorElem:s.me.armorElem||null,raft:s.me.raft,rod:s.me.rod,up:s.me.up,q:s.me.q});if(!$('house').hidden)renderHouse();
     if(!v.owned[v.weapon])v.weapon=0;NET.sentWpn=-1;renderHotbar();if(!$('craft').hidden)renderCraft()}
   if(s.PV)pvUnpack(s.PV);
   if(s.SH){S.shipsC=s.SH.map(e=>({id:e[0],dock:e[1],x:e[2],y:e[3],a:e[4],n:e[5],state:SHIP_STATES[e[6]]}));const sh=JSON.stringify(s.SH.map(e=>[e[0],e[1],e[5],e[6]]));if(dockOpen>=0&&sh!==NET.lastSH)renderDock();NET.lastSH=sh}
@@ -5594,7 +5917,7 @@ setInterval(()=>{if(NET.host&&started&&document.hidden&&S){const t=performance.n
 // ---------- loop ----------
 function frame(t){
   const dt=Math.max(0,Math.min(.05,(t-last)/1000||0));last=t;// (closing a menu resets the clock; the next frame can start a hair earlier, so never step backwards)
-  if(S&&started){if(!paused){now+=dt;if(NET.client)clientUpdate(dt);else update(dt)}render();updateHud(dt);updateMusic();autoQuality(dt)}// MP: clients don't simulate
+  if(S&&started){if(!paused){now+=dt;if(NET.client)clientUpdate(dt);else update(dt);if(!NET.on&&(saveT-=dt)<=0&&!saveBusy)saveGame()}render();updateHud(dt);updateMusic();autoQuality(dt)}// MP: clients don't simulate
   requestAnimationFrame(frame);
 }
 // if the game keeps running slowly (under ~40 frames a second for 3 seconds), draw at a lower resolution; at the lowest, drop the extra glow too
@@ -5620,6 +5943,7 @@ addEventListener('keydown',e=>{
   if(allyOpen){if(k==='escape'||k==='l')closeAlly();return}
   if(hornOpen){if(k==='escape'||k==='h')closeHorn();else if(/^[1-4]$/.test(k))blowHorn(['follow','attack','defend','regroup'][+k-1]);return}
   if(ordersOpen>=0){if(k==='escape'||k==='e')closeOrders();return}
+  if(fixOpen>=0){if(k==='escape'||k==='e')closeFix();return}
   if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(potOpen>=0)closePot();else if(forgeOpen>=0)closeForge();else if(smeltOpen>=0)closeSmelt();else if(!$('pauseMenu').hidden)closePause();else if(S.build)toggleBuild();else openPause();return}
   if(!$('pauseMenu').hidden)return;
   if(forgeOpen>=0)return;
@@ -5637,7 +5961,7 @@ addEventListener('keydown',e=>{
   else if(k==='m')openMap();
   else if(k==='k'){muted=!muted;toast(muted?'Sound and music off':'Sound and music on',1.5)}
   else if(k==='n'){musicOn=!musicOn;toast(musicOn?'Music on':'Music off',1.5)}
-  else if(k==='q'&&S.build)selectPiece((S.piece+1)%BUILDS.length);
+  else if(k==='q'&&S.build)openBuildTab(BUILD_TABS[(BUILD_TABS.indexOf(buildTab())+1)%BUILD_TABS.length]);
   else if(k==='q')useDash();
   else if(k==='t')plantTree();
   else if(k==='h')openHorn();
@@ -5649,15 +5973,21 @@ addEventListener('keydown',e=>{
   else if(k==='r')useRaft();
   else if(k==='g')useRod();
   else if(k==='f')eat();
-  else if(/^[0-9]$/.test(k)){const n=k==='0'?9:+k-1;if(S.build){if(n<BUILDS.length)selectPiece(n)}else useBarSlot(n)}
+  else if(/^[0-9]$/.test(k)){const n=k==='0'?9:+k-1;if(S.build){const L=buildTab().list;if(n<L.length)selectPiece(L[n])}else useBarSlot(n)}
 });
 mm.addEventListener('click',()=>{if($('pauseMenu').hidden)openMap()});$('bigMap').addEventListener('click',closeMap);
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>{keys.clear();ptr.down=false;ptr.block=false;touchAtk=false;touchBlock=false});
 function setPtr(e){ptr.x=e.clientX;ptr.y=e.clientY}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+// iPad and iPhone: no pinch or double-tap zoom while playing. The game itself listens to pointer events, which still arrive
+for(const t of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+// the on-screen keyboard can leave the page pushed up after it closes
+document.addEventListener('focusout',()=>setTimeout(()=>{if(isTouch&&!/INPUT/.test(document.activeElement.tagName))scrollTo(0,0)},60));
+for(const el of [cv,$('stick'),$('tAtk'),$('tBlock')])for(const t of ['touchstart','touchend'])el.addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 cv.addEventListener('wheel',e=>{if(!S||paused||!started)return;e.preventDefault();
-  if(S.build){selectPiece((S.piece+(e.deltaY>0?1:BUILDS.length-1))%BUILDS.length);return}
+  if(S.build){stepPiece(e.deltaY>0?1:-1);return}
   const o=S.owned.map((v,i)=>v?i:-1).filter(i=>i>=0);if(o.length<2)return;S.weapon=o[(o.indexOf(S.weapon)+(e.deltaY>0?1:o.length-1))%o.length];renderHotbar()},{passive:false});// the wheel picks the build piece, or cycles your weapons
 cv.addEventListener('pointerdown',e=>{
   ensureAudio();ptr.type=e.pointerType;setPtr(e);if(!S||S.over||paused)return;
@@ -5673,6 +6003,7 @@ cv.addEventListener('pointerdown',e=>{
   if(!S.build&&i>=0&&S.o[i]===52){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<5*T)openPot(i);else toast('Walk closer to the pot to cook.',1.5);return}
   if(!S.build&&i>=0){const hi0=HOMES[S.o[i]]?i:(i+W<W*H&&HOMES[S.o[i+W]]?i+W:-1),hi=hi0>=0&&isBotTile(hi0)?-1:hi0;
     if(hi>=0){const hx=(hi%W)*T+16,hy=(hi/W|0)*T+16;if(Math.hypot(hx-S.player.x,hy-S.player.y)<7*T)openHouse(hi);else toast('Walk closer to the house to open it.',1.5);return}}
+  if(!S.build){const j=tendAt(i),q=S.player;if(j>=0){const c=tileXY(j);if(Math.hypot(c.x-q.x,c.y-q.y)<4.5*T&&!S.mons.some(m=>!m.dead&&!m.ally&&layerOf(m)===layerOf(q)&&Math.hypot(m.x-q.x,m.y-q.y)<8*T)){openFix(j);return}}}
   if(S.build)placeAt(i);
   ptr.down=true;ptr.tap=!S.build;ptr.id=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}
 });
@@ -5697,18 +6028,19 @@ tBlock.addEventListener('pointerdown',e=>{ensureAudio();e.preventDefault();touch
 tBlock.addEventListener('pointerup',()=>touchBlock=false);tBlock.addEventListener('pointercancel',()=>touchBlock=false);
 $('tBuild').addEventListener('click',()=>{if(S&&!S.over)toggleBuild()});
 $('tCraft').addEventListener('click',()=>openCraft());
-$('tSwap').addEventListener('click',()=>{if(!S)return;if(S.build){S.piece=(S.piece+1)%BUILDS.length}else{const o=S.owned.map((v,i)=>v?i:-1).filter(i=>i>=0);S.weapon=o[(o.indexOf(S.weapon)+1)%o.length]}renderHotbar()});
+$('tSwap').addEventListener('click',()=>{if(!S)return;if(S.build){stepPiece(1);return}else{const o=S.owned.map((v,i)=>v?i:-1).filter(i=>i>=0);S.weapon=o[(o.indexOf(S.weapon)+1)%o.length]}renderHotbar()});
 $('tEat').addEventListener('click',()=>{if(S&&!paused)eat()});
 $('tRaft').addEventListener('click',()=>{if(S&&!paused)useRaft()});$('tFish').addEventListener('click',()=>{if(S&&!paused)useRod()});
 noFocus($('tRaft'));noFocus($('tFish'));
 for(const id of ['eatBtn','fuelBtn','tBuild','tCraft','tSwap','tEat','tFuel'])noFocus($(id));
 $('tFuel').addEventListener('click',()=>{if(S&&!paused)useKey()});
 $('tInv').addEventListener('click',()=>{if(S&&!paused)openInv()});noFocus($('tInv'));
-// quit to the title screen (in co-op this also leaves the game)
-function quitToMenu(){try{if(window.Net)Net.close()}catch(e){}location.href=location.pathname}
+// quit to the title screen (in co-op this also leaves the game). Solo: save first (but never get stuck on it)
+async function quitToMenu(){await Promise.race([saveGame(),new Promise(r=>setTimeout(r,4000))]);try{if(window.Net)Net.close()}catch(e){}location.href=location.pathname}
 // the in-game menu: pause (solo), resume, or quit to the title screen
 function openPause(){if(!S||!started||S.over)return;paused=!NET.on;$('pauseTitle').textContent=NET.on?'Menu':'Paused';
-  $('pauseMsg').textContent=NET.on?(NET.host?'Quitting ends the game for everyone (the host runs it).':'Quitting leaves this game. Your friends keep playing.'):'Quitting ends this island. There is no saving, so your progress will be lost.';
+  $('pauseMsg').textContent=NET.on?(NET.host?'Quitting ends the game for everyone (the host runs it).':'Quitting leaves this game. Your friends keep playing.'):'Saving...';
+  if(!NET.on)saveGame().then(ok=>{$('pauseMsg').textContent=ok?'Your island is saved. Press Continue on the title screen to come back to it.':'This browser would not save your island (a private tab, or no space left). If you quit, your progress will be lost.';});
   $('pauseMenu').hidden=false;$('pauseResume').focus()}
 function closePause(){$('pauseMenu').hidden=true;paused=false;last=performance.now()}
 $('menuBtn').addEventListener('click',openPause);noFocus($('menuBtn'));$('pauseResume').addEventListener('click',closePause);
@@ -5729,13 +6061,15 @@ $('hornClose').addEventListener('click',closeHorn);noFocus($('hornClose'));$('ho
 document.querySelectorAll('.hornBtn').forEach(b=>{noFocus(b);b.addEventListener('click',()=>blowHorn(b.dataset.o))});
 $('tHorn').addEventListener('click',()=>{if(S&&!paused)openHorn()});noFocus($('tHorn'));
 $('ordersClose').addEventListener('click',closeOrders);noFocus($('ordersClose'));$('orders').addEventListener('pointerdown',e=>{if(e.target===$('orders'))closeOrders()});
+$('fixClose').addEventListener('click',closeFix);$('fix').addEventListener('pointerdown',e=>{if(e.target===$('fix'))closeFix()});
+$('fixBody').addEventListener('click',e=>{const b=e.target.closest('[data-tend]');if(b&&fixOpen>=0){doTend(fixOpen,b.dataset.tend);fixKey='';renderFix()}});
 $('tPlant').addEventListener('click',()=>{if(S&&!paused)plantTree()});noFocus($('tPlant'));
 $('invClose').addEventListener('click',closeInv);$('potClose').addEventListener('click',closePot);$('pot').addEventListener('pointerdown',e=>{if(e.target===$('pot'))closePot()});$('inv').addEventListener('pointerdown',e=>{if(e.target===$('inv'))closeInv()});
 $('fuelBtn').addEventListener('click',e=>{e.currentTarget.blur();if(S&&!paused)useFire()});
 $('eatBtn').addEventListener('click',()=>{if(S&&!paused)eat()});
 $('res').innerHTML=RES_KEYS.map(k=>`<span class="r" title="${k}"><b class="ic ${k}"></b><span id="r_${k}">0</span></span>`).join('');
 $('foodItems').innerHTML=FOOD_KEYS.map(k=>`<span class="r" title="${RES_NAME[k]||k}"><b class="ic ${k}"></b><span id="r_${k}">0</span></span>`).join('');
-$('craftClose').addEventListener('click',closeCraft);$('houseClose').addEventListener('click',closeHouse);
+$('craftClose').addEventListener('click',closeCraft);$('craft').addEventListener('click',craftClick);$('goals').addEventListener('click',e=>{const d=e.target.closest('[data-quests]');if(d&&S){d.blur();questOpen=!questOpen;gamePref('quests',questOpen?'1':'0');S.hudT=0;return}const b=e.target.closest('[data-goal]');if(b&&S&&!S.over){b.blur();openGoal(b.dataset.goal)}});$('houseClose').addEventListener('click',closeHouse);
 $('house').addEventListener('pointerdown',e=>{if(e.target===$('house'))closeHouse()});
 $('tutSkipBtn').addEventListener('click',tutSkip);$('tutOffBtn').addEventListener('click',tutEnd);noFocus($('tutSkipBtn'));noFocus($('tutOffBtn'));
 $('tutOn').checked=tutPref();
@@ -5766,10 +6100,22 @@ $('craft').addEventListener('pointerdown',e=>{if(e.target===$('craft'))closeCraf
 
 function start(){if(NET.on){location.href=location.pathname;return}// MP: 'New island' after a co-op game goes back to the title screen
   if(GAME.type==='versus'&&GAME.bot==='pvp'){lobbyMsg('Player vs player needs friends: press Host game, share the code, and start when everyone has joined. Players split into Blue and Red teams.');return}
+  {const b=$('startBtn');if(saveMeta&&!$('title').hidden&&!b.dataset.sure){b.dataset.sure=1;const t=b.textContent;b.textContent='This replaces your saved island. Click again to start';setTimeout(()=>{delete b.dataset.sure;if(/^This replaces/.test(b.textContent))b.textContent=t},4000);return}}saveT=5;
   MODE=vsType(GAME.type)?MODES.versus:MODES[modeKey]||MODES.medium;modePref(modeKey);ensureAudio();startMusic();newGame();started=true;paused=false;$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;setHint();
   const on=$('tutOn').checked;tutPref(on);tutStart(on);
   rebuildLights();rebuildMinimap();banner('Day 1',gameIntro());last=performance.now()}
-$('startBtn').addEventListener('click',start);
+$('startBtn').addEventListener('click',start);$('contBtn').addEventListener('click',continueGame);
+const saveRead=(async()=>{try{const m=await saveStore(st=>st.get('meta'));if(m&&m.v===SAVE_V&&!started){saveMeta=m;showContinue()}}catch(e){}})();
+// Browsers can keep showing a saved old copy of the page. On the title screen (never in a game or a lobby), ask the server for
+// the newest version and reload if it is a different one. Each version is tried once per tab, so this can't loop.
+let updT=-1e9;
+async function checkUpdate(){if(started||NET.on||performance.now()-updT<30000)return;updT=performance.now();
+  try{const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;const m=/const RELEASES=\[\s*\{v:'([^']+)'/.exec(await r.text());
+    if(!m||m[1]===RELEASES[0].v||sessionStorage.getItem('upd')===m[1])return;
+    await fetch('net.js',{cache:'no-cache'});if(started||NET.on)return;sessionStorage.setItem('upd',m[1]);location.reload();return new Promise(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();else saveGame()});// leaving the tab or locking the iPad saves right away
+addEventListener('pagehide',()=>{saveGame()});
+const updated=checkUpdate();
 // MP: lobby buttons; a ?room=CODE link joins that room straight away
 {const L=RELEASES[0],VK=BETA?'ver-beta':'ver',seen=gamePref(VK)===L.v,sm=$('news').querySelector('summary');sm.textContent='Version '+L.v+': what is new';if(!seen){const b=document.createElement('i');b.textContent='NEW';sm.append(b);$('news').open=true}
   $('newsList').innerHTML=RELEASES.map(q=>`<h3>Version ${q.v} <small>${q.d}</small></h3><ul>${q.n.map(t=>`<li>${t}</li>`).join('')}</ul>`).join('');$('pauseVer').textContent='Version '+L.v;gamePref(VK,L.v);
@@ -5780,7 +6126,7 @@ $('startBtn').addEventListener('click',start);
   $('mpStart').addEventListener('click',mpStart);$('mpLeave').addEventListener('click',()=>{resetNet();lobbyMsg('')});
   $('copyLink').addEventListener('click',()=>{const v=$('roomLink').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>lobbyMsg('Link copied! Send it to your friends.'),()=>{$('roomLink').select();lobbyMsg('Press Ctrl+C to copy the link.')})});
   if(!window.Net)$('mpBox').querySelector('.mpHead small').textContent='needs the Netlify version of the game';
-  const room=new URLSearchParams(location.search).get('room');if(room){$('joinCode').value=room.toUpperCase();setTimeout(()=>joinGame(room),300)}}
+  const room=new URLSearchParams(location.search).get('room');if(room){$('joinCode').value=room.toUpperCase();Promise.race([updated,new Promise(r=>setTimeout(r,3000))]).then(()=>setTimeout(()=>{if(!started&&!NET.on)joinGame(room)},300))}}
 $('againBtn').addEventListener('click',start);
 
 // idle world behind the title screen

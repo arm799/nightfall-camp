@@ -458,7 +458,7 @@ Note: anything in `net.js` is visible to players, so use TURN credentials meant 
 ## Known limitations
 
 - **No host migration:** if the host closes the game, it ends for everyone ("Host left the game").
-- **No saving:** refreshing the host's page ends the game.
+- **Saving:** solo games save by themselves (Continue on the title screen). Online games do not: refreshing the host's page ends the game.
 - **Keep the host's window visible.** Browsers throttle hidden tabs, which slows the whole game down.
 - **Small delay for clients:** clients feel the host's ping on hits, building and crafting. Other players are drawn about 0.1 s in the past so movement looks smooth.
 - **Public PeerJS server:** the free PeerJS cloud server used to find each other can sometimes be busy or slow.

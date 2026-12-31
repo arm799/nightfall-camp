@@ -535,12 +535,7 @@ const $=id=>document.getElementById(id);
 // The beta is this same file inside the beta/ folder. It spots that from its own address, so making a beta live is a plain copy.
 const BETA=/\/beta\//.test(location.pathname);
 const RELEASES=[
-  {v:'2.6 beta 6',d:'Dec 31, 2026',n:['Solo games now save by themselves. Press Continue on the title screen to go back to your island','Click or tap a wall, door, spikes or tower to repair it, or upgrade it to Level 2 and 3 with your extra ore','Boss Nights: every 5th night a Titan attacks, with quake lines, boulders and a stone shell. Beat it for a Titan Heart: you hit 10% harder for good','Daily quests: three goals every day with prizes, plus a bonus for doing all three','Pets: feed a wild wolf raw meat, or a wild fox berries or fish. It follows you and fights for you','Fixed: biome guardians dropped no shards, gold or crystal when beaten']},
-  {v:'2.6 beta 5',d:'Dec 31, 2026',n:['iPad and iPhone: tapping, double tapping, pinching or typing your name no longer zooms the page in','iPad: the build menu sits at the bottom, between the stick and the Attack button, so it no longer covers your character','iPad: messages no longer cover the clock','iPad with a keyboard or trackpad: the touch buttons always show']},
-  {v:'2.6 beta 4',d:'Dec 30, 2026',n:['iPad: buildings no longer stick out of the side of the build menu','Phones held sideways: the build menu fits on the screen, between the stick and the Attack button']},
-  {v:'2.6 beta 3',d:'Dec 30, 2026',n:['The game now updates itself: the title screen checks for a new version and loads it, so you no longer get stuck on an old one']},
-  {v:'2.6 beta 2',d:'Dec 30, 2026',n:['Crafting: the tabs are now down the left side, with smaller groups so you scroll much less','Building: the build menu has side tabs too: Camp, Walls, Towers, People and Supplies','The build menu shows the name of each building, and what the picked one costs next to what you have','In build mode, Q opens the next tab, and 1 to 9, 0 and the wheel pick inside it','Phones: the build menu no longer covers your character, and craft rows are short until you tap one']},
-  {v:'2.6 beta 1',d:'Dec 30, 2026',n:['Crafting has tabs: Tools, Weapons, Armor, Rafts & fishing, Charms & camp, and Buildings','A Can make tab shows only what you have the materials for','Every cost shows what you have and what you need, like iron 5/8','How to get it: the steps for each thing you are missing, like which pickaxe to make or what to smelt','Pin up to 3 things and see what you still need while you play']},
+  {v:'2.6',d:'Dec 31, 2026',n:['Solo games save by themselves. Press Continue on the title screen to go back to your island','More stone and coal: a grey rock gives 12 stone (was 4), a coal rock 32 (was 20)','Less iron and gold: an iron rock gives 18 (was 30), a gold rock 12 (was 18). A little less ruby and crystal','Click or tap a wall, door, spikes or tower to repair it, or upgrade it to Level 2 and 3 with ore','Boss Nights: every 5th night a Titan attacks. Beat it for a Titan Heart: you hit 10% harder for good','Daily quests: three goals every day with prizes, plus a bonus for doing all three','Pets: feed a wild wolf raw meat, or a wild fox berries or fish. It follows you and fights for you','Crafting: side tabs, a Can make tab, what you have and need for every cost, how to get what is missing, and up to 3 pinned goals','Building: the build menu has side tabs, building names and costs. Q opens the next tab','iPad and iPhone: tapping and typing no longer zoom the page in, and the build menu fits every screen','The title screen loads new versions by itself','Fixed: biome guardians dropped no shards, gold or crystal when beaten']},
   {v:'2.5',d:'Dec 30, 2026',n:['Three new PvP games. The host picks one under Versus, Players','Capture the Flag: steal the enemy flag and carry it home, first to 3','King of the Hill: a point for every second you hold the Hill, first to 100','Deathmatch: first team to 10 player kills (15 with 3 or 4 players)','Both PvP teams now start on the same island, so nobody has to cross water','Fixed: a guest who lost a PvP match saw the wrong end screen','Phones: the map panel no longer covers the left panel']},
   {v:'2.4',d:'Dec 28, 2026',n:['New, clearer lettering that is bigger and easier to read','More from every ore: a coal rock gives 20 (was 12), iron 30 (was 18), gold 18 (was 6), crystal 5 (was 2), ruby and opal about double','The version number and these release notes']},
   {v:'2.3',d:'Dec 28, 2026',n:['Mini Campfire: place it anywhere and build in its light','Full-screen map: press M or tap the minimap','Sound on or off is now K']},
@@ -794,7 +789,7 @@ const LAIR_HP=400, LAIR_R=8;
 // iron, gold and ruby come out of the rock raw: smelt them at a Smelter (1 coal each) to make usable bars and gems
 const ORE={20:{k:'coal'},21:{k:'ironore'},22:{k:'goldore'},39:{k:'rubyore'},55:{k:'opal'}};
 // how much one hit on an ore gives (n = the damage done to the rock). Gems are rarer.
-const ORE_MULT={coal:5,ironore:5,goldore:3,rubyore:.5,opal:.5},CRYSTAL_N=5,oreN=(k,n)=>Math.max(1,Math.round(n*(ORE_MULT[k]||1)));
+const ORE_MULT={stone:3,coal:8,ironore:3,goldore:2,rubyore:.4,opal:.5},CRYSTAL_N=4,oreN=(k,n)=>Math.max(1,Math.round(n*(ORE_MULT[k]||1)));
 const SMELT={ironore:'iron',goldore:'gold',rubyore:'ruby'};
 // ---------- biomes ----------
 // S.bio[i] = which biome a surface tile is in (0 = sea / cave). The main island: a calm Meadow around camp, ringed by
@@ -3567,7 +3562,7 @@ function updateVillagers(dt){
     else if(v.role==='miner'){
       if(v.tgt<0||!(PICK_REQ[S.o[v.tgt]]<=v.tier)){v.tgt=vFind(v,i=>PICK_REQ[S.o[i]]&&PICK_REQ[S.o[i]]<=v.tier,24);v.t=.6;if(v.tgt<0){if(carried(v))v.mode='deposit';else vWander(v,dt);continue}}
       vWorkAt(v,dt,1.9,c=>{const i=v.tgt,ob=S.o[i];if(!PICK_REQ[ob])return;const pow=TOOL_POW[v.tier],amt=Math.min(pow,S.hp[i]);S.hp[i]-=pow;S.tileHit={i,t:.2};
-        if(ob===2)addCarry(v,'stone',amt);else if(ORE[ob])addCarry(v,ORE[ob].k,oreN(ORE[ob].k,amt));
+        if(ob===2)addCarry(v,'stone',oreN('stone',amt));else if(ORE[ob])addCarry(v,ORE[ob].k,oreN(ORE[ob].k,amt));
         puff(c.x,c.y,'#9ea3ab',4,70,180,3,.35);sfx('mine',c.x,c.y);
         if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;if(SHARD_OF[ob]&&Math.random()<SHARD_CHANCE)addCarry(v,SHARD_OF[ob]+'shard',1);if(ob===3){addCarry(v,'crystal',CRYSTAL_N);S.lightsDirty=true}if(ob===2)S.regrow.push({i,ob:2,t:260});v.tgt=-1}
         if(carried(v)>=10)v.mode='deposit'})}
@@ -4726,7 +4721,7 @@ function harvest(i){
   const power=TOOL_POW[have],amt=Math.min(power,S.hp[i]);S.hp[i]-=power;
   const col=tr?'#6b4428':ob===2?'#9ea3ab':ORE[ob]?RES_COL[ORE[ob].k]:'#86dcff';puff(x,y,col,5,80,200,3,.4);if(tr)puff(x,y-8,'#3f8a44',3,60,150,3,.5);sfx(tr?'chop':'mine');
   if(SMELT[(ORE[ob]||{}).k]&&!S.notified.smelt){S.notified.smelt=1;toast('Raw '+RES_NAME[ORE[ob].k]+'! Ore has to be smelted before you can use it. Build a Smelter (build mode) and smelt it with coal as fuel.',6)}
-  if(tr)drop(x,y,'wood',Math.ceil(amt*tr.wood));else if(ob===2)drop(x,y,'stone',amt);else if(ORE[ob])drop(x,y,ORE[ob].k,oreN(ORE[ob].k,amt));
+  if(tr)drop(x,y,'wood',Math.ceil(amt*tr.wood));else if(ob===2)drop(x,y,'stone',oreN('stone',amt));else if(ORE[ob])drop(x,y,ORE[ob].k,oreN(ORE[ob].k,amt));
   if(S.hp[i]<=0){S.o[i]=0;S.mmDirty=true;
     if(SHARD_OF[ob]&&Math.random()<SHARD_CHANCE){const el=SHARD_OF[ob],E=ELEMS[el];drop(x,y,el+'shard',1);puff(x,y-8,E.col,14,90,-40,3,.7);ftext(x,y-34,E.name+' Shard!',E.col);sfx('craft');
       if(!S.notified.shard){S.notified.shard=1;toast('You found a '+E.name+' Shard! Ore sometimes drops shards. Build a Forge and put the shard into a weapon to give it an ability move (V).',6)}}
