@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Nightfall Camp</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"></head><body><title>Nightfall Camp</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Silkscreen:wght@400;700&display=swap">
@@ -12,7 +12,8 @@
 }
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--night);color:var(--text);font-family:var(--body);font-weight:600;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+*{touch-action:manipulation}html{touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}canvas{touch-action:none}
+body{margin:0;-webkit-touch-callout:none;background:var(--night);color:var(--text);font-family:var(--body);font-weight:600;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 .panel{background:var(--panel);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--ink),0 6px 0 rgba(0,0,0,.35)}
 #stats{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);width:236px;padding:10px 12px;display:grid;gap:8px;box-sizing:border-box}
@@ -86,7 +87,7 @@ body.invopen #hotbar{z-index:60}
 #mpBox{margin-top:14px;padding-top:12px;border-top:1px solid var(--edge);display:grid;gap:8px}
 .mpHead{font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:.02em;color:var(--ember)}.mpHead small{font-family:var(--body);color:var(--muted);letter-spacing:0;margin-left:6px}
 .mpRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.mpRow label,.mpRow>span{font-size:14px;color:var(--muted)}.mpOr{color:var(--muted);font-size:14px}
-#mpBox input{font:inherit;font-size:15px;background:rgba(255,255,255,.07);border:1px solid var(--edge);color:var(--text);border-radius:6px;padding:6px 8px;min-width:0}
+#mpBox input{font:inherit;font-size:16px;-webkit-user-select:text;user-select:text;background:rgba(255,255,255,.07);border:1px solid var(--edge);color:var(--text);border-radius:6px;padding:6px 8px;min-width:0}
 #mpName{width:150px}#joinCode{width:92px;text-transform:uppercase;letter-spacing:.15em}#roomLink{flex:1 1 200px}
 #lobbyCode{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.2em;color:#ffe9a3}
 #lobbyList{list-style:none;margin:0;padding:0;display:grid;gap:4px}#lobbyList li{display:flex;align-items:center;gap:8px;font-size:15px}
@@ -242,7 +243,9 @@ body.touch #bossbar:not([hidden])~#goals{display:none}
 .slot .nm{font-size:12px;line-height:1.05;font-weight:700}.slot.locked .nm{color:#8b93a5}.slot.poor .nm{color:#ff9d94}.slot.locked.poor .nm{color:#8b93a5}
 .binfo{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;font-size:14px;min-height:22px;flex:1;min-width:0}#hotbar.build .slot.locked canvas{opacity:.5}.binfo .costs{gap:2px 10px}.binfo .costs b{font-size:inherit}.binfo em{font-style:normal;color:var(--muted)}
 body.touch #hotbar.build{width:min(600px,calc(100vw - 24px));max-width:none;padding:5px;gap:5px;bottom:auto}body.touch #hotbar.build .mode{display:none}body.touch .bgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
-@media (max-height:500px){body.touch.building #hotbar.build{left:160px;width:min(470px,calc(100vw - 290px))}body.touch.building #hotbar.build .slot{height:42px;grid-template-rows:1fr}body.touch.building .slot .nm{display:none}body.touch.building .btabs .ctab{padding:4px 6px;font-size:12px}body.touch.building .binfo{font-size:13px}}
+@media (min-width:641px){body.touch.building #hotbar.build{left:160px;right:130px;margin-inline:auto;width:min(600px,calc(100vw - 290px))}}
+@media (min-width:641px) and (max-width:900px) and (min-height:501px){body.touch #toast{left:calc(50vw + 34px);max-width:calc(100vw - 480px)}}
+@media (max-height:500px){body.touch.building #hotbar.build{width:min(470px,calc(100vw - 290px))}body.touch.building #hotbar.build .slot{height:42px;grid-template-rows:1fr}body.touch.building .slot .nm{display:none}body.touch.building .btabs .ctab{padding:4px 6px;font-size:12px}body.touch.building .binfo{font-size:13px}}
 @media (max-width:640px){
   #craft{padding:8px}#craft .card{height:calc(100% - 8px);max-height:none;padding:10px;gap:8px}#craftRes{display:none}
   .craftBody{grid-template-columns:96px minmax(0,1fr);gap:8px}.ctab{font-size:13px;padding:8px 5px}.ctab i{padding:0 4px}#craft .note{font-size:13px;padding:6px 8px}#craftList{gap:6px}
@@ -521,6 +524,7 @@ const $=id=>document.getElementById(id);
 // The beta is this same file inside the beta/ folder. It spots that from its own address, so making a beta live is a plain copy.
 const BETA=/\/beta\//.test(location.pathname);
 const RELEASES=[
+  {v:'2.6 beta 5',d:'Dec 31, 2026',n:['iPad and iPhone: tapping, double tapping, pinching or typing your name no longer zooms the page in','iPad: the build menu sits at the bottom, between the stick and the Attack button, so it no longer covers your character','iPad: messages no longer cover the clock','iPad with a keyboard or trackpad: the touch buttons always show']},
   {v:'2.6 beta 4',d:'Dec 30, 2026',n:['iPad: buildings no longer stick out of the side of the build menu','Phones held sideways: the build menu fits on the screen, between the stick and the Attack button']},
   {v:'2.6 beta 3',d:'Dec 30, 2026',n:['The game now updates itself: the title screen checks for a new version and loads it, so you no longer get stuck on an old one']},
   {v:'2.6 beta 2',d:'Dec 30, 2026',n:['Crafting: the tabs are now down the left side, with smaller groups so you scroll much less','Building: the build menu has side tabs too: Camp, Walls, Towers, People and Supplies','The build menu shows the name of each building, and what the picked one costs next to what you have','In build mode, Q opens the next tab, and 1 to 9, 0 and the wheel pick inside it','Phones: the build menu no longer covers your character, and craft rows are short until you tap one']},
@@ -536,7 +540,8 @@ const T=32, DAY_LEN=170;let W=300, H=300;// Versus uses a much bigger map (setMa
 // each new day (and night) lasts a bit longer than the last: day 1 = 170 s, growing 12% a day, up to 2.5x
 const dayLen=()=>DAY_LEN*Math.min(2.5,1+.12*(S.day-1));
 const TAU=Math.PI*2;
-const isTouch=matchMedia('(pointer: coarse)').matches;
+// an iPad says it is a Mac, and with a trackpad or mouse its main pointer is not a finger: tell it by its touch points
+const isTouch=matchMedia('(pointer: coarse)').matches||/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 if(isTouch){document.body.classList.add('touch');$('touch').hidden=false;
   $('ctrlList').innerHTML='<kbd>Stick</kbd><span>Move</span><kbd>Attack</kbd><span>Hits the nearest monster, or what you face</span><kbd>Tap world</kbd><span>Attack toward that spot</span><kbd>Block</kbd><span>Hold to block with your shield</span><kbd>Raft</kbd><span>Get on or off your raft at the shore</span><kbd>Fish</kbd><span>Cast from your raft, tap again on !</span><kbd>Build</kbd><span>Tap to place, tap a building to remove</span><kbd>Craft</kbd><span>Make weapons and charms</span><kbd>Eat</kbd><span>Eat food. Stand by a fire to cook meat</span><kbd>Fuel</kbd><span>Add wood to your campfire. Lots of wood levels it up and grows the area you can build in. If it dies, night never ends</span>';}
 mmBase.width=W; mmBase.height=H;
@@ -2474,8 +2479,8 @@ function renderHotbar(){
   updateHotbarAfford();
   $('tBuild').classList.toggle('on',S.build);
 }
-// small touch screens: the build panel takes the place of the small buttons and gets its own Done button
-function setBuilding(){document.body.classList.toggle('building',!!S.build&&isTouch&&(innerWidth<=640||innerHeight<=500))}
+// touch screens: the build panel takes the place of the small buttons and gets its own Done button
+function setBuilding(){document.body.classList.toggle('building',!!S.build&&isTouch)}
 function updateHotbarAfford(){if(!S.build)return;for(const el of $('hotbar').querySelectorAll('.slot'))el.classList.toggle('poor',!hasCost(BUILDS[el.dataset.i].cost));const f=$('hotbar').querySelector('.binfo'),h=buildInfo();if(f&&f._h!==h){f._h=h;f.innerHTML=h}}
 // ---- the hotbar: your crafted weapons plus any food you drag onto it; drag slots to reorder ----
 const BAR_MAX=10;
@@ -5382,7 +5387,7 @@ function updateHud(dt){
   $('skyMark').style.left=(S.time*100)+'%';
   for(const k of RES_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&k!=='wood'&&k!=='stone'}// rarer materials show up once you have some
   {const st=$('stats').getBoundingClientRect();// keep the panels from overlapping as the stats panel grows
-    if(isTouch){setBuilding();const ts=$('tsmall').getBoundingClientRect();$('hotbar').style.top=Math.round(document.body.classList.contains('building')?(innerHeight<=500?innerHeight-8:ts.bottom)-$('hotbar').offsetHeight:S.build?Math.min(st.bottom+10,ts.top-$('hotbar').offsetHeight-8):st.bottom+22)+'px';$('tutor').style.bottom=Math.round(innerHeight-(document.body.classList.contains('building')?$('hotbar').getBoundingClientRect().top:ts.top)+8)+'px'}
+    if(isTouch){setBuilding();const ts=$('tsmall').getBoundingClientRect();$('hotbar').style.top=Math.round(document.body.classList.contains('building')?(innerWidth>640?innerHeight-8:ts.bottom)-$('hotbar').offsetHeight:S.build?Math.min(st.bottom+10,ts.top-$('hotbar').offsetHeight-8):st.bottom+22)+'px';$('tutor').style.bottom=Math.round(innerHeight-(document.body.classList.contains('building')?$('hotbar').getBoundingClientRect().top:ts.top)+8)+'px'}
     else $('tutor').style.top=Math.round(st.bottom+10)+'px'}
   for(const k of FOOD_KEYS){const el=$('r_'+k);el.textContent=S.res[k];el.parentNode.hidden=S.res[k]<=0&&!['berries','meat','cooked'].includes(k)}// only show the foods you have
   {const L=layerOf(me());if(L!==S.mmLayer){S.mmLayer=L;S.mmDirty=true;S.mmT=0}}// the map switches to the cave you are in
@@ -5772,6 +5777,12 @@ addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>{keys.clear();ptr.down=false;ptr.block=false;touchAtk=false;touchBlock=false});
 function setPtr(e){ptr.x=e.clientX;ptr.y=e.clientY}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+// iPad and iPhone: no pinch or double-tap zoom while playing. The game itself listens to pointer events, which still arrive
+for(const t of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+// the on-screen keyboard can leave the page pushed up after it closes
+document.addEventListener('focusout',()=>setTimeout(()=>{if(isTouch&&!/INPUT/.test(document.activeElement.tagName))scrollTo(0,0)},60));
+for(const el of [cv,$('stick'),$('tAtk'),$('tBlock')])for(const t of ['touchstart','touchend'])el.addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 cv.addEventListener('wheel',e=>{if(!S||paused||!started)return;e.preventDefault();
   if(S.build){stepPiece(e.deltaY>0?1:-1);return}
   const o=S.owned.map((v,i)=>v?i:-1).filter(i=>i>=0);if(o.length<2)return;S.weapon=o[(o.indexOf(S.weapon)+(e.deltaY>0?1:o.length-1))%o.length];renderHotbar()},{passive:false});// the wheel picks the build piece, or cycles your weapons
