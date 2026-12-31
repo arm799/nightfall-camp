@@ -218,7 +218,7 @@ Pick one on the title screen.
 
 | Mode | What it is |
 |---|---|
-| Survival | The normal game: survive the nights, beat the guardians and free the island. Choose Easy, Medium or Hard |
+| Survival | The normal game: survive the nights, beat the guardians and free the island. Big waves march on your camp every night. Choose Easy, Medium or Hard |
 | Peaceful | No monsters at all: no night waves, no cave or biome monsters, no lair guards or night bosses. Guardians still wait at their altars, and only fight if you summon them, so you can still win |
 | Versus | Fight a bot on the same island (Easy, Medium, Hard or Death), or other players online (Players: Blue team vs Red team) |
 | Collective | 50 bot clans on a huge island, everyone against everyone. Make alliances, break them, and be the last campfire standing |

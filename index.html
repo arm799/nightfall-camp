@@ -535,6 +535,7 @@ const $=id=>document.getElementById(id);
 // The beta is this same file inside the beta/ folder. It spots that from its own address, so making a beta live is a plain copy.
 const BETA=/\/beta\//.test(location.pathname);
 const RELEASES=[
+  {v:'2.7',d:'Dec 31, 2026',n:['Survival nights are bigger: almost twice as many monsters (night 1 gets half as many again)','More than half of them now march straight on your camp, even when you are away from it. Build walls and towers!']},
   {v:'2.6',d:'Dec 31, 2026',n:['Solo games save by themselves. Press Continue on the title screen to go back to your island','More stone and coal: a grey rock gives 12 stone (was 4), a coal rock 32 (was 20)','Less iron and gold: an iron rock gives 18 (was 30), a gold rock 12 (was 18). A little less ruby and crystal','Click or tap a wall, door, spikes or tower to repair it, or upgrade it to Level 2 and 3 with ore','Boss Nights: every 5th night a Titan attacks. Beat it for a Titan Heart: you hit 10% harder for good','Daily quests: three goals every day with prizes, plus a bonus for doing all three','Pets: feed a wild wolf raw meat, or a wild fox berries or fish. It follows you and fights for you','Crafting: side tabs, a Can make tab, what you have and need for every cost, how to get what is missing, and up to 3 pinned goals','Building: the build menu has side tabs, building names and costs. Q opens the next tab','iPad and iPhone: tapping and typing no longer zoom the page in, and the build menu fits every screen','The title screen loads new versions by itself','Fixed: biome guardians dropped no shards, gold or crystal when beaten']},
   {v:'2.5',d:'Dec 30, 2026',n:['Three new PvP games. The host picks one under Versus, Players','Capture the Flag: steal the enemy flag and carry it home, first to 3','King of the Hill: a point for every second you hold the Hill, first to 100','Deathmatch: first team to 10 player kills (15 with 3 or 4 players)','Both PvP teams now start on the same island, so nobody has to cross water','Fixed: a guest who lost a PvP match saw the wrong end screen','Phones: the map panel no longer covers the left panel']},
   {v:'2.4',d:'Dec 28, 2026',n:['New, clearer lettering that is bigger and easier to read','More from every ore: a coal rock gives 20 (was 12), iron 30 (was 18), gold 18 (was 6), crystal 5 (was 2), ruby and opal about double','The version number and these release notes']},
@@ -4786,15 +4787,17 @@ function pickType(b,prefer){// b: the biome to spawn in; its own monsters show u
   const d=S.day,o=[['zombie',10]];if(d>=2)o.push(['bat',3+d]);if(d>=2)o.push(['wrecker',2+d*.5]);if(d>=3)o.push(['skeleton',2+d]);if(d>=4)o.push(['brute',.6+d*.25]);
   let tot=0;for(const x of o)tot+=x[1];let r=Math.random()*tot;for(const x of o){r-=x[1];if(r<=0)return x[0]}return 'zombie';
 }
+// Survival: bigger nights, and more than half of the monsters march on your camp, wherever you are
+const nightMore=()=>S.game!=='survival'?1:S.day===1?1.5:1.9,CAMP_SHARE=.6;
 function spawnMonster(type){
   const up=alive().filter(q=>!layerOf(q));if(!up.length)return;// night monsters only come for players on the surface
-  const p=up[Math.random()*up.length|0];type=type||pickType(bioAt(p.x,p.y));// MP: spawn around a random living player
-  for(let k=0;k<40;k++){const a=Math.random()*TAU,d=rand(12,17)*T,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
-    const tx=x/T|0,ty=y/T|0;if(solidAt(tx,ty))continue;
+  const p=up[Math.random()*up.length|0];const camp=S.game==='survival'&&Math.random()<CAMP_SHARE,at=camp?fireXY():p;type=type||pickType(bioAt(at.x,at.y));// MP: spawn around a random living player
+  for(let k=0;k<40;k++){const a=Math.random()*TAU,d=camp?Math.max(13*T,campR()+3*T)+rand(0,6)*T:rand(12,17)*T,x=at.x+Math.cos(a)*d,y=at.y+Math.sin(a)*d;
+    const tx=x/T|0,ty=y/T|0;if(solidAt(tx,ty))continue;if(camp&&plist().some(q=>!q.dead&&Math.hypot(q.x-x,q.y-y)<9*T))continue;// never right on top of someone
     let lit=false;for(const L of S.lights)if(L.fire&&Math.hypot(L.x-x,L.y-y)<L.safe){lit=true;break}if(lit)continue;
     const D=MT[type],e=makeMonster(type,tx*T+16,ty*T+16);
-    if(hitTile(e.x,e.y,e.r)!==-1&&!D.fly)continue;S.mons.push(e);
-    if(D.pack)for(let j=1;j<D.pack;j++){const f=makeMonster(type,e.x+rand(-28,28),e.y+rand(-28,28));if(hitTile(f.x,f.y,f.r)===-1)S.mons.push(f)}// pack hunters come in groups
+    if(hitTile(e.x,e.y,e.r)!==-1&&!D.fly)continue;e.camp=camp;S.mons.push(e);
+    if(D.pack)for(let j=1;j<D.pack;j++){const f=makeMonster(type,e.x+rand(-28,28),e.y+rand(-28,28));f.camp=camp;if(hitTile(f.x,f.y,f.r)===-1)S.mons.push(f)}// pack hunters come in groups
     if(D.bio&&!S.notified['mob_'+type]){S.notified['mob_'+type]=1;toast('A '+D.name+' appeared! '+MOB_TIP[type],4)}
     if(type==='wrecker'&&!S.notified.wrecker){S.notified.wrecker=1;toast('Wreckers are coming! They go for your buildings, not you. Hit one and it turns on you.',4.5)}
     return;
@@ -5008,6 +5011,7 @@ function updateMonsters(dt){
     let tg=nearestPlayer(m.x,m.y);
     if(!tg){if(m.cave){m.lonely=(m.lonely||0)+dt;if(m.lonely>20){m.dead=true;continue}tg={x:m.x+Math.cos(m.seed)*60,y:m.y+Math.sin(m.seed)*60,r:8,dead:true}}
       else{const f=fireXY();tg={x:f.x,y:f.y+40,r:16,dead:true}}}else m.lonely=0;
+    if(m.camp&&!tg.dead&&Math.hypot(tg.x-m.x,tg.y-m.y)>9*T){const f=fireXY();tg={x:f.x,y:f.y+40,r:16,dead:true}}// marching on the camp, until someone gets close
     {let bd=tg.dead?1e9:Math.hypot(tg.x-m.x,tg.y-m.y);for(const v of S.vill){if(v.inside||v.dead||v.perch)continue;const dv=Math.hypot(v.x-m.x,v.y-m.y);if(dv<bd&&dv<8*T){bd=dv;tg=v}}}
     const dx=tg.x-m.x,dy=tg.y-m.y,d=Math.hypot(dx,dy)||1;let tx=dx/d,ty=dy/d;m.face=dx>0?1:-1;
     // lair guards stay home unless you come close
@@ -5258,8 +5262,8 @@ function update(dt){
       if(hitTile(m.x,m.y,m.r)!==-1)continue;S.mons.push(m);puff(m.x,m.y-6,'#7a3fa0',8,60,0,3,.5);break}}
   if(S.game!=='peaceful')updateEnemyBases(dt);
   updateBot(dt);updateShips(dt);
-  if(isNight()&&!S.over&&S.game!=='peaceful'){S.spawnT-=dt;const f=diff(),cap=f.cap+(S.eternal?6:0);
-    if(S.spawnT<=0&&S.mons.filter(m=>m.lair===undefined&&!m.cave&&anyPlayerNear(m.x,m.y,30*T)).length<cap*(NET.on?1+.35*(alive().length-1):1)){/* MP: a little more for each extra player */S.spawnT=f.every*rand(.8,1.2);
+  if(isNight()&&!S.over&&S.game!=='peaceful'){S.spawnT-=dt;const f=diff(),more=nightMore(),cap=Math.max(f.cap,Math.min(110,Math.round(f.cap*more)))+(S.eternal?6:0);
+    if(S.spawnT<=0&&S.mons.filter(m=>m.lair===undefined&&!m.cave&&(m.camp||anyPlayerNear(m.x,m.y,30*T))).length<cap*(NET.on?1+.35*(alive().length-1):1)){/* MP: a little more for each extra player */S.spawnT=f.every/more*rand(.8,1.2);
       for(let k=0;k<f.pack;k++)spawnMonster();if(S.day>=5&&S.day%5===0&&Math.random()<.15)spawnMonster('brute')}}
   if(S.bossT>0&&isNight()&&!S.over&&S.game!=='peaceful'){S.bossT-=dt;if(S.bossT<=0)spawnBoss()}
   if(S.titanT>0&&isNight()&&!S.over&&S.game!=='peaceful'){S.titanT-=dt;if(S.titanT<=0)spawnTitan()}
