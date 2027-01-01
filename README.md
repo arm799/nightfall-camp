@@ -305,6 +305,13 @@ The War Banner has these orders too, plus Guard this banner.
 
 In the Versus bot row, pick **Players**, then **Host game** and share the room code (2 to 4 players). Players split into two teams in join order: the **Blue** team keeps the main campfire, and the **Red** team gets its own campfire far across the island.
 
+**In the beta (3.0 beta 1):** a Teams box shows under the PvP games.
+
+- Move yourself, friends and bots between Blue and Red, up to 4 a side. Friends can switch their own side in the lobby, and new friends join the smaller team.
+- **+ Add bot** puts a bot player on a team. Tap its level to change it: Easy, Medium or Hard.
+- **Play with these teams** starts a game with just you and the bots, no internet needed. PvP games are not saved.
+- Bots follow the same rules as players. Their gear gets better with time, and they do half damage to campfires. They don't build or train villagers.
+
 - Each campfire has 2000 health and a team flag. Adding wood next to your own campfire repairs it.
 - You can only build in your own team's light: your camp, or around your team's Mini Campfires. Your buildings, villagers and towers belong to your team.
 - Sword and arrow hits, soldiers, knights, archers and towers (arrow, ruby and ballista) all fight the other team's players and villagers. Player hits on other players do half damage.
