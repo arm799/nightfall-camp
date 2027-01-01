@@ -38,6 +38,27 @@ window.NFC_CONFIG = {
   const Net = { peer: null, conns: {}, hostConn: null, isHost: false, code: '', myId: '' };
   Net.available = () => typeof window.Peer === 'function';
 
+  // PeerJS refuses any message over about 16 KB, and a big world is far larger than that. So a long message goes out in
+  // pieces ({t:'~', n: how many, d: text}), which arrive in order and are put back together on the other side.
+  const PIECE = 5000, MAX_PIECES = 2000, enc = new TextEncoder();
+  function sendOn(conn, msg) {
+    const s = JSON.stringify(msg);
+    if (s.length <= PIECE || enc.encode(s).length < 15000) { conn.send(msg); return; }
+    const n = Math.ceil(s.length / PIECE);
+    for (let k = 0; k < n; k++) conn.send({ t: '~', n, k, d: s.slice(k * PIECE, (k + 1) * PIECE) });
+  }
+  // returns the whole message, or null while pieces are still missing
+  function unpack(conn, d) {
+    if (!d || d.t !== '~') return d;
+    if (d.k === 0) conn._pieces = [];
+    const P = conn._pieces;
+    if (!P || P.length !== d.k || !(d.n <= MAX_PIECES)) { conn._pieces = null; return null; }
+    P.push(String(d.d));
+    if (P.length < d.n) return null;
+    conn._pieces = null;
+    try { return JSON.parse(P.join('')); } catch (_) { return null; }
+  }
+
   // Host a room. h = { onOpen(code, myId), onJoin(id, metadata), onLeave(id), onMsg(id, msg), onError(err) }
   Net.host = function (h, tries = 0) {
     const code = makeCode();
@@ -50,7 +71,7 @@ window.NFC_CONFIG = {
         Net.conns[conn.peer] = conn;
         h.onJoin && h.onJoin(conn.peer, conn.metadata || {});
       });
-      conn.on('data', d => { if (Net.conns[conn.peer]) h.onMsg && h.onMsg(conn.peer, d); });
+      conn.on('data', d => { if (!Net.conns[conn.peer]) return; d = unpack(conn, d); if (d) h.onMsg && h.onMsg(conn.peer, d); });
       const gone = () => { if (Net.conns[conn.peer]) { delete Net.conns[conn.peer]; h.onLeave && h.onLeave(conn.peer); } };
       conn.on('close', gone);
       conn.on('error', e => { console.warn('[net] connection error', e); gone(); });
@@ -77,16 +98,16 @@ window.NFC_CONFIG = {
       Net.hostConn = conn;
       const timer = setTimeout(() => { if (!opened) { h.onError && h.onError({ type: 'timeout' }); } }, 15000);
       conn.on('open', () => { opened = true; clearTimeout(timer); h.onOpen && h.onOpen(id); });
-      conn.on('data', d => h.onMsg && h.onMsg(d));
+      conn.on('data', d => { d = unpack(conn, d); if (d) h.onMsg && h.onMsg(d); });
       conn.on('close', () => { if (opened) h.onClose && h.onClose(); });
       conn.on('error', e => { console.warn('[net] connection error', e); if (opened) h.onClose && h.onClose(); });
     });
     peer.on('error', e => { if (!opened) h.onError && h.onError(e); else console.warn('[net] peer error', e); });
   };
 
-  Net.send = (id, msg) => { const c = Net.conns[id]; if (c && c.open) c.send(msg); };
+  Net.send = (id, msg) => { const c = Net.conns[id]; if (c && c.open) sendOn(c, msg); };
   Net.broadcast = (msg, except) => { for (const id in Net.conns) if (id !== except) Net.send(id, msg); };
-  Net.toHost = msg => { const c = Net.hostConn; if (c && c.open) c.send(msg); };
+  Net.toHost = msg => { const c = Net.hostConn; if (c && c.open) sendOn(c, msg); };
   Net.close = () => {
     try { if (Net.peer && !Net.peer.destroyed) Net.peer.destroy(); } catch (_) {}
     Net.peer = null; Net.conns = {}; Net.hostConn = null; Net.isHost = false;

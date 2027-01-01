@@ -127,9 +127,9 @@ Beat a guardian and its biome is **freed**: its monsters are no tougher than the
 | Ballista | Fires huge bolts that pierce several monsters, from 12 tiles away |
 | Flame Turret | Blasts monsters near it with a ring of fire and sets them burning |
 | Frost Tower | Chills monsters within 5 tiles so they move at half speed |
-| Sawmill | Makes 3 wood every 25 seconds |
-| Quarry | Makes 3 stone (sometimes coal) every 30 seconds |
-| Mine | Digs up 3 coal and 2 iron ore every 28 seconds |
+| Sawmill | Makes 8 wood every 25 seconds. Open it and press Claim |
+| Quarry | Makes 10 stone (sometimes 3 coal) every 30 seconds. Open it and press Claim |
+| Mine | Digs up 8 coal and 3 iron ore every 28 seconds. Open it and press Claim |
 | Mage Tower | Home for 2 mages (see Villagers) |
 | Storm Tower | Zaps a monster with lightning that jumps to 3 more nearby |
 | Mortar | Lobs burning shells at groups up to 13 tiles away. Can't hit anything closer than 3 tiles |
@@ -144,7 +144,7 @@ Villagers find their way around walls, lakes and forests instead of getting stuc
 
 | Building | Who lives there | What they do |
 |---|---|---|
-| House (fits 2) | Logger, Farmer, Miner | Chop trees and feed the campfire, pick berries, mine stone and ore |
+| House (fits 2) | Logger, Farmer, Miner | Chop trees and feed the campfire, pick berries, mine stone and ore. What they collect waits in the house until you claim it |
 | Barracks (fits 4) | Soldier | Sleeps by day, fights next to you at night. Grabs a free tame horse nearby and rides it: faster, and hits 50% harder |
 | Watch Tower (fits 2) | Archer | Sleeps by day, shoots monsters from the top of the tower at night. If a tame horse is free nearby, rides out with you instead (faster, 50% more damage) |
 | Barracks (fits 4) | Spearman | Long reach: the spear also hits a second monster behind the first |
@@ -347,7 +347,7 @@ Build a **Mini Campfire** (10 wood, 6 stone, unlocked from the start) anywhere y
 | War Banner | Click it to give your fighters orders: **Follow me**, **Guard this banner** (day and night), or **Attack the enemy camp** (Versus) |
 | Training Yard | Houses 3 knights (unlock at a Builder's Bench) |
 | Well | Heals anyone standing next to it, and puts out burning trees within 8 tiles |
-| Windmill | Makes 2 bread every 35 seconds (unlock at a Builder's Bench). Bread fills 30 food |
+| Windmill | Makes 5 bread every 35 seconds; open it and press Claim (unlock at a Builder's Bench). Bread fills 30 food |
 
 ## Weather and events
 
