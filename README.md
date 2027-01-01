@@ -303,9 +303,9 @@ Craft a **War Horn** at a Crafting Table (6 wood, 6 bones, 2 iron). Press **H** 
 The War Banner has these orders too, plus Guard this banner.
 ### Player vs player
 
-In the Versus bot row, pick **Players**, then **Host game** and share the room code (2 to 4 players). Players split into two teams in join order: the **Blue** team keeps the main campfire, and the **Red** team gets its own campfire far across the island.
+In the Versus bot row, pick **Players**. Play on your own with bots, or press **Host game** and share the room code (up to 4 people, plus bots). There are two teams: the **Blue** team keeps the main campfire, and the **Red** team gets its own campfire far across the island.
 
-**In the beta (3.0 beta 1):** a Teams box shows under the PvP games.
+**Choosing teams:** a Teams box shows under the PvP games.
 
 - Move yourself, friends and bots between Blue and Red, up to 4 a side. Friends can switch their own side in the lobby, and new friends join the smaller team.
 - **+ Add bot** puts a bot player on a team. Tap its level to change it: Easy, Medium or Hard.
