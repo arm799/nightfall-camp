@@ -537,6 +537,7 @@ const $=id=>document.getElementById(id);
 // The beta is this same file inside the beta/ folder. It spots that from its own address, so making a beta live is a plain copy.
 const BETA=/\/beta\//.test(location.pathname);
 const RELEASES=[
+  {v:'2.9',d:'Jan 1, 2027',n:['Fixed: in team games you could take apart the other team\'s buildings and send their villagers away','Fixed: online, an open hut window did not update for the host. It now shows new items and villagers right away','Fixed: online, you could still move a villager into a hut that had just been smashed. The window now closes','Fixed: online, a menu left open could cover the victory or game over screen','Fixed: pressing Esc or C on the victory or guardian screen opened a second menu on top, and the game kept running behind it']},
   {v:'2.8',d:'Jan 1, 2027',n:['Claim: huts and supply buildings keep what was made there. Open one and press Claim, or stand next to it and press X (Use). A yellow tag shows how much is inside','Supply buildings make much more: Sawmill 8 wood (was 3), Quarry 10 stone (was 3), Mine 8 coal and 3 raw iron (was 3 and 2), Windmill 5 bread (was 2), Berry Patch 6 berries (was 3)','Your walls and doors have twice the health','Collective works online: host a game and up to 3 friends join your camp against the 50 clans','Fixed: friends were dropped when they joined a game with a big world']},
   {v:'2.7',d:'Dec 31, 2026',n:['Survival nights are bigger: almost twice as many monsters (night 1 gets half as many again)','More than half of them now march straight on your camp, even when you are away from it. Build walls and towers!']},
   {v:'2.6',d:'Dec 31, 2026',n:['Solo games save by themselves. Press Continue on the title screen to go back to your island','More stone and coal: a grey rock gives 12 stone (was 4), a coal rock 32 (was 20)','Less iron and gold: an iron rock gives 18 (was 30), a gold rock 12 (was 18). A little less ruby and crystal','Click or tap a wall, door, spikes or tower to repair it, or upgrade it to Level 2 and 3 with ore','Boss Nights: every 5th night a Titan attacks. Beat it for a Titan Heart: you hit 10% harder for good','Daily quests: three goals every day with prizes, plus a bonus for doing all three','Pets: feed a wild wolf raw meat, or a wild fox berries or fish. It follows you and fights for you','Crafting: side tabs, a Can make tab, what you have and need for every cost, how to get what is missing, and up to 3 pinned goals','Building: the build menu has side tabs, building names and costs. Q opens the next tab','iPad and iPhone: tapping and typing no longer zoom the page in, and the build menu fits every screen','The title screen loads new versions by itself','Fixed: biome guardians dropped no shards, gold or crystal when beaten']},
@@ -1329,6 +1330,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return Math.abs(d)};
 const isBuilt=i=>i>=0&&!!BY_OB[S.o[i]];
+const foeTeamTile=i=>!!(S.pvp&&!NET.client&&S.tt&&S.tt[i]&&S.tt[i]-1!==teamOf(S.player));// PvP: the other team built this (a guest asks the host, who knows)
 function solidAt(tx,ty,pl){if(tx<0||ty<0||tx>=W||ty>=H)return true;const i=ty*W+tx;if(pl===true&&S.player.raft)return S.g[i]!==0;if(S.g[i]===0||S.g[i]===6)return true;const b=S.o[i];
   if(b===15)return !pl;return b===1||b===2||b===3||b===6||b===7||b===10||b===11||b===14||(b>=16&&b<=18)||(b>=20&&b!==24&&b!==43&&b!==44&&b!==53&&b!==54&&b!==67&&b!==77)}
 function hitTile(x,y,r,pl){
@@ -3288,7 +3290,7 @@ function freeBiome(b,m){
   if(n>=tot&&!S.won)setTimeout(()=>winGame(),2500)}
 // every biome freed: you beat the game! (you can keep playing)
 function winGame(){if(!S||S.won)return;S.won=true;endBoard();netFx(['win']);showWin()}
-function showWin(){if(!S)return;S.won=true;
+function showWin(){if(!S)return;closeMenus();S.won=true;
   $('winStats').innerHTML=`<span><b>${S.day}</b>days</span><span><b>${S.board?S.board.k:S.kills}</b>monsters slain</span><span><b>${freedCount()}/${(S.guards||[]).length}</b>biomes freed</span><span><b>${Math.round(S.exCount/S.land*100)}%</b>island explored</span>`;
   const vw=S.vs&&S.vsWon;$('winTitle').textContent=vw?'Victory!':'You beat Nightfall Camp!';
   $('winText').textContent=vw&&S.coll?'You are the last one standing! All '+COLL_N+' clans have fallen and the whole island is yours.':vw&&S.pvp?pvWinText(1-S.pvpLoser)+' Your team wins!':vw?'You burned the '+BOTS[S.vs].name+' bot\'s campfire to the ground. Its army is broken and the island is yours.':'Every guardian has fallen and the whole island is free. The sun shines on every biome.';
@@ -3387,9 +3389,9 @@ function roleOffer0(role){
   if(role==='naturalist')return {tier:1,cost:{wood:6,berries:4},gear:'Seed bag and trowel'};
   return {tier:1,cost:{wood:8,berries:4},gear:'Rope and bucket'};
 }
-let houseOpen=-1;const GATHER={logger:1,farmer:1,miner:1,breeder:1};
+let houseOpen=-1,houseSig='';const GATHER={logger:1,farmer:1,miner:1,breeder:1};
 const housed=i=>S.vill.filter(v=>v.home===i&&!v.dead);
-function openHouse(i){if(!S||S.over)return;houseOpen=i;paused=!NET.on;// MP
+function openHouse(i){if(!S||S.over)return;if(foeTeamTile(i)){toast('That belongs to the other team.',2);sfx('deny');return}houseOpen=i;houseSig='';paused=!NET.on;// MP
   $('house').hidden=false;renderHouse();$('houseClose').focus()}
 function closeHouse(){houseOpen=-1;paused=false;$('house').hidden=true;last=performance.now()}
 function villStatus(v){if(v.onShip)return 'Sailing on a ship.';if(v.board)return 'Walking to the Dock to board a ship.';if(v.raidOn&&enemyBots().length)return 'Raiding an enemy camp from the sea.';if(v.holdAt)return 'Holding the beach where the ship landed.';if(FIGHTERS[v.role]&&vsAttack(v))return 'Marching on the enemy camp.';{const o=ordOf(vTeam(v));if(FIGHTERS[v.role]&&(o==='defend'||o==='regroup'))return o==='defend'?'Defending the campfire.':'Regrouping where the horn blew.';if((MELEE[v.role]||SUPPORT[v.role])&&o==='guard')return 'Guarding the War Banner.'}if(v.inside)return v.role==='soldier'||v.role==='knight'||v.role==='archer'?'Sleeping until night.':'Resting inside.';if(v.mode==='deposit')return 'Bringing back what they gathered.';
@@ -3399,6 +3401,9 @@ function villStatus(v){if(v.onShip)return 'Sailing on a ship.';if(v.board)return
 // a little tag over a building that has something to claim: what it mostly holds, and how many things in all
 function drawClaim(c,x,y,s,n){let top='',m=0;for(const k in s)if(s[k]>m){m=s[k];top=k}c.save();c.font='800 11px Nunito, system-ui, sans-serif';c.textAlign='left';c.textBaseline='middle';const t=String(n),w=c.measureText(t).width+22;
   c.fillStyle='#05060a';c.fillRect(x-w/2-2,y-10,w+4,20);c.fillRect(x-3,y+9,6,5);c.fillStyle='#ffd34a';c.fillRect(x-w/2,y-8,w,16);c.fillStyle='#05060a';c.fillRect(x-w/2+3,y-5,10,10);c.fillStyle=RES_COL[top]||'#fff';c.fillRect(x-w/2+4,y-4,8,8);c.fillStyle='#1a1408';c.fillText(t,x-w/2+17,y+1);c.restore()}
+// online the world keeps going while the window is open: redraw it when something in it changed (never under a finger), close it if the building is gone
+function houseTick(){if(houseOpen<0||$('house').hidden)return;const i=houseOpen;if(!canStore(i)){closeHouse();toast('That building is gone.',2);return}
+  if(!NET.on||$('houseList').querySelector('button:active'))return;const sig=JSON.stringify([housed(i).map(v=>[eid(v),Math.ceil(v.hp),v.inside?1:0,Math.ceil(v.food/10)]),S.store[i]||0,me().inv.res]);if(sig!==houseSig){houseSig=sig;renderHouse()}}
 function renderHouse(L0,i0){// MP: L0/i0 let the host run a client's house click off-screen
   const i=i0!==undefined?i0:houseOpen;if(i<0)return;if(!L0&&S.player!==me())return;const L=L0||$('houseList'),mem=housed(i),MK=MAKES[S.o[i]],HM=MK?{name:BY_OB[S.o[i]].name,cap:0,roles:[]}:HOMES[S.o[i]]||HOMES[42];L.innerHTML='';
   if(!L0)$('houseTitle').textContent=HM.name;
@@ -3419,9 +3424,9 @@ function renderHouse(L0,i0){// MP: L0/i0 let the host run a client's house click
       row.innerHTML=`<span></span><div class="meta"><b>${R.name}</b><small>${R.desc} ${of.need?of.need:'You give them: '+of.gear+'.'}</small>${of.cost?`<div class="costs">${costHTML(of.cost)}</div>`:''}</div>`;
       row.firstChild.appendChild(villIcon(role));
       const b=document.createElement('button');b.className='btn sm';b.textContent='Move in';const can=!of.need&&hasCost(of.cost);b.disabled=!can;
-      b.dataset.k='hire:'+role;b.onclick=()=>{if(!can||housed(i).length>=HM.cap)return;pay(of.cost);addVillager(role,i,of);sfx('craft');toast(R.name+' moved in!',2.5);renderHouse()};
+      b.dataset.k='hire:'+role;b.onclick=()=>{if(!can||!HOMES[S.o[i]]||housed(i).length>=HM.cap)return;pay(of.cost);addVillager(role,i,of);sfx('craft');toast(R.name+' moved in!',2.5);renderHouse()};
       row.appendChild(b);L.appendChild(row)}}
-  if(NET.client&&!L0)L.querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.onclick=()=>{if(!b.disabled){netAct(['house',i,k]);b.disabled=true}}});// MP
+  if(NET.client&&!L0)L.querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.onclick=()=>{if(!b.disabled){netAct(['house',i,k]);b.disabled=true;setTimeout(()=>{houseSig=''},700)}}});// MP
 }
 function doorOf(h){const x=(h%W)*T+16,y=(h/W|0)*T+16;return {x,y:y+T}}
 // MP: the hiring player owns the villager (eats from / delivers to their pack); solo: always you
@@ -4800,7 +4805,7 @@ function placeAt(i){
 }
 function removeAt(i){if(isBotTile(i)&&isBuilt(i)){toast('That belongs to a bot. Smash it instead!',2);sfx('deny');return}
   if(NET.client){if(isBuilt(i))netAct(['remove',i]);return}// MP
-  if(!isBuilt(i))return;if(storeSum(i)){const got=giveStore(i);toast('You took what was inside: '+got.join(', ').replace(/\+/g,'')+'.',3)}const b=BUILDS.find(b=>b.ob===S.o[i]);const ratio=S.hp[i]/maxHpAt(i);
+  if(!isBuilt(i))return;if(foeTeamTile(i)){toast('The other team built that. You cannot take it apart.',2);sfx('deny');return}if(storeSum(i)){const got=giveStore(i);toast('You took what was inside: '+got.join(', ').replace(/\+/g,'')+'.',3)}const b=BUILDS.find(b=>b.ob===S.o[i]);const ratio=S.hp[i]/maxHpAt(i);
   for(const c of [b.cost].concat((UP_COST[b.ob]||[]).slice(0,lvOf(i))))for(const k in c)S.res[k]+=Math.floor(c[k]*.5*ratio+.5);
   S.o[i]=0;S.mmDirty=true;S.lightsDirty=true;sfx('break');puff((i%W)*T+16,(i/W|0)*T+16,'#c9b38a',8,80,200,3,.5);
 }
@@ -5138,7 +5143,7 @@ function readLocalInput(p,dt){
   else I.aim=p.aim;
   I.atk=(ptr.down||ptr.tap||keys.has(' ')||touchAtk)?1:0;
   I.place=S.build&&(ptr.down||ptr.tap)?tileAtWorld(wx,wy):-1;
-  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen||potOpen>=0||forgeOpen>=0||smeltOpen>=0||fixOpen>=0||!$('pauseMenu').hidden);
+  p.inMenu=NET.on&&(!$('craft').hidden||!$('house').hidden||invOpen||potOpen>=0||forgeOpen>=0||smeltOpen>=0||fixOpen>=0||dockOpen>=0||allyOpen||hornOpen||ordersOpen>=0||!$('summon').hidden||!$('win').hidden||!$('pauseMenu').hidden);
   if(!S.over&&dt>0)ptr.tap=false;
 }
 // MP: what used to be the player part of update(), now run once per player (S.player = that player)
@@ -5634,7 +5639,7 @@ function updateHud(dt){
   if(potOpen>=0&&NET.on){S.potT=(S.potT||0)-.1;if(S.potT<=0){S.potT=.8;renderPot()}}
   if(forgeOpen>=0&&NET.on){S.forgeT=(S.forgeT||0)-.1;if(S.forgeT<=0){S.forgeT=.8;renderForge()}}
   if(smeltOpen>=0&&NET.on){S.smeltT=(S.smeltT||0)-.1;if(S.smeltT<=0){S.smeltT=.6;renderSmelt()}}
-  if(fixOpen>=0)renderFix();
+  if(fixOpen>=0)renderFix();houseTick();
   if(invOpen&&NET.on){S.invT=(S.invT||0)-.1;if(S.invT<=0){S.invT=.6;renderInv()}}
   $('foodFill').style.width=p.food+'%';$('foodTxt').textContent=p.food<=0?'Starving!':'Food '+Math.ceil(p.food);
   {const g=S.ghg||0,gf=$('ghgFill');gf.style.width=g+'%';gf.style.setProperty('--gw',(g>0?100/g*100:100)+'%');$('ghgTxt').textContent='Greenhouse gas '+Math.round(g)+'%';$('ghgBar').classList.toggle('hi',g>=80);
@@ -5669,7 +5674,10 @@ function updateHud(dt){
   if(mapOpen)drawBigMap();else drawMinimap();
 }
 
+function closeMenus(){if(!$('craft').hidden)closeCraft();if(!$('house').hidden)closeHouse();if(invOpen)closeInv();if(potOpen>=0)closePot();if(forgeOpen>=0)closeForge();if(smeltOpen>=0)closeSmelt();if(dockOpen>=0)closeDock();
+  if(allyOpen)closeAlly();if(hornOpen)closeHorn();if(ordersOpen>=0)closeOrders();if(fixOpen>=0)closeFix();if(!$('summon').hidden)closeSummon();if(!$('pauseMenu').hidden)closePause();if(mapOpen)closeMap();if(S.build)toggleBuild()}
 function gameOver(){
+  closeMenus();
   S.over=true;endBoard();if(!NET.on&&started)dropSave();// MP: the host's snapshot carries 'over', so every player sees this screen
   setTimeout(()=>{$('overTitle').textContent=S.vsLost?(S.pvp&&pvScored()?'The '+TEAM_NAMES[1-S.pvpLoser]+' team wins':'Your campfire was destroyed'):'You fell on '+(isNight()?'night ':'day ')+S.day;
     $('overStats').innerHTML=`<span><b>${S.day-1}</b>nights survived</span><span><b>${S.board?S.board.k:S.kills}</b>monsters slain</span><span><b>${Math.round(S.exCount/S.land*100)}%</b>island explored</span><span><b>${S.owned.filter(Boolean).length}/${WEAPONS.length}</b>weapons</span>`;
@@ -5771,7 +5779,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
     else if(k==='armab')useArmorAbility();
     else if(k==='forge'){const i=a[1]|0;if(S.o[i]!==58||!near(i,6))return;forgeWeapon(i,a[2]|0,key(a[3]))}
     else if(k==='pot'){const i=a[1]|0;if(S.o[i]!==52||!near(i,6))return;cookPot(i,(Array.isArray(a[2])?a[2]:[]).slice(0,4).map(String))}
-    else if(k==='house'){const i=a[1]|0;if(!canStore(i)||!near(i,8))return;const L=document.createElement('div');renderHouse(L,i);const b=L.querySelector('button[data-k="'+key(a[2])+'"]');if(b&&!b.disabled)b.onclick()}
+    else if(k==='house'){const i=a[1]|0;if(!canStore(i)||foeTeamTile(i)||!near(i,8))return;const L=document.createElement('div');renderHouse(L,i);const b=L.querySelector('button[data-k="'+key(a[2])+'"]');if(b&&!b.disabled)b.onclick()}
   })}
 
 // ----- client: apply what the host sends -----
@@ -5786,10 +5794,10 @@ function applySnap(s){
   s.rt=performance.now();const w=s.w;
   S.time=w[0];S.day=w[1];S.fuel=w[2];if(S.fireLv!==w[3]){S.fireLv=w[3];S.lightsDirty=true}S.fireXp=w[4];S.eternal=!!w[5];S.kills=w[7];S.ghg=w[9]||0;S.disK=w[10]?DIS_KEYS[w[10]-1]:null;S.disLeft=w[11]||0;S.botI=w[12]===undefined?-1:w[12];S.campHp=w[13]||0;S.raidLeft=w[14]||0;S.botGear=w[21]||0;S.botWorkers=w[22]||0;S.rainC=!!w[23];S.fogC=!!w[24];S.meteorC=!!w[25];if(!S.pvp)S.vsLost=!!w[15];if(S.pvp){S.orderT=[ORDERS[w[16]]||'follow',ORDERS[w[20]]||'follow'];S.teamHp=[w[18]||0,w[19]||0]}else if(w[16]>=0)S.order=ORDERS[w[16]];S.botWave=w[17]||0;S.marks=(s.K||[]).map(k=>({x:k[0],y:k[1],r:k[2],t:k[3],max:k[4],col:k[5]}));
   S.phase=S.time<.55?'day':S.time<.6?'dusk':S.time<.93?'night':'dawn';
-  if(s.r){S.res=s.r;if(!$('craft').hidden)renderCraft();if(!$('house').hidden)renderHouse()}
+  if(s.r){S.res=s.r;if(!$('craft').hidden)renderCraft()}
   if(s.bp){S.bp=s.bp;renderHotbar()}
-  if(s.C){S.store=s.C;if(!$('house').hidden)renderHouse()}
-  if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,armor:s.me.armor||0,elem:s.me.elem||{},armorElem:s.me.armorElem||null,raft:s.me.raft,rod:s.me.rod,up:s.me.up,q:s.me.q});if(!$('house').hidden)renderHouse();
+  if(s.C){S.store=s.C}
+  if(s.me){const v=me().inv;Object.assign(v,{res:s.me.res,starters:s.me.starters,owned:s.me.owned,tools:s.me.tools,shield:s.me.shield,armor:s.me.armor||0,elem:s.me.elem||{},armorElem:s.me.armorElem||null,raft:s.me.raft,rod:s.me.rod,up:s.me.up,q:s.me.q});
     if(!v.owned[v.weapon])v.weapon=0;NET.sentWpn=-1;renderHotbar();if(!$('craft').hidden)renderCraft()}
   if(s.PV)pvUnpack(s.PV);
   if(s.SH){S.shipsC=s.SH.map(e=>({id:e[0],dock:e[1],x:e[2],y:e[3],a:e[4],n:e[5],state:SHIP_STATES[e[6]]}));const sh=JSON.stringify(s.SH.map(e=>[e[0],e[1],e[5],e[6]]));if(dockOpen>=0&&sh!==NET.lastSH)renderDock();NET.lastSH=sh}
@@ -5847,8 +5855,7 @@ function clientUpdate(dt){
   if(I.place>=0)placeAt(I.place);
   NET.inT-=dt;if(NET.inT<=0){NET.inT=.05;Net.toHost({t:'in',mx:r2(I.mx),my:r2(I.my),aim:r2(I.aim),atk:NET.atkLatch||I.atk,blk:I.blk,menu:p.inMenu?1:0});NET.atkLatch=0}
   interpEnts(dt);
-  // refresh an open house window when its villagers change
-  if(houseOpen>=0&&!$('house').hidden){const sig=housed(houseOpen).map(v=>v._id+':'+Math.ceil(v.hp)+':'+(v.inside?1:0)).join(',');if(sig!==NET.houseSig){NET.houseSig=sig;renderHouse()}}
+
   for(const l of S.lairs)l.alive=S.o[l.i]===23;
   for(const q of S.parts){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=q.g*dt;q.vx*=.96}S.parts=S.parts.filter(q=>q.t>0);
   for(const t of S.texts){t.t-=dt*1.2;t.y-=dt*28}S.texts=S.texts.filter(t=>t.t>0);
@@ -5977,11 +5984,12 @@ addEventListener('keydown',e=>{
   if(hornOpen){if(k==='escape'||k==='h')closeHorn();else if(/^[1-4]$/.test(k))blowHorn(['follow','attack','defend','regroup'][+k-1]);return}
   if(ordersOpen>=0){if(k==='escape'||k==='e')closeOrders();return}
   if(fixOpen>=0){if(k==='escape'||k==='e')closeFix();return}
+  if(!$('win').hidden){if(k==='escape')$('winKeep').click();return}
+  if(!$('summon').hidden){if(k==='escape'||k==='e')closeSummon();return}
   if(k==='escape'){if(!$('craft').hidden)closeCraft();else if(!$('house').hidden)closeHouse();else if(invOpen)closeInv();else if(potOpen>=0)closePot();else if(forgeOpen>=0)closeForge();else if(smeltOpen>=0)closeSmelt();else if(!$('pauseMenu').hidden)closePause();else if(S.build)toggleBuild();else openPause();return}
   if(!$('pauseMenu').hidden)return;
   if(forgeOpen>=0)return;
   if(smeltOpen>=0){if(k==='escape'||k==='e')closeSmelt();return}
-  if(!$('summon').hidden){if(k==='escape'||k==='e')closeSummon();return}
   if(invOpen){if(k==='e'||k==='i'||k==='tab'){e.preventDefault();closeInv()}return}
   if(potOpen>=0){if(k==='e'){closePot();openInv()}return}
   if(!$('craft').hidden){if(k==='c')closeCraft();return}
