@@ -343,6 +343,14 @@ The win and lose screens show a scoreboard with a row for each player. Tap a pla
 - Players who leave stay on the list, marked "left".
 - The host counts everything and sends every player the same scoreboard.
 
+## Paths (beta, 3.1 beta 1)
+
+Pick **Path** in the Camp tab of the build menu and drag to draw one. Each piece costs 1 stone, and it can go anywhere outside (not in caves), even far from your light.
+
+- It clears trees, rocks, ore, bushes and puddles in its way, and you get nothing from them. Chests, caves, altars and buildings stay.
+- Nothing grows on a path, and you can put buildings on top.
+- Right-click a piece in build mode to take it away. On a touch screen, tap it while Path is picked.
+
 ## Mini Campfire
 
 Build a **Mini Campfire** (10 wood, 6 stone, unlocked from the start) anywhere you can stand, even across the island or inside a cave. It lights a circle of 5 tiles around it, and you can put any building in that light. It also cooks meat and keeps monsters from appearing close by. Enemies can smash it; buildings around it stay, but you can't add more until you place a new one. It can't go within 16 tiles of a bot's camp or the other team's campfire, and nobody can build on the Hill in PvP.
