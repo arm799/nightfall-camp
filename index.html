@@ -544,6 +544,7 @@ const $=id=>document.getElementById(id);
 // The beta is this same file inside the beta/ folder. It spots that from its own address, so making a beta live is a plain copy.
 const BETA=/\/beta\//.test(location.pathname);
 const RELEASES=[
+  {v:'3.1',d:'Jan 2, 2027',n:['New: paths! Open Build, pick Path in the Camp tab and drag to draw one. Each piece costs 1 stone','A path smashes trees, rocks, ore and bushes in its way (you do not get anything from them). Chests, caves and altars stay','Nothing grows on a path: no trees, bushes, rocks or puddles','You can build on top of paths, and make a path under buildings you already have','Paths can go anywhere outside, even far from your camp light. Remove one with right-click, or tap it on a touch screen while Path is picked']},
   {v:'3.0',d:'Jan 1, 2027',n:['Choose the teams in PvP: pick Versus, then Players. Move yourself, your friends and bots between Blue and Red','Add bots to either team, up to 4 players a side. Tap Easy, Medium or Hard to change how good each bot is','Bots play like people: they steal flags, hold the Hill, hunt you down, grab supply crates and burn your campfire','Play PvP on your own against bots, with no friends and no internet needed','Fixed: the Red team now heals next to its own campfire']},
   {v:'2.9',d:'Jan 1, 2027',n:['Fixed: in team games you could take apart the other team\'s buildings and send their villagers away','Fixed: online, an open hut window did not update for the host. It now shows new items and villagers right away','Fixed: online, you could still move a villager into a hut that had just been smashed. The window now closes','Fixed: online, a menu left open could cover the victory or game over screen','Fixed: pressing Esc or C on the victory or guardian screen opened a second menu on top, and the game kept running behind it']},
   {v:'2.8',d:'Jan 1, 2027',n:['Claim: huts and supply buildings keep what was made there. Open one and press Claim, or stand next to it and press X (Use). A yellow tag shows how much is inside','Supply buildings make much more: Sawmill 8 wood (was 3), Quarry 10 stone (was 3), Mine 8 coal and 3 raw iron (was 3 and 2), Windmill 5 bread (was 2), Berry Patch 6 berries (was 3)','Your walls and doors have twice the health','Collective works online: host a game and up to 3 friends join your camp against the 50 clans','Fixed: friends were dropped when they joined a game with a big world']},
@@ -621,6 +622,7 @@ const BUILDS=[
   {ob:81,name:'Storm Tower',cost:{stone:12,iron:8,crystal:2},hp:260,solid:1,bp:{iron:8,crystal:3}},
   {ob:82,name:'Mortar',cost:{stone:16,iron:10,coal:8},hp:320,solid:1,bp:{stone:14,iron:10}},
   {ob:73,name:'Windmill',cost:{wood:26,stone:8},hp:260,solid:1,bp:{wood:16,stone:8}},
+  {ob:84,name:'Path',cost:{stone:1},hp:1},// (a kind of ground, see "paths")
 ];
 const BY_OB={};BUILDS.forEach(b=>BY_OB[b.ob]=b);
 // ---------- upgrading and repairing walls and towers ----------
@@ -664,7 +666,7 @@ const HOMES={42:{name:'House',cap:2,roles:['logger','farmer','miner'],empty:'Nob
   51:{name:'Watch Tower',cap:2,roles:['archer'],empty:'No archers yet. A watch tower fits 2.'},
   71:{name:'Training Yard',cap:3,roles:['knight'],empty:'No knights yet. Knights are your strongest fighters: very tough and hard-hitting. The yard fits 3.'},
   68:{name:'Naturalist Hut',cap:2,roles:['naturalist'],empty:'No naturalist yet. A naturalist plants trees around the hut, which brings the greenhouse gas down. The hut fits 2.'}};
-const BUILD_TIPS={83:'Place it anywhere, even far from home or in a cave. You can build in the light around it. It also cooks meat and keeps monsters from appearing close by.',78:'Click it to move in medics. They follow you and heal you and your fighters. Fits 2.',79:'Click it to move in fire mages. Their fireballs burst and burn groups. Fits 2.',80:'Digs up coal and raw iron over time. Click it and press Claim.',81:'Zaps a monster, and the lightning jumps to 3 more.',82:'Lobs burning shells a very long way. They land with a big blast.',76:'Build it on a shore (it can go outside your camp light). Click it to build ships and send your fighters across the sea.',70:'Click it to give your fighters orders: follow you, guard the banner, or (in Versus) attack the enemy camp.',71:'Click it to move in knights, your strongest fighters. Fits 3.',72:'Heals anyone standing next to it, and puts out burning trees nearby.',73:'Grinds grain into bread over time. Click it and press Claim.',68:'Click it to move in a naturalist. They plant trees nearby, which lowers the greenhouse gas.',42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
+const BUILD_TIPS={84:'Drag to make a path, anywhere outside. It clears trees, rocks and bushes in the way, nothing grows on it, and you can build on top.',83:'Place it anywhere, even far from home or in a cave. You can build in the light around it. It also cooks meat and keeps monsters from appearing close by.',78:'Click it to move in medics. They follow you and heal you and your fighters. Fits 2.',79:'Click it to move in fire mages. Their fireballs burst and burn groups. Fits 2.',80:'Digs up coal and raw iron over time. Click it and press Claim.',81:'Zaps a monster, and the lightning jumps to 3 more.',82:'Lobs burning shells a very long way. They land with a big blast.',76:'Build it on a shore (it can go outside your camp light). Click it to build ships and send your fighters across the sea.',70:'Click it to give your fighters orders: follow you, guard the banner, or (in Versus) attack the enemy camp.',71:'Click it to move in knights, your strongest fighters. Fits 3.',72:'Heals anyone standing next to it, and puts out burning trees nearby.',73:'Grinds grain into bread over time. Click it and press Claim.',68:'Click it to move in a naturalist. They plant trees nearby, which lowers the greenhouse gas.',42:'Click it to move in loggers, farmers and miners. Each house fits 2.',49:'Click it to move in a breeder. The animals they catch and breed live in front of it.',
   50:'Click it to move in soldiers and spearmen. Fits 4.',51:'Click it to move in archers. At night they shoot monsters from the top.',52:'Click it to cook 4 ingredients into a special meal with buffs.',58:'Click it to put shards into a weapon and give it an ability move (V).',66:'Click it to smelt raw iron, gold and ruby into usable bars and gems. Burns 1 coal per ore.',61:'Fires huge bolts that pierce through monsters, from far away.',62:'Blasts nearby monsters with a ring of fire and sets them burning.',63:'Chills monsters near it so they move at half speed.',64:'Makes wood over time. Click it and press Claim.',65:'Digs up stone (and sometimes coal) over time. Click it and press Claim.',40:'Almost impossible to break.',41:'Fires fast, piercing ruby bolts at monsters.',12:'Lights the dark. Every torch makes your camp circle a little bigger.',26:'Stand next to it to craft weapons and charms.',27:'Stand next to it to unlock new buildings.',28:'Heals you while you stand near it.',15:'You can walk through. Monsters cannot.',16:'Light, and cooks your meat.',19:'Grows berries to eat.',17:'Shoots nearby monsters.',18:'Huge light. Monsters cannot spawn near it.',14:'The toughest wall.'};
 const UPGRADES=[
   {id:'horn',name:'War Horn',max:1,cost:{wood:6,bones:6,iron:2},desc:'Blow it anywhere (H, or the Horn button) to command your fighters: Follow me, Attack, Defend the camp, or Regroup on you.'},
@@ -829,7 +831,7 @@ const bioAt=(x,y)=>{const tx=x/T|0,ty=y/T|0;return tx<0||ty<0||tx>=W||ty>=H?0:S.
 const FREED_BIO={name:'',danger:1,mul:1};// a freed biome is as calm as the Meadow
 const BIO=e=>{const b=bioAt(e.x,e.y);return isFreed(b)?FREED_BIO:BIOMES[b]||BIOMES[1]};
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
-const groundCol=j=>{const g=S.g[j],B=BIOMES[S.bio[j]],gp=B&&B.ground&&B.ground[g];return (gp||GROUND[g])[1]};// a tile's main ground color (for soft edges)
+const groundCol=j=>{const g=S.g[j]&15,B=BIOMES[S.bio[j]],gp=B&&B.ground&&B.ground[g];return (gp||GROUND[g])[1]};// a tile's main ground color (for soft edges)
 const BIO_RGB_C={},BIO_RGB=h=>BIO_RGB_C[h]||(BIO_RGB_C[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);// minimap colors
 // fruit trees: hit one to shake its fruit down, and it grows more later. Apples also tame horses.
 const FRUIT={45:{k:'apple',name:'Apple tree',fruit:'#e0352b',leaf:'#3f8a44'},46:{k:'pear',name:'Pear tree',fruit:'#c8d84a',leaf:'#4a8f3a'},
@@ -1287,7 +1289,7 @@ async function continueGame(){const b=$('contBtn');if(b.disabled||started||NET.o
   try{d=await saveStore(st=>st.get('game'))}catch(e){}
   b.disabled=false;if(started||NET.on)return;if(!d||d.v!==SAVE_V||!d.s||!d.s.players){b.textContent='That save could not be opened';return}
   Object.assign(GAME,d.G);modeKey=d.mode;MODE=vsType(GAME.type)?MODES.versus:MODES[modeKey]||MODES.medium;d.caves.forEach((n,k)=>{CAVE_SZ[k]=n});setMapSize(Math.round(Math.sqrt(d.s.o.length)));
-  now=d.now;S=d.s;linkInv();S.player=me();S.build=false;const p=me();p.in={mx:0,my:0,aim:p.aim,atk:0,blk:0,place:-1};p.inMenu=false;if(S.vs)EB[69].hp=BOTS[S.vs].fire;
+  now=d.now;S=d.s;S.bp[84]=1;linkInv();S.player=me();S.build=false;const p=me();p.in={mx:0,my:0,aim:p.aim,atk:0,blk:0,place:-1};p.inMenu=false;if(S.vs)EB[69].hp=BOTS[S.vs].fire;
   S.store=S.store||{};if(!S.wallX)for(let i=0;i<W*H;i++)if(WALLS.includes(S.o[i])&&!isBotTile(i))S.hp[i]*=WALL_X;S.wallX=1;// (an island saved before walls got tougher)
   S.camp=null;S.mmDirty=S.lightsDirty=true;S.hudT=0;S.mmT=0;saveT=SAVE_EVERY;startMusic();started=true;paused=false;$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;setHint();renderTut();
   rebuildLights();rebuildMinimap();renderHotbar();banner('Welcome back','It is '+(isNight()?'night ':'day ')+S.day+'. Your island is just as you left it.');last=performance.now();
@@ -1300,7 +1302,7 @@ function newGame(seed,roster,meId,client){
   S={...w,seed,time:.05,day:1,kills:0,helpers:[{st:newStat()},{st:newStat()}],gone:[],spawnT:2,mons:[],proj:[],parts:[],texts:[],drops:[],regrow:[],animals:[],
     visited:{0:1},players:{},player:null,meId:null,ctx:null,nid:0,
     phase:'day',notified:{},shake:0,revealT:0,mmT:0,mmDirty:true,lightsDirty:true,lights:[],towers:[],farms:[],
-    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1,66:1,68:1,70:1,72:1,76:1,78:1,83:1},ghg:0,disT:60,dis:null,burn:[],vill:[],houses:[],
+    bossLvl:0,bossT:0,bossKills:0,bp:{26:1,27:1,10:1,15:1,12:1,42:1,49:1,50:1,51:1,52:1,58:1,66:1,68:1,70:1,72:1,76:1,78:1,83:1,84:1},ghg:0,disT:60,dis:null,burn:[],vill:[],houses:[],
     tm:new Float32Array(W*H),lv:new Uint16Array(W*H),store:{},wallX:1,titanN:0,titanT:0,animT:0,fuel:FUEL_MAX,eternal:false,fuelWarn:-99,marks:[],fruitT:[],vfx:[],
     fireIdx:(H/2)*W+W/2,fireLv:1,fireXp:0,
     cam:{x:0,y:0},bar:[],over:false,exCount:0,hudT:0,tileHit:{i:-1,t:0},hintStep:0,hintT:3};
@@ -1724,6 +1726,7 @@ function drawLevel(c,x,y,lv){const g=lv>1;for(const [cx,cy,dx,dy] of [[1,1,1,1],
   if(g&&Math.sin(now*3+x*.7+y)>.93){c.fillStyle='#fffbe0';c.fillRect(x+15,y+3,2,8);c.fillRect(x+12,y+6,8,2)}}
 function drawObj(c,ob,x,y,hpr,variant){
   switch(ob){
+    case 84: drawPathTile(c,x,y,x/T|0,y/T|0,0);break;
     case 1: case 29: case 30: case 31: {const s=TREES[ob].s;c.save();c.translate(x+16,y+29);c.scale(s,s);
       const bi=S&&S.bio&&variant?S.bio[variant]:0,tk=bi===6?['#e8dcc8','#c8b8a0']:bi===7?['#2a2224','#1a1416']:bi===8?['#5a5258','#433c42']:[ob===31?'#5a381f':'#6b4428','#57361f'];// mushroom stems, charred and dead trunks
       c.fillStyle='rgba(0,0,0,.25)';ell(c,0,-1,12,5);c.fillStyle=tk[0];c.fillRect(-3-(ob===31?1:0),-17,6+(ob===31?2:0),17);c.fillStyle=tk[1];c.fillRect(-3-(ob===31?1:0),-17,2,17);
@@ -2519,7 +2522,7 @@ function reveal(){
   for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(dx*dx+dy*dy>R*R)continue;const tx=ptx+dx,ty=pty+dy;if(tx<0||ty<0||tx>=W||ty>=H)continue;
     const i=ty*W+tx;if(S.cid[i]!==L)continue;if(!S.ex[i]){S.ex[i]=1;if(S.g[i]!==0&&!L)S.exCount++;S.mmDirty=true}}
 }
-const MM_G=[[29,74,107],[201,179,122],[79,138,61],[53,107,49],[110,114,121],[70,55,85],[26,22,30],[96,88,104]];
+const MM_PATH=[196,180,150],MM_G=[[29,74,107],[201,179,122],[79,138,61],[53,107,49],[110,114,121],[70,55,85],[26,22,30],[96,88,104]];
 const MM_O={83:[255,154,60],78:[90,180,122],79:[116,98,154],80:[122,126,136],81:[255,240,130],82:[74,78,88],76:[150,110,70],77:[90,150,210],69:[255,40,40],74:[200,40,40],75:[180,30,30],70:[60,110,220],71:[196,164,106],72:[120,170,230],73:[216,205,184],67:[90,200,90],68:[63,122,58],39:[224,36,94],32:[150,60,170],33:[120,90,120],34:[150,70,50],35:[200,90,255],36:[90,60,90],37:[110,80,60],38:[120,60,150],1:[38,84,40],29:[70,120,60],30:[50,100,48],31:[26,64,30],2:[85,88,94],3:[134,220,255],4:[60,120,60],5:[60,120,60],6:[255,204,77],7:[255,154,60],10:[192,138,74],11:[200,204,210],12:[255,210,90],13:[160,160,160],
   14:[120,128,140],15:[160,106,54],16:[255,154,60],17:[139,90,43],18:[255,224,122],19:[110,75,40],20:[30,30,36],21:[214,140,90],22:[255,207,58],23:[220,60,240],24:[200,195,180],25:[90,90,95],26:[168,113,58],27:[61,111,176],28:[90,214,106],
   43:[12,10,16],44:[255,244,200],45:[200,70,50],46:[170,190,70],47:[230,140,50],48:[170,40,80],55:[200,240,235],56:[63,138,68],57:[240,100,30],59:[190,70,255],60:[255,225,90]};
@@ -2527,7 +2530,7 @@ let mmImg=mbctx.createImageData(W,H);
 function rebuildMinimap(){
   const d=mmImg.data;
   for(let i=0;i<W*H;i++){const j=i*4;if(!S.ex[i]||(S.cid[i]&&S.cid[i]!==S.mmLayer)){d[j]=11;d[j+1]=14;d[j+2]=20;d[j+3]=255;continue}
-    const BI=BIOMES[S.bio[i]],gp=BI&&BI.ground&&BI.ground[S.g[i]],c=MM_O[S.o[i]]||(gp?BIO_RGB(gp[0]):MM_G[S.g[i]]),cm=S.camp&&S.camp[i]&&!MM_O[S.o[i]];
+    const BI=BIOMES[S.bio[i]],gp=BI&&BI.ground&&BI.ground[S.g[i]],c=MM_O[S.o[i]]||(S.g[i]>=PATH?MM_PATH:gp?BIO_RGB(gp[0]):MM_G[S.g[i]]),cm=S.camp&&S.camp[i]&&!MM_O[S.o[i]];
     d[j]=cm?(c[0]+255)/2:c[0];d[j+1]=cm?(c[1]+190)/2:c[1];d[j+2]=cm?(c[2]+90)/2:c[2];d[j+3]=255}
   mbctx.putImageData(mmImg,0,0);S.mmDirty=false;
 }
@@ -2580,7 +2583,7 @@ function drawBigMap(){if(S.over){closeMap();return}
 
 // ---------- hotbar ----------
 // the build menu's side tabs. Every building is in exactly one, in this order
-const BUILD_TABS=[['camp','Camp',[26,27,12,83,16,52,66,58,18]],['walls','Walls',[10,15,11,13,14,40]],['towers','Towers',[17,62,63,61,81,82,41]],['people','People',[42,50,51,71,79,78,49,68,70,76]],['supplies','Supplies',[72,19,64,65,80,73,28]]].map(([id,n,obs])=>({id,n,list:obs.map(o=>BUILDS.findIndex(b=>b.ob===o))}));
+const BUILD_TABS=[['camp','Camp',[26,27,12,83,84,16,52,66,58,18]],['walls','Walls',[10,15,11,13,14,40]],['towers','Towers',[17,62,63,61,81,82,41]],['people','People',[42,50,51,71,79,78,49,68,70,76]],['supplies','Supplies',[72,19,64,65,80,73,28]]].map(([id,n,obs])=>({id,n,list:obs.map(o=>BUILDS.findIndex(b=>b.ob===o))}));
 const BUILD_CAT={};for(const t of BUILD_TABS)for(const i of t.list)BUILD_CAT[BUILDS[i].ob]=t.id;
 const buildLast={},buildTab=()=>BUILD_TABS.find(t=>t.list.includes(S.piece))||BUILD_TABS[0];
 function openBuildTab(t){selectPiece(buildLast[t.id]===undefined?t.list[0]:buildLast[t.id])}
@@ -4555,7 +4558,7 @@ function voyage(from,px,py){const prev=new Int32Array(W*H).fill(-1),q=new Int32A
   while(h<t){const i=q[h++],x=i%W,y=i/W|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;if(prev[j]>=0||!isWater(j))continue;prev[j]=i;q[t++]=j}}
   const tx=px/T|0,ty=py/T|0;let best=null,bd=1e18;
   for(let k=0;k<t;k++){const i=q[k],x=i%W,y=i/W|0,d=(x-tx)**2+(y-ty)**2;if(d>=bd)continue;
-    for(const [dx,dy] of [[0,-1],[1,0],[-1,0],[0,1]]){const j=(y+dy)*W+x+dx;if(S.g[j]>=1&&S.g[j]<=5&&!S.cid[j]&&!solidAt(x+dx,y+dy)){bd=d;best={w:i,land:j};break}}}
+    for(const [dx,dy] of [[0,-1],[1,0],[-1,0],[0,1]]){const j=(y+dy)*W+x+dx;if((S.g[j]&15)>=1&&(S.g[j]&15)<=5&&!S.cid[j]&&!solidAt(x+dx,y+dy)){bd=d;best={w:i,land:j};break}}}
   if(!best)return null;const path=[];for(let i=best.w;i!==from;i=prev[i])path.push(i);path.push(from);path.reverse();
   return {land:best.land,path:path.filter((_,k)=>k%2===0||k===path.length-1)}}
 // where a ship can sail to: enemy camps (Versus) and the outer islands
@@ -4734,7 +4737,7 @@ function addGhg(n,x,y){if(NET.client||!S)return;const was=S.ghg;S.ghg=clamp(S.gh
   if(was<80&&S.ghg>=80)banner('The planet is warming fast','Greenhouse gas is at 80%. Disasters are coming often. Plant trees, or build a Naturalist Hut.')}
 // a tree came down: no regrowth, a sapling or two to plant, and more gas
 function treeFelled(i,ob,x,y,give){if(!TREES[ob])return;addGhg(GHG.tree,x,y);if(give)give('sapling',Math.random()<.5?2:1)}
-const plantable=i=>{if(i<0||i>=W*H||S.o[i]!==0||S.cid[i])return false;const g=S.g[i];return g!==0&&g!==6&&!solidAt(i%W,i/W|0)};
+const plantable=i=>{if(i<0||i>=W*H||onPath(i)||S.o[i]!==0||S.cid[i])return false;const g=S.g[i];return g!==0&&g!==6&&!solidAt(i%W,i/W|0)};
 function plantAt(i,by){S.o[i]=67;S.hp[i]=1;S.mmDirty=true;S.regrow.push({i,ob:30,from:67,t:70});const c=tileXY(i);
   puff(c.x,c.y+6,'#6ac85a',10,60,-40,3,.6);puff(c.x,c.y+8,'#8a5a30',6,50,60,3,.4);sfx('pick',c.x,c.y);addGhg(by?GHG.naturalist:GHG.plant,c.x,c.y)}
 // T: plant a sapling on the tile in front of you
@@ -4862,9 +4865,32 @@ function openChest(i,x,y){
   if(Math.random()<.3){S.player.maxHp+=10;S.player.hp+=10;toast('Chest opened. You found a heart shard: +10 max health!')}else toast('Chest opened!');
 }
 
+// ---------- paths ----------
+// A path is a kind of ground: S.g[i] = PATH + the ground that was there, so saves and online games carry it along, buildings stand on top of it,
+// and taking it away brings the old ground back. Laying one clears whatever nature put there, and nothing ever grows on it again.
+const PATH=16,PATH_OB=84,onPath=i=>i>=0&&S.g[i]>=PATH;
+const PATH_CLEARS=new Set([5,77].concat(Object.keys(OBJHP).map(Number).filter(o=>o!==6),Object.keys(TREES).map(Number),Object.keys(FRUIT).map(Number)));// trees, bushes, rocks, ore and puddles (never chests, altars or caves)
+function pathWhy(i){if(i<0)return ' ';if(S.cid[i])return 'Paths can only be made outside, not in caves.';if(onHill(i))return noBuildWhy(i);
+  if(S.pvp&&inCamp(i)&&!canBuildAt(i))return 'That is the '+TEAM_NAMES[1-teamOf(S.player)]+' team\'s light. Make your path somewhere else.';
+  const o=S.o[i],c=tileXY(i);if(S.g[i]<1||S.g[i]>5||o&&!PATH_CLEARS.has(o)&&!(isBuilt(i)&&!isBotTile(i)&&!foeTeamTile(i))||Math.hypot(c.x-S.player.x,c.y-S.player.y)>5.5*T)return ' ';return ''}
+function groundDirty(i){const M=_gch.get(S);if(!M)return;const x=i%W,y=i/W|0;for(const dx of [-1,1])for(const dy of [-1,1])for(let L=0;L<8;L++)M.delete(((y+dy>>4)*64+(x+dx>>4))*8+L)}// redraw only this bit of ground
+function layPath(i){if(pathWhy(i))return false;const b=BY_OB[PATH_OB],o=S.o[i],c=tileXY(i);
+  if(!hasCost(b.cost)){if(!S.notified.poor||now-S.notified.poor>2){S.notified.poor=now;toast('Not enough stone. Each piece of path costs '+b.cost.stone+'.',2)}return false}
+  pay(b.cost);if(o&&!isBuilt(i)){S.o[i]=0;S.hp[i]=0;S.tm[i]=0;S.lightsDirty=true;treeFelled(i,o,c.x,c.y,null);puff(c.x,c.y,TREES[o]||FRUIT[o]?'#6b4428':'#8a8d94',12,110,220,4,.5);sfx('break',c.x,c.y)}else sfx('build',c.x,c.y);
+  S.g[i]+=PATH;groundDirty(i);S.mmDirty=true;puff(c.x,c.y+4,'#c9b38a',4,40,100,3,.3);return true}
+// dragging quickly skips tiles, so fill in the ones between
+function placePath(i){const p=S.player,a=p.pathI,quick=a>=0&&now-(p.pathT||-9)<.25;p.pathI=i;p.pathT=now;
+  if(quick&&a!==i){const ax=a%W,ay=a/W|0,bx=i%W,by=i/W|0,n=Math.abs(bx-ax)+Math.abs(by-ay);if(n>1&&n<14){let x=ax,y=ay;while(x!==bx||y!==by){if(Math.abs(bx-x)>Math.abs(by-y))x+=Math.sign(bx-x);else y+=Math.sign(by-y);const j=y*W+x;if(j!==i&&!onPath(j))layPath(j)}}}
+  if(onPath(i))return;const why=pathWhy(i);if(why){if(why!==' '&&(!S.notified.camp||now-S.notified.camp>2.5)){S.notified.camp=now;sfx('deny');toast(why,2.5)}return}layPath(i)}
+function unPath(i){if(!onPath(i))return;if(S.pvp&&inCamp(i)&&!canBuildAt(i)){sfx('deny');return}S.g[i]-=PATH;groundDirty(i);S.mmDirty=true;const c=tileXY(i);puff(c.x,c.y,'#c9b38a',6,60,150,3,.4);sfx('break',c.x,c.y)}
+function drawPathTile(c,x,y,tx,ty,open){c.fillStyle='#75695a';c.fillRect(x,y,T,T);
+  for(let r=0;r<4;r++){const off=(r&1)*6;for(let k=-1;k<3;k++){const a=Math.max(0,k*12+off),b=Math.min(T,k*12+off+11);if(b-a<2)continue;const v=h2(tx*3+k,ty*4+r,57);c.fillStyle=v<.33?'#b5a78f':v<.66?'#a7997f':'#9c8f78';c.fillRect(x+a,y+r*8,b-a,7);c.fillStyle='rgba(255,255,255,.14)';c.fillRect(x+a,y+r*8,b-a,2)}}
+  c.fillStyle='#5b5045';if(open&1)c.fillRect(x,y,3,T);if(open&2)c.fillRect(x+T-3,y,3,T);if(open&4)c.fillRect(x,y,T,3);if(open&8)c.fillRect(x,y+T-3,T,3)}
+
 // ---------- building ----------
 function tileAtWorld(wx,wy){const tx=Math.floor(wx/T),ty=Math.floor(wy/T);if(tx<0||ty<0||tx>=W||ty>=H)return -1;return ty*W+tx}
 function canPlace(i){
+  if(BUILDS[S.piece].ob===PATH_OB)return !pathWhy(i);
   if(i<0)return false;const p=S.player,tx=i%W,ty=i/W|0,cx=tx*T+16,cy=ty*T+16;
   if(S.g[i]===0||S.o[i]!==0)return false;if(Math.hypot(cx-p.x,cy-p.y)>5.5*T)return false;if(BUILDS[S.piece].ob===76)return dockSpot(i);if(onHill(i))return false;if(BUILDS[S.piece].ob===83){if(S.g[i]===6||miniWhy(i))return false}else if(!canBuildAt(i))return false;
   const b=BUILDS[S.piece];
@@ -4873,6 +4899,7 @@ function canPlace(i){
   return true;
 }
 function placeAt(i){
+  if(BUILDS[S.piece].ob===PATH_OB&&!NET.client){if(i>=0)placePath(i);return}
   // MP: clients ask the host to place it (once per tile while dragging); the host checks cost, blueprint and range
   if(NET.client){if(i<0||(i===NET.lastPlace&&now-NET.lastPlaceT<.6))return;NET.lastPlace=i;NET.lastPlaceT=now;
     if(canPlace(i)&&S.bp[BUILDS[S.piece].ob]&&hasCost(BUILDS[S.piece].cost))netAct(['place',i,S.piece]);else if(S.o[i]===0)toastPlaceWhy(i);return}
@@ -4889,8 +4916,8 @@ function placeAt(i){
   S.player.st.built++;pay(b.cost);S.o[i]=b.ob;S.lv[i]=0;S.hp[i]=maxHpAt(i);if(S.tt)S.tt[i]=teamOf(S.player)+1;S.tm[i]=b.ob===19?60:0;S.mmDirty=true;S.lightsDirty=true;sfx('build');puff((i%W)*T+16,(i/W|0)*T+20,'#c9b38a',6,60,150,3,.4);
 }
 function removeAt(i){if(isBotTile(i)&&isBuilt(i)){toast('That belongs to a bot. Smash it instead!',2);sfx('deny');return}
-  if(NET.client){if(isBuilt(i))netAct(['remove',i]);return}// MP
-  if(!isBuilt(i))return;if(foeTeamTile(i)){toast('The other team built that. You cannot take it apart.',2);sfx('deny');return}if(storeSum(i)){const got=giveStore(i);toast('You took what was inside: '+got.join(', ').replace(/\+/g,'')+'.',3)}const b=BUILDS.find(b=>b.ob===S.o[i]);const ratio=S.hp[i]/maxHpAt(i);
+  if(NET.client){if(isBuilt(i)||onPath(i))netAct(['remove',i]);return}// MP
+  if(!isBuilt(i)){unPath(i);return}if(foeTeamTile(i)){toast('The other team built that. You cannot take it apart.',2);sfx('deny');return}if(storeSum(i)){const got=giveStore(i);toast('You took what was inside: '+got.join(', ').replace(/\+/g,'')+'.',3)}const b=BUILDS.find(b=>b.ob===S.o[i]);const ratio=S.hp[i]/maxHpAt(i);
   for(const c of [b.cost].concat((UP_COST[b.ob]||[]).slice(0,lvOf(i))))for(const k in c)S.res[k]+=Math.floor(c[k]*.5*ratio+.5);
   S.o[i]=0;S.mmDirty=true;S.lightsDirty=true;sfx('break');puff((i%W)*T+16,(i/W|0)*T+16,'#c9b38a',8,80,200,3,.5);
 }
@@ -5438,7 +5465,7 @@ function update(dt){
     if(d.t>.3&&dist<14&&!S.over){q.inv.res[d.k]++;d.got=true;withPlayer(q,()=>sfx('pick'));/* MP: into that player's own pack */ftext(q.x+rand(-8,8),q.y-30,'+1 '+(RES_NAME[d.k]||d.k),RES_COL[d.k]==='#3a3a40'?'#b9b9c2':RES_COL[d.k])}}
   S.drops=S.drops.filter(d=>!d.got&&d.t<90);
   // regrow
-  for(const r of S.regrow){r.t-=dt*(r.from&&S.rain>0?5:1);if(r.t<=0){/* rain makes saplings shoot up */const o=S.o[r.i];const x=(r.i%W)*T+16,y=(r.i/W|0)*T+16;
+  for(const r of S.regrow){if(onPath(r.i)){r.done=true;continue}r.t-=dt*(r.from&&S.rain>0?5:1);if(r.t<=0){/* rain makes saplings shoot up */const o=S.o[r.i];const x=(r.i%W)*T+16,y=(r.i/W|0)*T+16;
     const ok=r.from?o===r.from:(o===0||o===5);// planted saplings grow: sapling → small tree → medium tree
     if(ok&&!anyPlayerNear(x,y,1.2*T)&&!S.mons.some(m=>Math.hypot(m.x-x,m.y-y)<T)&&!S.animals.some(a=>Math.hypot(a.x-x,a.y-y)<T)&&!S.vill.some(v=>!v.dead&&Math.hypot(v.x-x,v.y-y)<T)){S.o[r.i]=r.ob;S.hp[r.i]=OBJHP[r.ob];r.done=true;S.mmDirty=true;if(r.ob===3||r.ob===39||r.ob===54)S.lightsDirty=true;
       if(r.from===67){puff(x,y,'#6ac85a',12,70,-60,3,.7);S.regrow.push({i:r.i,ob:1,from:30,t:160})}}
@@ -5489,6 +5516,7 @@ function update(dt){
 // the ground tiles of one area: called once per chunk by groundChunk, never every frame
 function drawGroundTiles(ctx,VL,tx0,ty0,tx1,ty1){
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*W+tx,x=tx*T,y=ty*T,v=h2(tx,ty,7);let g=S.g[i];
+    if(g>=PATH&&!VL&&!S.cid[i]){const n=(x2,y2)=>x2>=0&&y2>=0&&x2<W&&y2<H&&S.g[y2*W+x2]>=PATH?0:1;drawPathTile(ctx,x,y,tx,ty,n(tx-1,ty)|n(tx+1,ty)*2|n(tx,ty-1)*4|n(tx,ty+1)*8);continue}
     if(S.cid[i]!==VL){if(VL){ctx.fillStyle='#120f16';ctx.fillRect(x,y,T,T);continue}g=0}// from a cave you only see rock; from above, caves are just sea
     const BI=BIOMES[S.bio[i]],gp=BI&&BI.ground&&BI.ground[g],bc=(gp||GROUND[g])[v*3|0];ctx.fillStyle=bc;ctx.fillRect(x,y,T,T);
     if(g<=5){for(let q=0;q<4;q++){const lv=patchLv(i*4+q,tx*2+(q&1),ty*2+(q>>1));if(lv!==7){ctx.fillStyle=PATCH_FS[g?lv:lv+16];ctx.fillRect(x+(q&1)*16,y+(q>>1)*16,16,16)}}// big soft patches of light and shade, so the ground isn't flat
@@ -5561,7 +5589,7 @@ function render(){
   if(S.build&&!S.over){const wx=ptr.x/view.scale+cam.x,wy=ptr.y/view.scale+cam.y;
     ctx.strokeStyle='rgba(255,174,74,.25)';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(p.x,p.y,5.5*T,0,TAU);ctx.stroke();ctx.setLineDash([]);
     if(!isTouch||ptr.down){const i=tileAtWorld(wx,wy);if(i>=0){const x=(i%W)*T,y=(i/W|0)*T,ok=canPlace(i)&&hasCost(BUILDS[S.piece].cost)&&S.bp[BUILDS[S.piece].ob];
-      ctx.globalAlpha=.55;if(S.o[i]===0)drawObj(ctx,BUILDS[S.piece].ob,x,y,1,0);ctx.globalAlpha=1;
+      ctx.globalAlpha=.55;if(S.o[i]===0||BUILDS[S.piece].ob===PATH_OB&&ok)drawObj(ctx,BUILDS[S.piece].ob,x,y,1,0);ctx.globalAlpha=1;
       ctx.strokeStyle=isBuilt(i)?'#ffae4a':ok?'#86c86d':'#e0483e';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,T-2,T-2);
       if(BUILDS[S.piece].ob===83&&!S.o[i]){ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(x+16,y+16,(MINI_R+.5)*T,0,TAU);ctx.stroke();ctx.setLineDash([])}}}}// shows how much a Mini Campfire will light
   // boss warning circles on the ground
@@ -5784,7 +5812,7 @@ function netFx(ev,personal){
   if(personal){const id=S.ctx;if(!id||id===S.meId)return;(NET.fxP[id]||(NET.fxP[id]=[])).push(ev);return}
   if(NET.fxG.length<150)NET.fxG.push(ev)}
 function netAct(a){if(NET.client)Net.toHost({t:'act',a})}
-function toastPlaceWhy(i){const b=BUILDS[S.piece];if(now-(NET.whyT||-9)<2)return;NET.whyT=now;
+function toastPlaceWhy(i){const b=BUILDS[S.piece];if(b.ob===PATH_OB&&(onPath(i)||pathWhy(i)===' '))return;if(now-(NET.whyT||-9)<2)return;NET.whyT=now;
   if(onHill(i))toast(noBuildWhy(i),2.5,true);
   else if(b.ob===83&&miniWhy(i))toast(miniWhy(i),2.5,true);
   else if(b.ob!==83&&!canBuildAt(i))toast("You can only build inside your camp's light. A Mini Campfire can go anywhere.",3,true);
@@ -5849,7 +5877,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
     if(k==='eat')eat(a[1]);else if(k==='fuel')useFire();else if(k==='use')useKey();else if(k==='raft')useRaft();else if(k==='rod')useRod();
     else if(k==='wpn'){const n=a[1]|0;if(S.owned[n])S.weapon=n}
     else if(k==='place'){const i=a[1]|0,pc=a[2]|0;if(i>=0&&i<W*H&&pc>=0&&pc<BUILDS.length){S.piece=pc;placeAt(i)}}
-    else if(k==='remove'){const i=a[1]|0;if(isBuilt(i)&&near(i,7))removeAt(i)}
+    else if(k==='remove'){const i=a[1]|0;if(i>=0&&i<W*H&&(isBuilt(i)||onPath(i))&&near(i,7))removeAt(i)}
     else if(k==='craft'){const L=document.createElement('div');renderCraft(L,document.createElement('div'));const b=L.querySelector('button[data-k="'+key(a[1])+'"]');if(b&&!b.disabled)b.onclick()}
     else if(k==='tend'){const i=a[1]|0;if(i>=0&&i<W*H&&near(i,7)&&['fix','all','up'].includes(a[2]))doTend(i,a[2])}
     else if(k==='claim'){const i=a[1]|0;if(i>=0&&i<W*H&&near(i,8))claimAt(i)}
@@ -5869,7 +5897,7 @@ function hostAct(q,a){const k=a[0],near=(i,R)=>Math.hypot((i%W)*T+16-q.x,(i/W|0)
   })}
 
 // ----- client: apply what the host sends -----
-function applyTiles(d){if(!d)return;for(const [i,o,hp,g,tm,lv] of d){S.o[i]=o;S.lv[i]=lv?o*4+lv:0;if(S.g[i]!==g){S.g[i]=g;_gch.delete(S)}if(hp)S.hp[i]=hp;if(o===19)S.tm[i]=tm===0?60:tm===1?20:0;else if(FRUIT[o])S.tm[i]=tm===3?30:0;else if(o===83)S.tt[i]=tm}
+function applyTiles(d){if(!d)return;for(const [i,o,hp,g,tm,lv] of d){S.o[i]=o;S.lv[i]=lv?o*4+lv:0;if(S.g[i]!==g){S.g[i]=g;groundDirty(i)}if(hp)S.hp[i]=hp;if(o===19)S.tm[i]=tm===0?60:tm===1?20:0;else if(FRUIT[o])S.tm[i]=tm===3?30:0;else if(o===83)S.tt[i]=tm}
   S.mmDirty=true;S.lightsDirty=true}
 function applyFx(list){for(const e of list){const k=e[0];if(k==='board'){S.board=e[1];continue}if(k==='kf'){feed(String(e[1]),+e[2]);continue}
   if(k==='s')sfx(e[1],e[2],e[3]);else if(k==='p')puff(e[1],e[2],e[3],e[4],e[5],e[6],e[7],e[8]);else if(k==='t')ftext(e[1],e[2],e[3],e[4]);
@@ -6149,7 +6177,7 @@ cv.addEventListener('pointerdown',e=>{
   ensureAudio();ptr.type=e.pointerType;setPtr(e);if(!S||S.over||paused)return;
   const i=tileAtWorld(ptr.x/view.scale+S.cam.x,ptr.y/view.scale+S.cam.y);
   if(e.pointerType==='mouse'){if(e.button===2){if(S.build)removeAt(i);else ptr.block=true;return}if(e.button!==0)return}
-  else if(S.build&&isBuilt(i)){removeAt(i);return}
+  else if(S.build&&(isBuilt(i)||onPath(i)&&BUILDS[S.piece].ob===PATH_OB)){removeAt(i);return}
   // clicking a house (or its roof) opens the villager menu
   if(!S.build&&i>=0&&(S.o[i]===26||S.o[i]===27)){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<3.2*T)openCraft(S.o[i]);else toast('Walk closer to the '+(S.o[i]===26?'Crafting Table':"Builder's Bench")+'.',1.5);return}
   if(!S.build&&i>=0&&S.o[i]===76){const px=(i%W)*T+16,py=(i/W|0)*T+16;if(Math.hypot(px-S.player.x,py-S.player.y)<6*T)openDock(i);else toast('Walk closer to the Dock.',1.5);return}

@@ -343,7 +343,7 @@ The win and lose screens show a scoreboard with a row for each player. Tap a pla
 - Players who leave stay on the list, marked "left".
 - The host counts everything and sends every player the same scoreboard.
 
-## Paths (beta, 3.1 beta 1)
+## Paths
 
 Pick **Path** in the Camp tab of the build menu and drag to draw one. Each piece costs 1 stone, and it can go anywhere outside (not in caves), even far from your light.
 
